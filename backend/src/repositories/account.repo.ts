@@ -1,5 +1,5 @@
 // Repositórios de contas, sessões e conversas.
-import { and, asc, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ilike, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { AppDb } from "../db/client.js";
 import { anexos, conversations, messages, passwordResets, sessions, users, usoDiario } from "../db/schema.js";
 
@@ -128,8 +128,38 @@ export class AnexoRepo {
     const [row] = await this.db.select({ total: sql<string>`coalesce(sum(${anexos.tamanho}), 0)` }).from(anexos).where(eq(anexos.userId, userId));
     return Number(row?.total ?? 0);
   }
-  async deleteByConversation(userId: string, conversationId: string): Promise<void> {
-    await this.db.delete(anexos).where(and(eq(anexos.userId, userId), eq(anexos.conversationId, conversationId)));
+  /** Os que não foram salvos: saem junto com a conversa. Os salvos ficam (conversation_id vira null). */
+  unsavedOfConversation(userId: string, conversationId: string): Promise<AnexoRow[]> {
+    return this.db.select().from(anexos).where(and(eq(anexos.userId, userId), eq(anexos.conversationId, conversationId), eq(anexos.salvo, false)));
+  }
+  unsavedOfUser(userId: string): Promise<AnexoRow[]> {
+    return this.db.select().from(anexos).where(and(eq(anexos.userId, userId), eq(anexos.salvo, false), eq(anexos.origem, "chat")));
+  }
+  async deleteByIds(userId: string, ids: string[]): Promise<void> {
+    if (ids.length) await this.db.delete(anexos).where(and(eq(anexos.userId, userId), inArray(anexos.id, ids)));
+  }
+  async update(userId: string, id: string, patch: Partial<Pick<AnexoRow, "salvo" | "titulo" | "categoria" | "observacao">>): Promise<AnexoRow | undefined> {
+    if (Object.keys(patch).length === 0) return this.get(userId, id);
+    const [row] = await this.db.update(anexos).set(patch).where(and(eq(anexos.id, id), eq(anexos.userId, userId))).returning();
+    return row;
+  }
+  async delete(userId: string, id: string): Promise<void> { await this.db.delete(anexos).where(and(eq(anexos.id, id), eq(anexos.userId, userId))); }
+  /** Biblioteca: salvos (ou todos), com filtro por categoria e busca no título e no nome. Traz o título da conversa de origem. */
+  async library(userId: string, o: { salvos: boolean; categoria?: string; q?: string; limit: number; offset: number }) {
+    const conds = [eq(anexos.userId, userId)];
+    if (o.salvos) conds.push(eq(anexos.salvo, true));
+    if (o.categoria === "sem") conds.push(isNull(anexos.categoria));
+    else if (o.categoria) conds.push(eq(anexos.categoria, o.categoria as AnexoRow["categoria"] & string));
+    if (o.q) {
+      const like = `%${o.q.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
+      conds.push(or(ilike(anexos.titulo, like), ilike(anexos.nome, like))!);
+    }
+    const where = and(...conds);
+    const rows = await this.db.select({ a: anexos, conversationTitle: conversations.title }).from(anexos)
+      .leftJoin(conversations, eq(conversations.id, anexos.conversationId)).where(where)
+      .orderBy(desc(anexos.createdAt), desc(anexos.id)).limit(o.limit).offset(o.offset);
+    const [t] = await this.db.select({ n: sql<string>`count(*)` }).from(anexos).where(where);
+    return { rows, total: Number(t?.n ?? 0) };
   }
   async deleteAll(userId: string): Promise<void> { await this.db.delete(anexos).where(eq(anexos.userId, userId)); }
 }

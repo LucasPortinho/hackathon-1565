@@ -175,13 +175,13 @@ export function DocInput({ value, onChange, ...rest }) {
 }
 
 /** Erro do formulário. Rola até ele: no celular, o rodapé fixo pode escondê-lo. */
-function FormError({ children }) {
+export function FormError({ children }) {
   const ref = useRef(null);
   useEffect(() => { if (children) ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [children]);
   return children ? <p ref={ref} className="rec-error" role="alert">{children}</p> : null;
 }
 
-function Actions({ onCancel, busy, submitLabel, busyLabel = "Salvando…", form, left }) {
+export function Actions({ onCancel, busy, submitLabel, busyLabel = "Salvando…", form, left }) {
   return (
     <>
       {left ? <div className="rec-foot-left">{left}</div> : null}

@@ -8,6 +8,7 @@ import { treasuryController } from "../controllers/treasury.controller.js";
 import { crmController } from "../controllers/crm.controller.js";
 import { configController } from "../controllers/config.controller.js";
 import { anexosController } from "../controllers/anexos.controller.js";
+import { documentosController } from "../controllers/documentos.controller.js";
 import { chatController } from "../controllers/chat.controller.js";
 import { pendenciasController } from "../controllers/pendencias.controller.js";
 import { planController } from "../controllers/plan.controller.js";
@@ -50,6 +51,12 @@ export function registerRoutes(app: FastifyInstance, s: Services) {
 
   app.post("/api/chat", chatController(s).send);
   app.get("/api/anexos/:id", anexosController(s).get);
+
+  const docs = documentosController(s);
+  app.get("/api/documentos", docs.list);
+  app.post("/api/documentos", docs.upload);
+  app.patch("/api/documentos/:id", docs.patch);
+  app.delete("/api/documentos/:id", docs.remove);
 
   const runs = runsController(s);
   app.get("/api/runs", runs.list);

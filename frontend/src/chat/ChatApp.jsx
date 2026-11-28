@@ -4,9 +4,10 @@ import "./chat.css";
 import Answer from "./Answer";
 import Logo from "../landing/sections/Logo";
 import { Painel, Financas, Conta, invalidatePanels, prefetchPanels } from "./Panels";
-import { ACCEPT_FILES, deleteConversation, getConversation, getMe, getPrivacy, listConversations, getUso, readAttachment, saveDecision, sendMessage } from "./api";
+import { ACCEPT_FILES, deleteConversation, patchDocumento, getConversation, getMe, getPrivacy, listConversations, getUso, readAttachment, saveDecision, sendMessage } from "./api";
 import Privacy from "./Privacy";
 import { ConfirmDelete } from "./Records";
+import Documentos, { Bookmark, invalidateDocumentos } from "./Documentos";
 
 const SUGGESTIONS = [
   ["Quanto falta pro teto?", "Meu faturamento do ano", "M3 3v18h18M7 15l4-4 3 3 5-6"],
@@ -18,6 +19,7 @@ const greeting = () => { const h = new Date().getHours(); return h < 5 ? "Boa no
 const VIEWS = {
   painel: ["Painel", "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"],
   financas: ["Finanças", "M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"],
+  documentos: ["Documentos", "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"],
   conta: ["Conta", "M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10"],
 };
 const Icon = ({ d, size = 18 }) => <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
@@ -30,19 +32,36 @@ const fromServer = (m) => (m.role === "user"
 const fileSize = (n) => (n >= 1_048_576 ? `${(n / 1_048_576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const anexoUrl = (id) => `/api/anexos/${encodeURIComponent(id)}`;
 
+/** "Salvar em Documentos" sob o arquivo de uma mensagem enviada: guarda o arquivo na aba Documentos (sobrevive à conversa). */
+function SaveToDocs({ anexo }) {
+  const [state, setState] = useState(anexo.salvo ? "saved" : "idle"); // idle | busy | saved | error
+  const save = async () => {
+    setState("busy");
+    try { await patchDocumento(anexo.id, { salvo: true }); invalidateDocumentos(); setState("saved"); }
+    catch { setState("error"); }
+  };
+  if (state === "saved") return <span className="msg-save" data-saved="true"><Bookmark filled size={14} />Salvo</span>;
+  return (
+    <>
+      <button type="button" className="msg-save" disabled={state === "busy"} onClick={save}><Bookmark size={14} />{state === "busy" ? "Salvando…" : "Salvar em Documentos"}</button>
+      {state === "error" ? <span className="msg-save-err" role="alert">Não deu para salvar. Tente de novo.</span> : null}
+    </>
+  );
+}
+
 /** Arquivo de uma mensagem enviada: miniatura (foto) ou cartão com ícone, nome e tamanho. Abre em outra aba. */
 function MessageFile({ m }) {
   const a = m.anexo;
   if (a) {
-    if (/^image\//.test(a.mime)) {
-      return <a className="att-link att-thumb" href={anexoUrl(a.id)} target="_blank" rel="noreferrer" aria-label={`Abrir ${a.nome}`}><img src={m.preview ?? anexoUrl(a.id)} alt={a.nome} loading="lazy" /></a>;
-    }
-    return (
+    const file = /^image\//.test(a.mime) ? (
+      <a className="att-link att-thumb" href={anexoUrl(a.id)} target="_blank" rel="noreferrer" aria-label={`Abrir ${a.nome}`}><img src={m.preview ?? anexoUrl(a.id)} alt={a.nome} loading="lazy" /></a>
+    ) : (
       <a className="att-chip att-link" href={anexoUrl(a.id)} target="_blank" rel="noreferrer" title={a.nome}>
         <span className="att-icon" aria-hidden="true"><Icon d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M9 13h6M9 17h4" size={20} /></span>
         <span className="att-text"><b>{a.nome}</b><small>{fileSize(a.tamanho)}</small></span>
       </a>
     );
+    return <>{file}<SaveToDocs key={a.id} anexo={a} /></>;
   }
   if (m.preview) return <img src={m.preview} alt="Documento enviado" />;
   if (m.fileLabel) return <span className="attached">{m.fileLabel}</span>;
@@ -283,6 +302,7 @@ export default function ChatApp() {
 
         {view === "painel" ? <Painel onAsk={ask} go={go} /> : null}
         {view === "financas" ? <Financas onAsk={ask} go={go} /> : null}
+        {view === "documentos" ? <Documentos onOpenConversation={openConv} /> : null}
         {view === "conta" ? <Conta me={me} onConversationsCleared={() => { newChat(); refreshList(); }} /> : null}
 
         {view === "chat" && isHome ? (

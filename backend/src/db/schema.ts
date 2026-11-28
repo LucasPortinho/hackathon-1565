@@ -268,15 +268,26 @@ export const usoIa = pgTable("uso_ia", {
 export const anexos = pgTable("anexos", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  conversationId: text("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+  /** Null depois que a conversa é apagada (só os salvos sobrevivem) e nos envios diretos pela aba Documentos. */
+  conversationId: text("conversation_id").references(() => conversations.id, { onDelete: "set null" }),
   messageId: text("message_id"),
   nome: text("nome").notNull(),
   mime: text("mime").notNull(),
   tamanho: integer("tamanho").notNull(),
   sha256: text("sha256").notNull(),
   storageKey: text("storage_key").notNull(),
+  /** Salvo na biblioteca (aba Documentos): sobrevive à conversa. */
+  salvo: boolean("salvo").notNull().default(false),
+  titulo: text("titulo"),
+  categoria: text("categoria").$type<"nota_emitida" | "nota_recebida" | "recibo" | "carta_notificacao" | "das_comprovante" | "contrato" | "outro">(),
+  observacao: text("observacao"),
+  origem: text("origem").$type<"chat" | "upload">().notNull().default("chat"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-}, (t) => [index("anexos_user_conversation_idx").on(t.userId, t.conversationId)]);
+}, (t) => [
+  index("anexos_user_conversation_idx").on(t.userId, t.conversationId),
+  index("anexos_user_salvo_idx").on(t.userId, t.salvo),
+  index("anexos_user_categoria_idx").on(t.userId, t.categoria),
+]);
 
 /** Pacote avulso de perguntas extras (checkout simulado). Vale até o fim do mês da compra. */
 export const pacotesPerguntas = pgTable("pacotes_perguntas", {

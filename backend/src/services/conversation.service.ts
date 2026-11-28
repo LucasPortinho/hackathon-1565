@@ -9,7 +9,7 @@ import type { UsoIaService } from "./uso-ia.service.js";
 import { AnthropicModelClient, type ModelClient } from "../agent/model.js";
 import { generateTitle } from "../chat/title.js";
 import type { ConfigService } from "./config.service.js";
-import { arquivoDoPedido, type AnexoMeta, type AnexoService } from "./anexo.service.js";
+import { arquivoDoPedido, metaDoDocumento, type AnexoMeta, type AnexoService } from "./anexo.service.js";
 
 const id = (p: string) => p + randomBytes(8).toString("hex");
 
@@ -43,7 +43,10 @@ export class ConversationService {
   async get(userId: string, conversationId: string) {
     const conv = await this.repos.conversations.get(userId, conversationId);
     if (!conv) throw notFound("Conversa não encontrada.");
-    return { id: conv.id, title: conv.title, updatedAt: conv.updatedAt, messages: (await this.repos.conversations.messages(conv.id)).map(toMessage) };
+    // O anexo da mensagem é uma foto do momento do envio; "salvo" vem do estado atual (aba Documentos).
+    const salvos = new Map((await this.repos.anexos.forConversation(conv.id).catch(() => [])).map((a) => [a.id, a.salvo]));
+    const messages = (await this.repos.conversations.messages(conv.id)).map(toMessage).map((m) => (m.anexo ? { ...m, anexo: { ...m.anexo, salvo: salvos.get(m.anexo.id) ?? false } } : m));
+    return { id: conv.id, title: conv.title, updatedAt: conv.updatedAt, messages };
   }
 
   /** Apaga a conversa e as análises não confirmadas dela (LGPD). Registros confirmados ficam no ledger. */
@@ -54,7 +57,7 @@ export class ConversationService {
   }
   async removeAll(userId: string) {
     for (const c of await this.repos.conversations.list(userId, 10_000)) await this.repos.runs.deleteUnconfirmedOfConversation(userId, c.id);
-    await this.opts.anexos?.removeAll(userId);
+    await this.opts.anexos?.removeUnsaved(userId); // os salvos na aba Documentos ficam
     await this.repos.conversations.deleteAll(userId);
   }
 
@@ -81,7 +84,7 @@ export class ConversationService {
     const arquivo = arquivoDoPedido(req.anexo);
     if (arquivo && this.opts.anexos) {
       try {
-        anexo = await this.opts.anexos.save(userId, convId, userMsg.id, arquivo);
+        anexo = await this.opts.anexos.save(userId, convId, userMsg.id, arquivo, metaDoDocumento(res.documento));
         userMsg.data = { anexo };
       } catch (err) {
         console.error("anexo não guardado:", err instanceof Error ? err.message : err);

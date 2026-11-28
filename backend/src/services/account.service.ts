@@ -43,7 +43,7 @@ export class AccountService {
       pacotesPerguntas: (await this.guardedUso(() => this.repos.pacotes.all(userId))).map(({ userId: _u, ...p }) => p),
       dasPagos: (await this.repos.das.all(userId)).map(({ userId: _u, ...d }) => d),
       analises: (await this.repos.runs.all(userId)).map(({ userId: _u, ...r }) => r),
-      anexos: (await (this.anexos?.list(userId) ?? this.repos.anexos.list(userId))).map((a) => ({ id: a.id, conversaId: a.conversationId, mensagemId: a.messageId, nome: a.nome, tipo: a.mime, tamanho: a.tamanho, sha256: a.sha256, enviadoEm: a.createdAt })),
+      anexos: (await (this.anexos?.list(userId) ?? this.repos.anexos.list(userId))).map((a) => ({ id: a.id, conversaId: a.conversationId, mensagemId: a.messageId, nome: a.nome, tipo: a.mime, tamanho: a.tamanho, sha256: a.sha256, enviadoEm: a.createdAt, salvo: a.salvo, titulo: a.titulo, categoria: a.categoria, observacao: a.observacao, origem: a.origem })),
       conversas: await Promise.all(conversas.map(async (c) => ({
         ...c, mensagens: (await this.repos.conversations.messages(c.id)).map((m) => ({ papel: m.role, texto: m.text, dados: m.data, criadaEm: m.createdAt })),
       }))),

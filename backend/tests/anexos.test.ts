@@ -111,7 +111,7 @@ describe("anexos do chat", () => {
     const conv = (await app.inject({ method: "GET", url: `/api/conversations/${r.conversationId}`, headers: { cookie: a.cookie } })).json();
     const user = conv.messages.find((m: { role: string }) => m.role === "user");
     expect(user.hasAttachment).toBe(true);
-    expect(user.anexo).toEqual(r.anexo);
+    expect(user.anexo).toEqual({ ...r.anexo, salvo: false });
     expect(conv.messages.find((m: { role: string }) => m.role === "assistant").anexo).toBeNull();
   });
 

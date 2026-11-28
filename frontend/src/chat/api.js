@@ -245,3 +245,17 @@ export const skipOnboarding = () => send("/api/onboarding/pular");
 export const getUso = () => request("/api/uso");
 /** Pacote avulso de perguntas extras (checkout simulado). Devolve o mesmo formato de getUso. */
 export const buyPack = () => post("/api/pacotes");
+
+// ───── Documentos (arquivos do chat e enviados direto) ─────
+/** { filtro: "salvos" | "todos", categoria?, q?, limit?, offset? } → { documentos, total, limit, offset } */
+export const listDocumentos = ({ filtro = "salvos", categoria, q, limit = 30, offset = 0 } = {}) => {
+  const p = new URLSearchParams({ filtro, limit: String(limit), offset: String(offset) });
+  if (categoria) p.set("categoria", categoria);
+  if (q) p.set("q", q);
+  return request(`/api/documentos?${p}`);
+};
+/** Só o que muda: { salvo?, titulo?, categoria?, observacao? } → { documento } */
+export const patchDocumento = (id, data) => patch(`/api/documentos/${enc(id)}`, data);
+export const deleteDocumento = (id) => del(`/api/documentos/${enc(id)}`);
+/** Envio direto para a biblioteca. `anexo` é o de readAttachment (foto, PDF ou arquivo). */
+export const uploadDocumento = (anexo, extra = {}) => post("/api/documentos", { anexo, ...extra });
