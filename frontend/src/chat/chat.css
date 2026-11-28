@@ -235,7 +235,7 @@
 .chat .confirm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 /* Uso da IA embaixo do nome (estilo Claude) */
-.chat .usage { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: -6px; padding: 10px 12px 12px; border: 0; border-radius: var(--e-r-sm); background: transparent; text-align: left; font: inherit; color: inherit; cursor: pointer; transition: background-color var(--e-d1); }
+.chat .usage { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: -18px; padding: 4px 8px 10px; border: 0; border-radius: var(--e-r-sm); background: transparent; text-align: left; font: inherit; color: inherit; cursor: pointer; transition: background-color var(--e-d1); }
 .chat .usage:hover { background: var(--e-paper); }
 .chat .usage-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; }
 .chat .usage-head b { font-weight: 600; color: var(--ink); }
