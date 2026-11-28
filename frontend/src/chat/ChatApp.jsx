@@ -294,7 +294,7 @@ export default function ChatApp() {
                 {messages.map((m) => (
                   <div key={m.id} data-message={m.role === "ai" ? "" : undefined} className={`row ${m.role}`}>
                     {m.role === "user" ? (
-                      <div className="bubble"><MessageFile m={m} />{m.text}</div>
+                      <div className="user-msg"><MessageFile m={m} />{m.text ? <div className="bubble">{m.text}</div> : null}</div>
                     ) : m.role === "ai" ? (
                       <Answer data={m.data} decided={m.decided} onDecided={decide(m.id)} onConfirmed={invalidatePanels} />
                     ) : m.role === "limit" ? (
