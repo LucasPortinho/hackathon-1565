@@ -153,11 +153,11 @@ export function runAction(a) {
   if (a.tipo === "MARCAR_NOTA_ABERTA") return setNotaPaid(a.notaId, false);
   if (a.tipo === "MARCAR_DAS_PAGO") return markDasPaid(a.competencia);
   if (a.tipo === "EXCLUIR_REGISTRO") return deleteRecord(a.registro, a.id);
-  if (a.tipo === "CRIAR_CLIENTE") return createClient(a.cliente);
+  if (a.tipo === "CRIAR_CLIENTE") return createClient({ ...a.cliente, ...(a.chave ? { chave: a.chave } : {}) });
   if (a.tipo === "EDITAR_CLIENTE") return updateClient(a.id, a.patch);
   if (a.tipo === "EXCLUIR_CLIENTE") return deleteClient(a.id);
-  if (a.tipo === "REGISTRAR_NOTA") return createNota({ ...a.nota, ...(a.permitirDuplicata ? { permitirDuplicata: true } : {}) });
-  if (a.tipo === "REGISTRAR_DESPESA") return createDespesa({ ...a.despesa, ...(a.permitirDuplicata ? { permitirDuplicata: true } : {}) });
+  if (a.tipo === "REGISTRAR_NOTA") return createNota({ ...a.nota, ...(a.chave ? { chave: a.chave } : {}), ...(a.permitirDuplicata ? { permitirDuplicata: true } : {}) });
+  if (a.tipo === "REGISTRAR_DESPESA") return createDespesa({ ...a.despesa, ...(a.chave ? { chave: a.chave } : {}), ...(a.permitirDuplicata ? { permitirDuplicata: true } : {}) });
   if (a.tipo === "EDITAR_REGISTRO") return a.registro === "despesa" ? updateDespesa(a.id, a.patch) : updateNota(a.id, a.patch);
   return Promise.reject(new Error("Ação desconhecida."));
 }
