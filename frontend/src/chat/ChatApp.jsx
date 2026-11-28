@@ -319,7 +319,7 @@ export default function ChatApp() {
       {privacy ? <Privacy notice={privacy} onAccepted={(versao) => { setPrivacy(null); setMe((m) => (m ? { ...m, privacyVersion: versao } : m)); }} /> : null}
       {drawer ? <button type="button" className="backdrop" aria-label="Fechar menu" onClick={() => setDrawer(false)} /> : null}
       <aside data-open={drawer}>
-        <a href="/" className="brand" aria-label="Emprio Dashboard, ir para o site"><Logo size={26} /><span>emprio <em>Dashboard</em></span></a>
+        <div className="brand"><Logo size={26} /><span>emprio <em>Dashboard</em></span></div>
         <button type="button" className="new" onClick={newChat}><Icon d={PLUS} />Nova conversa</button>
         <nav aria-label="Seções" className="sections">
           {Object.entries(VIEWS).map(([k, [label, d]]) => (
