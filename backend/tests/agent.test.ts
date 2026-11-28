@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ReplayModelClient } from "../src/agent/model.js";
 import { runAgent } from "../src/agent/graph.js";
 import { requestFor, runReplayScenario, NOW, fakeClock } from "./helpers.js";
-import { buildSeedLedger, SEED_PROFILE } from "../src/demo/seed.js";
+import { buildDemoLedger, DEMO_PROFILE as SEED_PROFILE } from "../src/defaults/demo.js";
 import { buildReplays } from "../src/demo/replays.js";
+import { defaultRules } from "../src/rules/from-defaults.js";
 
 const toolUse = (name: string, input: unknown, id = "tu") => ({
   content: [{ type: "tool_use" as const, id, name, input }],
@@ -69,7 +70,7 @@ describe("loop agêntico com roteiro (FLOW-01 / TEST-PLAN §7)", () => {
       aliquota: null, data_ciencia: null, data_vencimento: null, confianca_leitura: 0.9 };
     const model = new ReplayModelClient([1, 2, 3].map((i) => toolUse("classify_and_extract_document", bad, `t${i}`)) as never);
     const r = await runAgent(requestFor("CASO_1_SOMA_AUTOCORRECAO", { faultInjection: null }),
-      { model, now: NOW, runId: "r_t2", clock: fakeClock() });
+      { rules: defaultRules(), model, now: NOW, runId: "r_t2", clock: fakeClock() });
     expect(r.status).toBe("NEEDS_REVIEW");
     expect(r.metrics.modelCalls).toBe(3);
     expect(r.deliverable).toBeNull();
@@ -86,7 +87,7 @@ describe("loop agêntico com roteiro (FLOW-01 / TEST-PLAN §7)", () => {
       base_calculo: null, aliquota: null, data_ciencia: null, data_vencimento: null, confianca_leitura: 0.9 };
     const model = new ReplayModelClient([1, 2, 3, 4, 5, 6].map((i) => toolUse("classify_and_extract_document", good, `t${i}`)) as never);
     const r = await runAgent(requestFor("CASO_1_SOMA_AUTOCORRECAO", { faultInjection: null }),
-      { model, now: NOW, runId: "r_t6", clock: fakeClock() });
+      { rules: defaultRules(), model, now: NOW, runId: "r_t6", clock: fakeClock() });
     expect(r.status).toBe("NEEDS_REVIEW");
     expect(r.metrics.modelCalls).toBe(5);
   });
@@ -99,7 +100,7 @@ describe("loop agêntico com roteiro (FLOW-01 / TEST-PLAN §7)", () => {
 
   it("T-A-007: step 1 força a extração; depois tool_choice auto e temperature 0", async () => {
     const model = new ReplayModelClient(buildReplays().CASO_1_SOMA_AUTOCORRECAO);
-    await runAgent(requestFor("CASO_1_SOMA_AUTOCORRECAO"), { model, now: NOW, runId: "r_t7", clock: fakeClock() });
+    await runAgent(requestFor("CASO_1_SOMA_AUTOCORRECAO"), { rules: defaultRules(), model, now: NOW, runId: "r_t7", clock: fakeClock() });
     expect(model.calls[0]).toMatchObject({ tool_choice: { type: "tool", name: "classify_and_extract_document" }, temperature: 0 });
     expect(model.calls[1]).toMatchObject({ tool_choice: { type: "auto" } });
     expect(model.calls[0].model).toBe("claude-haiku-4-5-20251001");
@@ -107,14 +108,14 @@ describe("loop agêntico com roteiro (FLOW-01 / TEST-PLAN §7)", () => {
 
   it("T-A-004: o chaos não vaza para a 2ª extração e reescreve o histórico", async () => {
     const model = new ReplayModelClient(buildReplays().CASO_1_SOMA_AUTOCORRECAO);
-    await runAgent(requestFor("CASO_1_SOMA_AUTOCORRECAO"), { model, now: NOW, runId: "r_t4", clock: fakeClock() });
+    await runAgent(requestFor("CASO_1_SOMA_AUTOCORRECAO"), { rules: defaultRules(), model, now: NOW, runId: "r_t4", clock: fakeClock() });
     const hist = model.calls[1].messages as { role: string; content: unknown }[];
     const assistant = hist.find((m) => m.role === "assistant") as { content: { type: string; input: { itens: { valor_total_item: number }[] } }[] };
     expect(assistant.content[0].input.itens[0].valor_total_item).toBe(700);
   });
 
   it("ledger é usado só para o teto; seed carrega 12 notas", () => {
-    expect(buildSeedLedger().notas).toHaveLength(12);
+    expect(buildDemoLedger().notas).toHaveLength(12);
     expect(SEED_PROFILE.cnpj).toHaveLength(14);
   });
 });

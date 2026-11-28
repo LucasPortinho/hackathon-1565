@@ -1,7 +1,8 @@
-// src/agent/tools.ts — definição das tools enviadas ao Haiku. Gerado a partir dos zod schemas do Harness (mesma fonte).
+// src/agent/tools.ts — tools enviadas ao modelo. Estrutura = zod do Harness; descrições = regras do banco.
 import { z } from "zod";
 import type { ToolName } from "../contracts/index.js";
-import { TOOL_DESCRIPTIONS, TOOL_SCHEMAS } from "../harness/schemas.js";
+import type { Rules } from "../rules/types.js";
+import { TOOL_SCHEMAS } from "../harness/schemas.js";
 
 export interface AnthropicTool {
   name: ToolName;
@@ -9,9 +10,10 @@ export interface AnthropicTool {
   input_schema: { type: "object"; properties: Record<string, unknown>; required?: string[] };
 }
 
-export const TOOLS: AnthropicTool[] = (Object.keys(TOOL_SCHEMAS) as ToolName[]).map((name) => {
-  const json = z.toJSONSchema(TOOL_SCHEMAS[name], { io: "input" }) as Record<string, unknown>;
-  const { $schema: _ignored, ...rest } = json;
-  void _ignored;
-  return { name, description: TOOL_DESCRIPTIONS[name], input_schema: rest as AnthropicTool["input_schema"] };
-});
+export function buildTools(rules: Rules): AnthropicTool[] {
+  return (Object.keys(TOOL_SCHEMAS) as ToolName[]).map((name) => {
+    const json = z.toJSONSchema(TOOL_SCHEMAS[name], { io: "input" }) as Record<string, unknown>;
+    delete json.$schema;
+    return { name, description: rules.prompts.tools[name], input_schema: json as AnthropicTool["input_schema"] };
+  });
+}

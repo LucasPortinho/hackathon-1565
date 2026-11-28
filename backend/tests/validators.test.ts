@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyDoc, normalizeDoc, toCents, validateCnpj, validateCpf } from "../src/harness/validators.js";
-import { PALAVRAS_VEDADAS } from "../src/data/cnae-table.js";
+import { TERM_DEFAULTS as PALAVRAS_VEDADAS } from "../src/defaults/terms.js";
 
 describe("Módulo 11", () => {
   it("aceita CPF e CNPJ válidos da spec (§7.3) e o alfanumérico", () => {

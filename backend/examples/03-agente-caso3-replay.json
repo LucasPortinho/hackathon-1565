@@ -1,0 +1,9 @@
+{
+  "input": {
+    "kind": "text",
+    "text": "Mensagem do cliente (WhatsApp): \"Rafael, a Construtora Atlântica Barra Ltda\n(CNPJ 84.610.295/0001-08) quer fechar com você o projeto elétrico completo e o laudo técnico\nde engenharia, com ART, da obra na Barra da Tijuca. Valor fechado: R$ 15.000,00.\nConsegue emitir a nota ainda essa semana?\""
+  },
+  "mode": "replay",
+  "now": "2026-11-28",
+  "scenarioId": "CASO_3_VEDADA_TETO"
+}

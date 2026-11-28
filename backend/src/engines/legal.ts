@@ -1,13 +1,11 @@
 // src/engines/legal.ts — FLOW-02. Classificação, petição (ISS) e plano DAS. Sem texto livre do modelo.
-import type {
-  Cents, ISODate, MeiProfile, NormalizedExtraction, NotificacaoTipo, PeticaoAdministrativa, PlanoRegularizacaoDas,
-} from "../contracts/index.js";
-import { LEGAL_BY_ID } from "../data/legal-basis.js";
-import { PRAZO_IMPUGNACAO_DIAS, SELIC_ANUAL_PADRAO } from "../config/fiscal.js";
+import type { Cents, ISODate, MeiProfile, NormalizedExtraction, NotificacaoTipo, PeticaoAdministrativa, PlanoRegularizacaoDas } from "../contracts/index.js";
+import type { Params } from "../defaults/parameters.js";
+import type { LegalBasisEntry } from "../rules/types.js";
 import { addDias, dataCurtaBr, dataExtensoPt, diffDias } from "./dates.js";
 import { dasMensal, formatBrl } from "./treasury.js";
 
-const mesOf = (d: ISODate) => d.slice(0, 7); // "2026-03"
+const mesOf = (d: ISODate) => d.slice(0, 7);
 
 export function classificarNotificacao(e: NormalizedExtraction, profile: MeiProfile): { tipo: NotificacaoTipo; competenciasSimei: number; competenciasTotais: number } {
   const inicioSimei = mesOf(profile.optanteSimeiDesde);
@@ -21,7 +19,7 @@ export function classificarNotificacao(e: NormalizedExtraction, profile: MeiProf
 
 const formatCnpj = (c: string) => c.replace(/^([0-9A-Z]{2})([0-9A-Z]{3})([0-9A-Z]{3})([0-9A-Z]{4})([0-9]{2})$/, "$1.$2.$3/$4-$5");
 
-function competenciasFmt(comps: string[]): string {
+export function competenciasFmt(comps: string[]): string {
   if (comps.length === 0) return "—";
   const fmt = (c: string) => `${c.slice(5, 7)}/${c.slice(0, 4)}`;
   const contiguous = comps.every((c, i) => {
@@ -35,14 +33,15 @@ function competenciasFmt(comps: string[]): string {
 }
 
 export function buildPeticaoIss(p: {
-  extraction: NormalizedExtraction; profile: MeiProfile; audit: { argumentoFatos: string | null; notificacaoTipo: NotificacaoTipo | null };
+  extraction: NormalizedExtraction; profile: MeiProfile; argumentoFatos: string | null;
   competenciasSimei: number; competenciasTotais: number; now: ISODate;
+  legalBasis: Record<string, LegalBasisEntry>; fundamentos: string[]; params: Pick<Params, "prazoImpugnacaoDias">;
 }): { peticao: PeticaoAdministrativa; textoCopiavel: string } {
   const { extraction: e, profile } = p;
   const cnpjFmt = formatCnpj(profile.cnpj);
   const numeroAuto = e.numeroAutoOuGuia;
   const dataCiencia = e.dataCiencia;
-  const dataLimite = dataCiencia ? addDias(dataCiencia, PRAZO_IMPUGNACAO_DIAS) : null;
+  const dataLimite = dataCiencia ? addDias(dataCiencia, p.params.prazoImpugnacaoDias) : null;
   const diasRestantes = dataLimite ? diffDias(dataLimite, p.now) : null;
   const valorTotal = e.valorTotal ?? 0;
   const valorContestado: Cents = p.competenciasTotais > 0
@@ -50,14 +49,15 @@ export function buildPeticaoIss(p: {
     : valorTotal;
   const comps = competenciasFmt(e.competencias);
   const base = e.baseCalculo !== null ? formatBrl(e.baseCalculo) : "—";
-  const fatos = p.audit.argumentoFatos ?? "";
 
   const titulo = "IMPUGNAÇÃO ADMINISTRATIVA DE LANÇAMENTO DE ISS";
   const enderecamento = "À Secretaria Municipal de Fazenda do Município do Rio de Janeiro — Instância competente para julgamento de impugnações de lançamento";
   const qualificacao = `${profile.nomeEmpresarial}, inscrita no CNPJ sob nº ${cnpjFmt}, Microempreendedor Individual optante pelo SIMEI desde ${dataCurtaBr(profile.optanteSimeiDesde)}, estabelecida em ${profile.bairro}, Rio de Janeiro/RJ, vem, respeitosamente, apresentar IMPUGNAÇÃO à Notificação de Lançamento nº ${numeroAuto ?? "—"}, pelos fatos e fundamentos a seguir.`;
-  const dosFatos = `${fatos}\n\nA notificação exige o total de ${formatBrl(valorTotal)} a título de ISS das competências ${comps}, apurado sobre base de cálculo de ${base}. Nessas competências a contribuinte já se encontrava enquadrada no SIMEI, recolhendo o ISS em valor fixo por meio do DAS.`;
-  const doDireito = ["LB_SIMEI_ISS_FIXO", "LB_SIMPLES_ISS_UNIFICADO", "LB_TRATAMENTO_DIFERENCIADO", "LB_SUSPENSAO", "LB_RESTITUICAO", "LB_AMPLA_DEFESA"]
-    .map((id) => LEGAL_BY_ID[id]).map((l) => ({ id: l.id, citacao: l.citacao, texto: l.texto }));
+  const dosFatos = `${p.argumentoFatos ?? ""}\n\nA notificação exige o total de ${formatBrl(valorTotal)} a título de ISS das competências ${comps}, apurado sobre base de cálculo de ${base}. Nessas competências a contribuinte já se encontrava enquadrada no SIMEI, recolhendo o ISS em valor fixo por meio do DAS.`;
+  const doDireito = p.fundamentos
+    .map((id) => p.legalBasis[id])
+    .filter((l): l is LegalBasisEntry => !!l)
+    .map((l) => ({ id: l.id, citacao: l.citacao, texto: l.texto }));
   const dosPedidos = [
     "O recebimento desta impugnação, com a suspensão da exigibilidade do crédito durante sua apreciação.",
     `O cancelamento integral do lançamento nº ${numeroAuto ?? "—"}, no valor de ${formatBrl(valorContestado)}, por exigir ISS já recolhido em regime de valor fixo.`,
@@ -81,44 +81,29 @@ export function buildPeticaoIss(p: {
     titulo, enderecamento, qualificacao, numeroAuto, dosFatos, doDireito, dosPedidos, anexos, instrucoesProtocolo,
     prazo: { dataCiencia, dataLimite, diasRestantes }, valorContestado, rodape,
   };
-
   const texto = [
-    titulo,
-    enderecamento,
-    qualificacao,
-    "",
-    "I – DOS FATOS",
-    dosFatos,
-    "",
-    "II – DO DIREITO",
-    ...doDireito.map((d) => `• ${d.texto} (${d.citacao})`),
-    "",
-    "III – DOS PEDIDOS",
-    ...dosPedidos.map((x, i) => `${i + 1}. ${x}`),
-    "",
-    "ANEXOS",
-    ...anexos.map((x) => `- ${x}`),
-    "",
-    `Rio de Janeiro, ${dataExtensoPt(p.now)}.`,
-    "_____________________",
-    profile.nome,
-    "",
-    rodape,
+    titulo, enderecamento, qualificacao, "",
+    "I – DOS FATOS", dosFatos, "",
+    "II – DO DIREITO", ...doDireito.map((d) => `• ${d.texto} (${d.citacao})`), "",
+    "III – DOS PEDIDOS", ...dosPedidos.map((x, i) => `${i + 1}. ${x}`), "",
+    "ANEXOS", ...anexos.map((x) => `- ${x}`), "",
+    `Rio de Janeiro, ${dataExtensoPt(p.now)}.`, "_____________________", profile.nome, "", rodape,
   ].join("\n");
   return { peticao, textoCopiavel: texto };
 }
 
-export function buildPlanoDas(p: { competencias: string[]; profile: MeiProfile; now: ISODate; selicAnual?: number }): { plano: PlanoRegularizacaoDas; textoCopiavel: string } {
-  const selicAnual = p.selicAnual ?? SELIC_ANUAL_PADRAO;
-  const selicMensal = Math.pow(1 + selicAnual, 1 / 12) - 1;
-  const valorDas = dasMensal(p.profile.tipoAtividade);
+export function buildPlanoDas(p: {
+  competencias: string[]; profile: MeiProfile; now: ISODate;
+  params: Pick<Params, "salarioMinimo" | "dasIss" | "dasIcms" | "selicAnualPadrao">;
+}): { plano: PlanoRegularizacaoDas; textoCopiavel: string } {
+  const selicMensal = Math.pow(1 + p.params.selicAnualPadrao, 1 / 12) - 1;
+  const valorDas = dasMensal(p.profile.tipoAtividade, p.params);
   let original = 0, multaTotal = 0, jurosTotal = 0;
   for (const comp of p.competencias) {
     const [ano, mes] = comp.split("-").map(Number);
     const venc = mes === 12 ? `${ano + 1}-01-20` : `${ano}-${String(mes + 1).padStart(2, "0")}-20`;
     const diasAtraso = Math.max(0, diffDias(p.now, venc));
-    const multaBps = Math.min(33 * diasAtraso, 2000);
-    const multa = Math.round((valorDas * multaBps) / 10000);
+    const multa = Math.round((valorDas * Math.min(33 * diasAtraso, 2000)) / 10000);
     const [anoNow, mesNow] = [Number(p.now.slice(0, 4)), Number(p.now.slice(5, 7))];
     const [anoV, mesV] = venc.split("-").map(Number);
     const mesesSelic = Math.max(0, (anoNow * 12 + mesNow) - (anoV * 12 + mesV) - 1);
@@ -145,4 +130,3 @@ export function buildPlanoDas(p: { competencias: string[]; profile: MeiProfile; 
   ].join("\n");
   return { plano, textoCopiavel: texto };
 }
-

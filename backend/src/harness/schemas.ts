@@ -1,4 +1,4 @@
-// src/harness/schemas.ts — SchemaGuard. Os campos são os do contrato (doc 00 §5). Usado também para gerar o JSON Schema das tools.
+// src/harness/schemas.ts — SchemaGuard. Estrutura dos inputs (código). Descrições para o modelo vêm das regras (banco).
 import { z } from "zod";
 import type { ToolName } from "../contracts/index.js";
 
@@ -49,13 +49,4 @@ export const TOOL_SCHEMAS: Record<ToolName, z.ZodType> = {
   classify_and_extract_document: extractionSchema,
   audit_rio_fiscal_compliance: auditSchema,
   sync_crm_and_treasury: syncSchema,
-};
-
-export const TOOL_DESCRIPTIONS: Record<ToolName, string> = {
-  classify_and_extract_document:
-    "Classifique o documento e extraia os campos exatamente como aparecem. Valores em reais com 2 casas. Desconto é um item com valor negativo. Em notificação, os itens são os componentes da cobrança (imposto, multa, juros). descricao_fatos: resumo objetivo, sem citar leis. Se algum campo for ilegível, use null e baixe confianca_leitura.",
-  audit_rio_fiscal_compliance:
-    "Informe o CNAE que melhor descreve a atividade realmente executada e descreva a atividade. Em notificação, informe notificacao_tipo e narre os fatos em argumento_fatos, sem citar leis: a fundamentação é adicionada pelo sistema.",
-  sync_crm_and_treasury:
-    "Registre a receita ou a despesa já validada. Use exatamente o valor e o documento da extração aprovada.",
 };

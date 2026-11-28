@@ -1,7 +1,5 @@
 // src/harness/guards.ts — guards puros do Harness (FLOW-01 §7, FLOW-02 §5). Dinheiro sempre em centavos.
-import type { Cents, ExtractionInput, GuardResult, MeiProfile, NormalizedExtraction, NotificacaoTipo, SyncInput } from "../contracts/index.js";
-import { MATH_TOLERANCE } from "../config/fiscal.js";
-import { PALAVRAS_VEDADAS, CNAES_PERMITIDOS, CNAES_VEDADOS } from "../data/cnae-table.js";
+import type { Cents, CnaeEntry, ExtractionInput, GuardResult, MeiProfile, NormalizedExtraction, NotificacaoTipo, SyncInput } from "../contracts/index.js";
 import { classifyDoc, toCents } from "./validators.js";
 import { formatBrl } from "../engines/treasury.js";
 import { classificarNotificacao } from "../engines/legal.js";
@@ -25,7 +23,7 @@ export function schemaFailure(zodMessage: string): GuardResult {
 }
 
 // ───────── MathIntegrityGuard ─────────
-export function mathIntegrityGuard(input: ExtractionInput): GuardResult[] {
+export function mathIntegrityGuard(input: ExtractionInput, tolerance: number): GuardResult[] {
   const itens = input.itens;
   const isNotif = input.caso === "NOTIFICACAO_DEFESA_FISCAL";
 
@@ -34,7 +32,7 @@ export function mathIntegrityGuard(input: ExtractionInput): GuardResult[] {
     const unit = toCents(it.valor_unitario);
     const total = toCents(it.valor_total_item);
     const calc = Math.round(it.quantidade * unit);
-    if (Math.abs(calc - total) > MATH_TOLERANCE) {
+    if (Math.abs(calc - total) > tolerance) {
       return [fail("MathIntegrityGuard", "MATH_ITEM", "CORRECTABLE",
         `Item ${i + 1} ('${it.descricao}') não fecha: ${it.quantidade} × ${formatBrl(unit)} ≠ ${formatBrl(total)}`,
         `Item ${i + 1} ('${it.descricao}'): ${it.quantidade} × ${formatBrl(unit)} = ${formatBrl(calc)}, mas você informou ${formatBrl(total)}. Releia a linha.`)];
@@ -44,7 +42,7 @@ export function mathIntegrityGuard(input: ExtractionInput): GuardResult[] {
   if (itens.length > 0 && input.valor_total !== null) {
     const soma = itens.reduce((s, it) => s + toCents(it.valor_total_item), 0);
     const total = toCents(input.valor_total);
-    if (Math.abs(soma - total) > MATH_TOLERANCE) {
+    if (Math.abs(soma - total) > tolerance) {
       const dif = Math.abs(soma - total);
       return [fail("MathIntegrityGuard", "MATH_SUM", "CORRECTABLE",
         `Soma diverge: ${formatBrl(soma)} ≠ ${formatBrl(total)}`,
@@ -58,7 +56,7 @@ export function mathIntegrityGuard(input: ExtractionInput): GuardResult[] {
       const base = toCents(input.base_calculo);
       const calc = Math.round(base * input.aliquota);
       const p = toCents(principal.valor_total_item);
-      if (Math.abs(calc - p) > MATH_TOLERANCE) {
+      if (Math.abs(calc - p) > tolerance) {
         return [fail("MathIntegrityGuard", "MATH_TAX", "CORRECTABLE",
           `Imposto não fecha com base × alíquota: ${formatBrl(calc)} ≠ ${formatBrl(p)}`,
           `Base ${formatBrl(base)} × alíquota ${input.aliquota} = ${formatBrl(calc)}, mas o imposto lido é ${formatBrl(p)}.`)];
@@ -110,10 +108,10 @@ export function legalCitationGuard(text: string | null, field: string): GuardRes
 export const normalizeText = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-export function meiLegalBoundaryGuard(p: { cnae: string | null; rawText: string }): { hard: GuardResult | null } {
+export function meiLegalBoundaryGuard(p: { cnae: string | null; rawText: string; cnaesVedados: string[]; palavrasVedadas: string[] }): { hard: GuardResult | null } {
   const norm = normalizeText(p.rawText);
   const termos: string[] = [];
-  for (const t of PALAVRAS_VEDADAS) {
+  for (const t of p.palavrasVedadas) {
     if (new RegExp(`\\b${t}\\b`).test(norm)) termos.push(t);
   }
   if (/\bART\b/.test(p.rawText)) termos.push("ART");
@@ -122,7 +120,7 @@ export function meiLegalBoundaryGuard(p: { cnae: string | null; rawText: string 
     return { hard: fail("MeiLegalBoundaryGuard", "MEI_VEDADO_TERMO", "HARD_STOP", motivo,
       "Atividade vedada ao MEI. Não gere a nota. O caso deve ser encaminhado a um contador.", { termos }) };
   }
-  if (p.cnae && CNAES_VEDADOS.includes(p.cnae)) {
+  if (p.cnae && p.cnaesVedados.includes(p.cnae)) {
     return { hard: fail("MeiLegalBoundaryGuard", "MEI_VEDADO_CNAE", "HARD_STOP",
       `Atividade vedada ao MEI: CNAE ${p.cnae}.`,
       "Atividade vedada ao MEI. Não gere a nota.", { cnae: p.cnae, termos: [] }) };
@@ -130,9 +128,9 @@ export function meiLegalBoundaryGuard(p: { cnae: string | null; rawText: string 
   return { hard: null };
 }
 
-export function meiCnaeTableGuard(cnae: string | null): GuardResult {
-  if (cnae && CNAES_PERMITIDOS.some((c) => c.cnae === cnae)) return ok("MeiLegalBoundaryGuard");
-  const lista = CNAES_PERMITIDOS.map((c) => `${c.cnae} — ${c.ocupacao}`).join("; ");
+export function meiCnaeTableGuard(cnae: string | null, permitidos: CnaeEntry[]): GuardResult {
+  if (cnae && permitidos.some((c) => c.cnae === cnae)) return ok("MeiLegalBoundaryGuard");
+  const lista = permitidos.map((c) => `${c.cnae} — ${c.ocupacao}`).join("; ");
   return fail("MeiLegalBoundaryGuard", "CNAE_DESCONHECIDO", "CORRECTABLE",
     `CNAE ${cnae ?? "não informado"} fora da tabela MEI`,
     `CNAE ${cnae ?? "não informado"} não está na tabela de ocupações MEI. Use um destes: ${lista}.`);
@@ -147,7 +145,7 @@ export function notificationTypeCheck(e: NormalizedExtraction, profile: MeiProfi
 }
 
 // ───────── CrossStepConsistencyGuard (sync) ─────────
-export function crossStepGuard(input: SyncInput, e: NormalizedExtraction): { results: GuardResult[]; vencimentoDias: number } {
+export function crossStepGuard(input: SyncInput, e: NormalizedExtraction, vencimentoPadrao: number): { results: GuardResult[]; vencimentoDias: number } {
   const results: GuardResult[] = [];
   const valorCents: Cents = toCents(input.valor_total);
   if (e.valorTotal !== null && valorCents !== e.valorTotal) {
@@ -167,8 +165,8 @@ export function crossStepGuard(input: SyncInput, e: NormalizedExtraction): { res
       `Ação ${input.acao} incoerente com o caso`,
       `Para este caso use acao = ${acaoEsperada}.`));
   }
-  let vencimentoDias = input.vencimento_dias ?? 7;
-  if (vencimentoDias < 0 || vencimentoDias > 90) vencimentoDias = 7;
+  let vencimentoDias = input.vencimento_dias ?? vencimentoPadrao;
+  if (vencimentoDias < 0 || vencimentoDias > 90) vencimentoDias = vencimentoPadrao;
   if (results.length === 0) results.push(ok("CrossStepConsistencyGuard"));
   return { results, vencimentoDias };
 }
