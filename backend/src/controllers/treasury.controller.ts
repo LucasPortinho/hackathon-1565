@@ -1,12 +1,12 @@
 import { z } from "zod";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Services } from "../container.js";
-import { isoDate, parse } from "./parse.js";
+import { dateString, parse } from "./parse.js";
 import { resolveNow } from "../services/clock.js";
 
-const nowQuery = z.object({ now: z.string().regex(isoDate).optional() });
+const nowQuery = z.object({ now: dateString.optional() });
 const selicQuery = z.object({
-  now: z.string().regex(isoDate).optional(),
+  now: dateString.optional(),
   meses: z.coerce.number().int().min(1).max(120).optional(),
   selicAnual: z.coerce.number().min(0).max(1).optional(),
   aporteMensal: z.coerce.number().int().min(0).optional(),

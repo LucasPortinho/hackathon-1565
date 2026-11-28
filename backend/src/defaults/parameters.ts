@@ -25,13 +25,13 @@ export const PARAM_DEFAULTS: Params = {
   salarioMinimo: 162_100,        // 2026: R$ 1.621,00 (Agência Brasil, jan/2026; docs/fontes-de-dados.md §2)
   dasIss: 500,
   dasIcms: 100,
-  selicAnualPadrao: 0.15,
+  selicAnualPadrao: 0.1375,       // 13,75% — BCB SGS 432, conferido em 28/11/2026
   prazoImpugnacaoDias: 30,
   mathToleranceCents: 5,
   maxSteps: 5,
   maxBlockedAttemptsPerTool: 2,
   vencimentoPadraoDias: 7,
-  modelId: "claude-haiku-4-5-20251001",
+  modelId: "claude-haiku-5-5",   // teste ao vivo em 28/11: 12/12 e ~40% mais rápido que o 4.5
   maxTokens: 1500,
   liveTimeoutMs: 25_000,
 };

@@ -9,7 +9,7 @@ import { handleToolCall, initialRunState, isRunComplete, finalizeRun } from "../
 import { decisionToEvents, finalEvents } from "../harness/trace.js";
 import { buildTools } from "./tools.js";
 import { applyMathDrift } from "./fault.js";
-import type { AnthropicMessageLike, ContentBlock, ModelClient } from "./model.js";
+import { modelOptions, type AnthropicMessageLike, type ContentBlock, type ModelClient } from "./model.js";
 
 type Message = { role: "user" | "assistant"; content: unknown };
 type ToolUse = Extract<ContentBlock, { type: "tool_use" }>;
@@ -74,7 +74,7 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
 
     const resp: AnthropicMessageLike = await deps.model.createMessage({
       model: rules.params.modelId,
-      max_tokens: rules.params.maxTokens,
+      ...modelOptions(rules.params.modelId, rules.params.maxTokens),
       system: rules.prompts.system,
       tools,
       tool_choice: step === 1 ? { type: "tool", name: "classify_and_extract_document" } : { type: "auto" },

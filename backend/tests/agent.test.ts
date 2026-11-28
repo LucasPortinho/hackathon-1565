@@ -105,7 +105,9 @@ describe("loop agêntico com roteiro (FLOW-01 / TEST-PLAN §7)", () => {
     // A API na versão 2026-10-21 responde 400 a qualquer um destes.
     for (const call of model.calls) for (const k of ["temperature", "top_p", "top_k"]) expect(call).not.toHaveProperty(k);
     expect(model.calls[1]).toMatchObject({ tool_choice: { type: "auto" } });
-    expect(model.calls[0].model).toBe("claude-haiku-4-5-20251001");
+    expect(model.calls[0].model).toBe("claude-haiku-5-5");
+    // Haiku 5.5 raciocina por padrão: esforço baixo e folga no max_tokens.
+    expect(model.calls[0]).toMatchObject({ output_config: { effort: "low" }, max_tokens: 4000 });
   });
 
   it("T-A-004: o chaos não vaza para a 2ª extração e reescreve o histórico", async () => {

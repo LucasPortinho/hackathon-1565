@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "verify": "tsc --noEmit && vitest run",
-    "local": "DATABASE_URL=pglite:./.data tsx src/db/setup.ts && DATABASE_URL=pglite:./.data tsx src/server.ts"
+    "local": "DATABASE_URL=pglite:./.data tsx src/db/setup.ts && DATABASE_URL=pglite:./.data tsx src/server.ts",
+    "eval": "tsx eval/run.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -23,12 +24,12 @@
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
+    "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "drizzle-kit": "^0.31.11",
-    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }

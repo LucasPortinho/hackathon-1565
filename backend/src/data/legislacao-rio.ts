@@ -115,12 +115,12 @@ export const TEMAS_ESFERAS: TemaEsferas[] = [
     acaoAgente: "Listar o que o ambulante precisa: CNPJ, NF-e (Inscrição Estadual) e licença municipal." },
   { id: "DIVIDAS", tema: "Perdão de dívidas (LC 238/2026)",
     regras: [
-      F("Remissão integral das dívidas da União do MEI até 13/10/2026, só da contribuição ao INSS.", ["LC238_2026"], "CONFERIDO"),
+      F("Remissão da contribuição do MEI ao INSS \"até 13 de outubro de 2026\". Controverso: a lei não diz se a data é a do vencimento (PGFN lê vencimento) e o art. 6º fala em pedido, enquanto a PGFN diz que é automática. Não há devolução do que foi pago.", ["LC238_2026"], "CONTROVERSO"),
       E("ICMS atrasado do DAS não é perdoado.", ["LC238_2026"], "CONFERIDO"),
       M("ISS atrasado do DAS não é perdoado.", ["LC238_2026"], "CONFERIDO"),
     ],
     especificidadeRio: "A parte estadual e municipal do DAS continua devida.",
-    acaoAgente: "Nunca dizer que toda a dívida foi perdoada; separar INSS de ICMS/ISS." },
+    acaoAgente: "Nunca dizer que toda a dívida foi perdoada; separar INSS de ICMS/ISS e indicar contador antes de pagar INSS antigo." },
 ];
 
 /** Regras de uma esfera para um tema (ex.: regrasDaEsfera("NOTA_FISCAL", "MUNICIPAL_RIO")). */

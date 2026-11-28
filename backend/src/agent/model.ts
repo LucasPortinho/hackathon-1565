@@ -3,7 +3,17 @@ import Anthropic from "@anthropic-ai/sdk";
 
 export type ContentBlock =
   | { type: "text"; text: string }
-  | { type: "tool_use"; id: string; name: string; input: unknown };
+  | { type: "tool_use"; id: string; name: string; input: unknown }
+  // Haiku 5.5 raciocina por padrão: estes blocos precisam voltar intactos no histórico do loop.
+  | { type: "thinking"; thinking: string; signature: string }
+  | { type: "redacted_thinking"; data: string };
+
+/** Ajustes por modelo. `effort` só existe do Haiku 5.5 em diante (no 4.5 a API recusa). */
+export function modelOptions(modelId: string, maxTokens: number): { max_tokens: number; output_config?: { effort: "low" } } {
+  if (!/^claude-haiku-5/.test(modelId)) return { max_tokens: maxTokens };
+  // O raciocínio conta no max_tokens, então há folga; "low" mantém a latência curta.
+  return { max_tokens: Math.max(maxTokens, 4000), output_config: { effort: "low" } };
+}
 
 export interface AnthropicMessageLike {
   content: ContentBlock[];
@@ -29,8 +39,9 @@ export class ReplayModelClient implements ModelClient {
 
 export class AnthropicModelClient implements ModelClient {
   private readonly client: Anthropic;
-  constructor(apiKey: string) {
-    this.client = new Anthropic({ apiKey });
+  constructor(apiKey: string, opts: { timeoutMs?: number } = {}) {
+    // Uma nova tentativa só: o padrão do SDK (2) pode triplicar a espera.
+    this.client = new Anthropic({ apiKey, maxRetries: 1, ...(opts.timeoutMs ? { timeout: opts.timeoutMs } : {}) });
   }
   async createMessage(params: Record<string, unknown>): Promise<AnthropicMessageLike> {
     const r = await this.client.messages.create(params as unknown as Anthropic.MessageCreateParamsNonStreaming);
@@ -38,6 +49,8 @@ export class AnthropicModelClient implements ModelClient {
       content: r.content.flatMap((b): ContentBlock[] => {
         if (b.type === "text") return [{ type: "text", text: b.text }];
         if (b.type === "tool_use") return [{ type: "tool_use", id: b.id, name: b.name, input: b.input }];
+        if (b.type === "thinking") return [{ type: "thinking", thinking: b.thinking, signature: b.signature }];
+        if (b.type === "redacted_thinking") return [{ type: "redacted_thinking", data: b.data }];
         return [];
       }),
       stop_reason: r.stop_reason ?? "end_turn",

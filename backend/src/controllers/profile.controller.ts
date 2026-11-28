@@ -1,12 +1,13 @@
 import { z } from "zod";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Services } from "../container.js";
-import { parse } from "./parse.js";
+import { dateString, parse } from "./parse.js";
+import { validateCnpj } from "../harness/validators.js";
 
 const profileBody = z.object({
-  nome: z.string().min(1), nomeEmpresarial: z.string().min(1), cnpj: z.string().regex(/^[0-9A-Z]{14}$/),
+  nome: z.string().min(1), nomeEmpresarial: z.string().min(1), cnpj: z.string().regex(/^[0-9A-Z]{14}$/).refine(validateCnpj, "CNPJ com dígito verificador inválido"),
   cnaePrincipal: z.string().min(1), tipoAtividade: z.enum(["SERVICOS", "COMERCIO_INDUSTRIA", "AMBOS"]),
-  dataAbertura: z.string(), optanteSimeiDesde: z.string(), bairro: z.string(),
+  dataAbertura: dateString, optanteSimeiDesde: dateString, bairro: z.string(),
   municipio: z.literal("Rio de Janeiro"), uf: z.literal("RJ"), chavePix: z.string(),
 });
 

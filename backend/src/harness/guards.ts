@@ -112,7 +112,9 @@ export function meiLegalBoundaryGuard(p: { cnae: string | null; rawText: string;
   const norm = normalizeText(p.rawText);
   const termos: string[] = [];
   for (const t of p.palavrasVedadas) {
-    if (new RegExp(`\\b${t}\\b`).test(norm)) termos.push(t);
+    // O termo é editável: escapado, para nunca virar expressão regular.
+    const literal = t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (t.trim() && new RegExp(`(?<![a-z0-9])${literal}(?![a-z0-9])`).test(norm)) termos.push(t);
   }
   if (/\bART\b/.test(p.rawText)) termos.push("ART");
   if (termos.length > 0) {

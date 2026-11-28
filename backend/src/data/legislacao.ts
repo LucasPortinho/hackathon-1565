@@ -116,7 +116,7 @@ export const COMPARATIVO_MEI: ItemComparativo[] = [
     depois: "Campos de IBS/CBS no documento fiscal a partir de 2027, sem destaque de valor pelo MEI.",
     aPartirDe: "2027", impactoMei: "Emissor precisa estar atualizado; o MEI não calcula IBS/CBS na nota.", fontes: [NORMAS.LC214_ANEXO_VII] },
   { tema: "Dívidas de INSS do MEI", antes: "Cobradas com multa e juros (Selic).",
-    depois: "Remissão integral das dívidas da contribuição do MEI até 13/10/2026, desde que pague em dia as contribuições que vencem nos 6 meses seguintes à entrada em vigor da lei (21/10/2026).",
-    aPartirDe: "2027", impactoMei: "Quem tem DAS atrasado deve manter os próximos pagamentos em dia para não perder o perdão.",
+    depois: "A LC 238/2026 prevê remissão da contribuição do MEI ao INSS \"até 13 de outubro de 2026\". ⚠️ Ponto controverso: a lei não diz se a data é a do vencimento (a PGFN lê como vencimento); o art. 6º condiciona a baixa a um pedido, enquanto a PGFN fala em baixa automática. ICMS e ISS não entram, e o que já foi pago não é devolvido.",
+    aPartirDe: "2026-10-21 (entrada em vigor da lei)", impactoMei: "Antes de pagar INSS atrasado de competências antigas, confirmar com contador. ICMS e ISS atrasados continuam devidos.",
     fontes: [NORMAS.LC238] },
 ];

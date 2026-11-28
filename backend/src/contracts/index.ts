@@ -103,7 +103,9 @@ export type ToolName = "classify_and_extract_document" | "audit_rio_fiscal_compl
 // ───────── Harness ─────────
 export type GuardName =
   | "SchemaGuard" | "MathIntegrityGuard" | "CpfCnpjModulo11Guard" | "MeiLegalBoundaryGuard"
-  | "LegalCitationGuard" | "CrossStepConsistencyGuard" | "MeiLimitSentinel";
+  | "LegalCitationGuard" | "CrossStepConsistencyGuard" | "MeiLimitSentinel"
+  // Chat (docs/specs/PLANO-FASE-2.md §4)
+  | "NumericGrounding" | "CitationGrounding" | "EvidenceRequired" | "IntentCoverage" | "ActionClaim" | "ResponseSchema";
 
 export type GuardResult =
   | { guard: GuardName; ok: true; note?: string }
