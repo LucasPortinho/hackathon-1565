@@ -107,7 +107,7 @@ Formatos: `cnpjFmt` = `48.173.629/0001-60`; `competenciasFmt` = `03/2026 a 08/20
 
 ### 5.6 Plano DAS em atraso (`DAS_EM_ATRASO`)
 Para cada competência `AAAA-MM`:
-- `valorDas = dasMensal(profile.tipoAtividade)` (SERVICOS = 8090)
+- `valorDas = dasMensal(profile.tipoAtividade)` (SERVICOS = 8605 em 2026)
 - `vencimento = dia 20 do mês seguinte`
 - `diasAtraso = max(0, diffDias(now, vencimento))`
 - `multaBps = min(33 × diasAtraso, 2000)` → `multa = round(valorDas × multaBps / 10000)`
@@ -115,7 +115,7 @@ Para cada competência `AAAA-MM`:
 - `juros = diasAtraso > 0 ? round(valorDas × (mesesSelic × selicMensal + 0.01)) : 0`
 - `passos` (fixos): "Acesse o PGMEI no gov.br e escolha 'Emitir Guia de Pagamento (DAS)'." · "Selecione as competências {lista}; o sistema recalcula multa e juros na data de pagamento." · "Sem caixa para pagar à vista? Solicite o parcelamento do MEI no Portal do Simples Nacional." · "Valores estimados. O valor oficial é o calculado pelo PGMEI."
 
-Valores de referência (now 2026-11-28, Selic 15%): competência `2026-08` → 8090 + multa 1618 + juros 176 = **9884**; `2026-09` → 8090 + 1041 + 81 = **9212**.
+Valores de referência (now 2026-11-28, Selic 15%): competência `2026-08` → 8605 + multa 1721 + juros 187 = **10513**; `2026-09` → 8605 + 1107 + 86 = **9798**.
 
 ## 6. Casos de teste (payloads no TEST-PLAN)
 
@@ -128,8 +128,8 @@ Valores de referência (now 2026-11-28, Selic 15%): competência `2026-08` → 8
 | T-L-005 | Prazo vencido | `diasRestantes` negativo e peça gerada |
 | T-L-006 | Petição completa do Caso 2 | 6 fundamentos na ordem, valorContestado 110400, 4 pedidos |
 | T-L-007 | `argumento_fatos` com "LC 123" | BLOCKED `CITATION_IN_FACTS` |
-| T-L-008 | Plano DAS de 1 competência | 9884 |
-| T-L-009 | Plano DAS de 2 competências | total 19096 |
+| T-L-008 | Plano DAS de 1 competência | 10513 |
+| T-L-009 | Plano DAS de 2 competências | total 20311 |
 | T-L-010 | Allowlist de citações | todas as citações do texto ⊂ allowlist |
 | T-A-005 | Loop mock do Caso 2 com citação no 1º audit | COMPLETED, `modelCalls 3`, 1 RETRIED |
 | T-D-002 | Botão Caso 2 em replay | PETICAO, diasRestantes 12, ledgerDelta null |

@@ -23,10 +23,10 @@ describe("tesouraria (FLOW-03)", () => {
     expect(computeLimitStatus({ acumulado: 9_720_001, ano: 2026, dataAbertura: SEED_PROFILE.dataAbertura, now: NOW }).level).toBe("EXCEDIDO_ACIMA_20");
   });
   it("T-F-011: DAS por tipo de atividade", () => {
-    expect([dasMensal("SERVICOS"), dasMensal("COMERCIO_INDUSTRIA"), dasMensal("AMBOS")]).toEqual([8090, 7690, 8190]);
+    expect([dasMensal("SERVICOS"), dasMensal("COMERCIO_INDUSTRIA"), dasMensal("AMBOS")]).toEqual([8605, 8205, 8705]); // 2026: INSS R$ 81,05 + ISS R$ 5 / ICMS R$ 1
   });
-  it("T-F-012: aporte sugerido do seed = 66272", () => {
-    expect(aporteSugerido({ acumulado: seedAcumulado, now: NOW, pctPoupanca: 0.1, tipo: "SERVICOS" })).toBe(66272);
+  it("T-F-012: aporte sugerido do seed = 66787 (DAS 2026)", () => {
+    expect(aporteSugerido({ acumulado: seedAcumulado, now: NOW, pctPoupanca: 0.1, tipo: "SERVICOS" })).toBe(66787);
   });
   it("T-F-013: Selic 10000 x 12 meses", () => {
     const s = simulateSelic({ aporteMensal: 10000, meses: 12, selicAnual: 0.15 });
