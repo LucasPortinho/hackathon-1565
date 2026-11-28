@@ -287,3 +287,10 @@
 /* Pill amarela "Atrasado" na lista de clientes do Painel */
 .d-pill-late { display: inline-flex; align-items: center; margin-left: 8px; padding: 2px 9px; border-radius: var(--e-r-pill); background: #FDF1C7; color: #8A5A00; font-size: 12px; font-weight: 600; letter-spacing: 0; vertical-align: 1px; }
 .d-name .d-pill-late { margin-left: 0; }
+
+/* Listas compactas (despesas): nome e detalhe em uma linha, com reticências; texto completo no title */
+.d-list-compact .d-row-text > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-list-compact .d-amount { flex: none; }
+@media (max-width: 600px) {
+  .d-list-compact .d-row-text > span:first-child { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}

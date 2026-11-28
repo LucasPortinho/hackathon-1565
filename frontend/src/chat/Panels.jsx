@@ -501,14 +501,23 @@ export function Financas({ onAsk, go }) {
               </div>
             </>
           )}
-          <div className="d-card-head d-subhead"><h3>Despesas registradas</h3><button type="button" className="e-btn e-tile d-btn d-btn-sec d-btn-sm" onClick={() => setModal({ kind: "despesa" })}>Nova despesa</button></div>
-          <div className="d-list">
+        </section>
+
+        {/* Despesas: card próprio, em lista, no estilo do card de clientes. */}
+        <section className="d-card d-s12">
+          <div className="d-card-head"><h2>Despesas {ledger.despesas.length ? <span className="d-count d-num">{ledger.despesas.length}</span> : null}</h2>
+            <button type="button" className="e-btn e-tile d-btn d-btn-sec d-btn-sm" onClick={() => setModal({ kind: "despesa" })}>Nova despesa</button></div>
+          <div className="d-list d-list-compact">
             {ledger.despesas.map((d) => (
-              <div className="d-row" key={d.id}><span className="d-row-text"><span>{d.fornecedorNome}</span><span>{dia(d.data)} · {d.descricao}</span></span><span className="d-amount d-num">{brl(d.valor)}</span>
+              <div className="d-row" key={d.id}>
+                <span className="d-tile" aria-hidden="true">{String(d.fornecedorNome ?? "").replace(/^[\d.\s/-]+/, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "—"}</span>
+                <span className="d-row-text"><span title={d.fornecedorNome}>{d.fornecedorNome}</span><span title={d.descricao}>{dia(d.data)}{d.descricao ? ` · ${d.descricao}` : ""}</span></span>
+                <span className="d-amount d-num">{brl(d.valor)}</span>
                 <span className="d-rowbtns">
                   <button type="button" className="d-del d-edit" disabled={busy === d.id} onClick={() => setModal({ kind: "despesa", item: d })} aria-label={`Corrigir a despesa de ${d.fornecedorNome}`} title="Corrigir"><Pencil /></button>
                   <button type="button" className="d-del" disabled={busy === d.id} onClick={() => askDelete("despesa", d)} aria-label={`Excluir a despesa de ${d.fornecedorNome}`} title="Excluir"><Trash /></button>
-                </span></div>
+                </span>
+              </div>
             ))}
             {ledger.despesas.length ? null : <p className="d-empty">Nenhuma despesa ainda. Registre aqui ou mande a foto de um recibo no chat.</p>}
           </div>
