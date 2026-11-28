@@ -1,0 +1,42 @@
+/* Plano (Plan.jsx): linhas de uso na seção de Conta e os cartões da escolha de plano (dentro do Modal de Records). */
+
+/* Seção em Conta: usa .ac-row e .ac-group do dashboard.css */
+.pl-current b { font-weight: 600; color: var(--e-ink); }
+.pl-usage-val { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pl-meter { width: 88px; height: 6px; flex: none; border-radius: var(--e-r-pill); background: var(--e-paper-deep); overflow: hidden; }
+.pl-meter i { display: block; height: 100%; border-radius: inherit; background: var(--e-ink); transition: width var(--e-d3) var(--e-ease); }
+.pl-meter[data-tone="warn"] i { background: var(--e-warn); }
+.pl-meter[data-tone="bad"] i { background: var(--e-danger); }
+.ac-row-btn.pl-row-btn { justify-content: space-between; }
+.ac-row-btn.pl-row-btn svg { color: var(--e-faint); flex: none; }
+@media (max-width: 600px) { .pl-meter { width: 56px; } }
+
+/* Cartões dos planos */
+.pl-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-bottom: 20px; }
+.pl-card { display: flex; flex-direction: column; gap: 16px; padding: 22px 20px 20px; border-radius: var(--e-r-md); background: var(--e-surface); box-shadow: inset 0 0 0 1px var(--e-line); }
+.pl-card[data-plan="pro"] { box-shadow: inset 0 0 0 1.5px var(--e-ink); }
+.pl-card header { display: flex; flex-direction: column; gap: 4px; }
+.pl-card h3 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: var(--e-t-title); font-weight: 600; letter-spacing: var(--e-track-title); }
+.pl-badge { padding: 3px 8px; border-radius: var(--e-r-pill); background: var(--e-paper-deep); font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--e-muted); }
+.pl-lead { margin: 0; font-size: 14px; line-height: 1.45; color: var(--e-muted); }
+.pl-price { margin: 0; display: flex; align-items: baseline; gap: 8px; }
+.pl-price b { font-size: 32px; font-weight: 600; letter-spacing: var(--e-track-head); line-height: 1; }
+.pl-price span { font-size: 14px; color: var(--e-muted); }
+.pl-feats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+.pl-feats li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.4; color: var(--e-ink-soft); }
+.pl-feats svg { flex: none; margin-top: 1px; color: var(--e-ink); }
+
+/* Checkout simulado */
+.pl-checkout { display: flex; flex-direction: column; gap: 4px; padding-bottom: 16px; }
+.pl-checkout-line { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; font-size: 15px; }
+.pl-checkout-line + .pl-checkout-line { border-top: 1px solid var(--e-line); }
+.pl-checkout-line b { font-weight: 600; }
+.pl-checkout-line small { font-size: 13px; font-weight: 400; color: var(--e-muted); }
+.pl-checkout-total b { font-size: 19px; letter-spacing: var(--e-track-title); }
+.pl-free { margin: 4px 0 16px; padding: 12px 14px; border-radius: var(--e-r-sm); background: var(--e-ok-tint); color: var(--e-ok); font-size: 14px; line-height: 1.45; }
+
+@media (max-width: 600px) {
+  .pl-cards { grid-template-columns: minmax(0, 1fr); }
+  .pl-card { padding: 18px 16px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .pl-meter i { transition: none; } }
