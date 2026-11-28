@@ -22,7 +22,7 @@ function fakeHttp(route: Route = () => undefined): HttpClient & { calls: string[
 const ok = (data: unknown): HttpResult => ({ ok: true, data, status: 200, ms: 1, from: "rede" });
 
 function ctx(http: HttpClient = fakeHttp(), over: Partial<ChatToolContext> = {}): ChatToolContext {
-  return { now: NOW, profile: DEMO_PROFILE, ledger: buildDemoLedger(), rules: defaultRules(), http, ...over };
+  return { now: NOW, profile: DEMO_PROFILE, ledger: buildDemoLedger(), rules: defaultRules(), http, conta: { das: [], alertas: [], documentos: [] }, ...over };
 }
 
 async function run(name: string, input: unknown, c = ctx()): Promise<ChatToolResult> {
@@ -49,10 +49,11 @@ const SAMPLE: Record<string, unknown> = {
   consultar_cnpj: { cnpj: CNPJ_PUBLICO }, consultar_cnae: { codigo: "4321-5/00" }, consultar_selic: {},
   simular_faturamento: { valorAdicionalReais: 20000 }, listar_clientes: {}, preparar_cobranca: { cliente: "Academia Movimento" },
   verificar_atividade: { descricao: "instalação elétrica residencial" }, simular_reserva: {}, plano_das: { competencias: ["2026-08"] },
+  ver_pendencias: {}, consultar_registros: { tipo: "notas" }, buscar_documentos: {}, preparar_acao: { tipo: "MARCAR_NOTA_PAGA", id: "s11" },
 };
 
 describe("ferramentas do chat", () => {
-  it("todas as 12 ferramentas existem, com schema estrito", () => {
+  it("todas as 16 ferramentas existem, com schema estrito", () => {
     expect(CHAT_TOOLS.map((t) => t.name).sort()).toEqual(Object.keys(SAMPLE).sort());
     for (const t of CHAT_TOOLS) expect(t.schema.safeParse({ ...(SAMPLE[t.name] as object), extra: 1 }).success, t.name).toBe(false);
   });

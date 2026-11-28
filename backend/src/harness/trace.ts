@@ -72,6 +72,7 @@ export function finalEvents(
     : kind === "PLANO_REGULARIZACAO_DAS" ? "Plano DAS gerado"
     : kind === "ALERTA_VEDACAO" ? "Emissão bloqueada"
     : kind === "REGISTRO_DESPESA" ? "Despesa registrada"
+    : kind === "NOTA_IMPORTADA" ? "Nota lida do XML"
     : "Revisão humana necessária";
   const status = r.status === "COMPLETED" ? "PASS" : r.status === "HARD_STOP" ? "BLOCKED" : "INFO";
   events.push({ ...common, type: "FINAL", status, title, message: r.deliverable ? "Entregável pronto para copiar." : "Nenhum entregável automático.", details: { status: r.status } });

@@ -30,7 +30,7 @@ export const buscarLegislacao: ChatTool<{ consulta: string; tema?: TemaKb; dataR
         })),
         instrucao: "Valores e datas destes trechos só podem ir para a resposta pelo texto canônico {{k:ID}}.",
       },
-      canonicos: entries.map((e) => ({ id: e.id, texto: e.canonico ?? e.texto, fonteId: e.fontes[0] })),
+      canonicos: trechos.map(({ entry: e, score }) => ({ id: e.id, texto: e.canonico ?? e.texto, fonteId: e.fontes[0], relevancia: score })),
     };
   },
 };

@@ -5,11 +5,12 @@ Fastify + TypeScript + LangGraph (agente) + Drizzle (PostgreSQL / Neon).
 ## Rodar
 
 ```bash
-cp .env.example .env          # DATABASE_URL (Neon ou pglite:./.data) e ANTHROPIC_API_KEY
+cp .env.example .env          # DATABASE_URL (Neon ou pglite:./.data-demo) e ANTHROPIC_API_KEY
 npm install
 npm run db:setup              # migra o banco e faz seed idempotente
 npm run dev                   # http://localhost:3333
 npm run verify                # typecheck + testes (PGlite em memória)
+npm run local                 # sobe com banco local em .data-demo, mesmo com o Neon no .env
 ```
 
 ## Camadas
@@ -56,9 +57,20 @@ Parâmetros inválidos são rejeitados (400). Ver tudo: `GET /api/config`.
 | GET | `/api/scenarios` | os 3 casos da demo |
 | GET | `/api/runs`, `/api/runs/:id` | histórico e Audit Trail de cada run |
 | POST | `/api/runs/:id/confirm` | registra a nota ou despesa da análise (`{permitirDuplicata?}`) |
+| POST | `/api/runs/:id/desfazer` | desfaz a confirmação em até 24 h (o registro sai do ledger) |
 | GET | `/api/audit/summary` | placar do Audit Trail |
 | GET | `/api/ledger?ano=` | notas e despesas |
-| POST | `/api/ledger/notas/:id/pagar` | marca nota como paga |
+| POST | `/api/ledger/notas/:id/pagar` | marca nota como paga (`{pago: false}` volta a em aberto) |
+| PATCH/DELETE | `/api/ledger/notas/:id`, `/api/ledger/despesas/:id` | corrige (valor, data, nome, descrição, vencimento) ou exclui um registro |
+| GET | `/api/das?ano=` | DAS das 12 competências: pago, vencido, a vencer, em aberto, futuro |
+| POST/DELETE | `/api/das/:competencia/pago` | marca ou desmarca o DAS do mês como pago (`{pagoEm?}`) |
+| GET | `/api/alertas` | pendências do dia (teto, DAS, cobranças, prazo de defesa, DASN), com ação sugerida |
+| POST | `/api/alertas/:chave/dispensar` | "já sei": some com o alerta daquele período |
+| GET | `/api/privacy` | aviso de privacidade (público) |
+| POST | `/api/account/privacy` | aceita o aviso (`{versao}`); sem isso, chat e agente respondem 403 `PRIVACY_REQUIRED` |
+| GET | `/api/account/export` | todos os dados da conta em JSON |
+| DELETE | `/api/account` | apaga a conta e tudo dela (`{password, confirmacao: "APAGAR"}`) |
+| POST | `/api/admin/retencao` | roda a retenção (token de administração; para agendar no deploy serverless) |
 | GET | `/api/treasury/limit`, `/das`, `/aporte`, `/selic` | tesouraria (aceita `?now=`) |
 | GET | `/api/crm/clients`, `/api/crm/clients/:key/cobranca` | carteira e cobrança WhatsApp |
 | GET/PUT | `/api/profile` | perfil do MEI |
@@ -70,6 +82,8 @@ Parâmetros inválidos são rejeitados (400). Ver tudo: `GET /api/config`.
 
 `POST /api/chat` com `{mensagem, anexo?, historico?, now?}`. O contrato está em `src/chat/contract.ts`.
 
+- **Arquivos:** foto (JPG/PNG), PDF, XML de NFS-e nacional ou NF-e, DOCX, XLSX, CSV, TXT, MD e JSON. XML de nota é lido **sem o modelo** (`engines/nota-xml.ts`). Documento fiscal sem pergunta vai ao pipeline; pergunta sobre o arquivo ("do que se trata?") vai ao chat, com o arquivo como dado e a fonte `ARQUIVO` (números que estão no arquivo podem ser repetidos). DOCX/XLSX são lidos sem dependência (`chat/files.ts`).
+- **Ações:** o chat propõe (botão), nunca executa: marcar nota ou DAS como pago e excluir registro (`preparar_acao`), além de confirmar registros. Ferramentas da conta: `ver_pendencias`, `consultar_registros`, `buscar_documentos`.
 - **Documento ou pedido de registro** (foto, texto de documento, "emite uma nota de 450…") vai ao pipeline de documento: `status: "DOCUMENTO"`, texto montado pelo código, `documento` com cartões e conferência, e `acoesPropostas` para confirmar.
 - **Pergunta** vai ao loop com Haiku e 12 ferramentas (`src/chat/tools/`). O modelo responde por `responder` com `{{f:ID}}` (fato), `{{s:ID}}` (citação) e `{{k:ID}}` (trecho conferido); o código insere o texto.
 - `status`: `OK`, `RESERVA` (a resposta foi reprovada 3 vezes; mostra só o que foi consultado), `FORA_DO_ESCOPO`.
@@ -93,9 +107,20 @@ npm run eval -- --modo=emprio --ids=P1,A1
 30 casos em `eval/casos.ts`; usa banco em memória, gasta a chave. Gabarito **não validado por contador** e tirado da mesma base do produto.
 
 ## Segurança
-- Escritas de config, perfil, settings e `POST /api/demo/reset` exigem `x-admin-token` igual a `ADMIN_TOKEN`. Sem a variável, ficam desligadas.
-- `CORS_ORIGINS` lista as origens aceitas. `/api/chat` e `/api/agent` têm limite por IP e por dia (**por instância**: configure também o limite de gasto no console da Anthropic).
+- Login por e-mail e senha (`POST /api/auth/login`). A senha fica só como hash scrypt; a sessão vai num cookie `httpOnly` e o banco guarda só o SHA-256 do token. Toda rota `/api` exige sessão, menos o login. Tentativas de login têm limite por IP (`LOGIN_PER_MINUTE`, padrão 10).
+- Cada conta é um MEI: perfil, notas, despesas, runs e conversas são filtrados pela conta da sessão. Uma conta não vê, não paga e não confirma nada de outra.
+- Com a sessão, a pessoa edita o próprio perfil e `pctPoupanca`/`selicAnual` em `PUT /api/settings`.
+- Exigem `x-admin-token` igual a `ADMIN_TOKEN` (sem a variável, ficam desligadas): escritas de regras (`/api/config`), `POST /api/demo/reset` e, em `PUT /api/settings`, `demoNow` e `chaosCaso1`, que valem para todas as contas. Um pedido só com o token age como a conta da demonstração.
+- Conta da demonstração: criada pelo seed com `DEMO_USER_EMAIL` e `DEMO_USER_PASSWORD` (padrão `rafael@emprio.demo` / `emprio-demo`; troque a senha fora do ambiente local). Dados de antes das contas passam a ser dela.
+- `CORS_ORIGINS` lista as origens aceitas. `/api/chat` e `/api/agent` têm três limites: por IP e por minuto (`LIMIT_PER_MINUTE`, em memória), **por conta e por dia no banco** (`LIMIT_PER_DAY`, padrão 200, vale entre instâncias) e uma trava global por instância (`LIMIT_GLOBAL_PER_DAY`, padrão 5000). Configure também o limite de gasto no console da Anthropic.
+- Arquivos são validados antes do modelo: tipo real pelos primeiros bytes, até 3,5 MB, PDF com até 10 páginas e sem senha, XML sem DOCTYPE/ENTITY.
 - A fila de confirmação também vale por instância.
+
+## LGPD
+- Aviso de privacidade versionado (`src/defaults/privacidade.ts`): mudar o texto exige mudar a versão, e todos aceitam de novo.
+- O arquivo enviado **não é guardado**: ficam o tipo, o hash (para avisar duplicata) e o que foi lido dele. Ao modelo vão a mensagem, o arquivo e um perfil resumido (sem chave Pix nem nome da pessoa).
+- Retenção: análises não confirmadas saem em 90 dias; conversas sem atividade, em 1 ano; sessões vencidas e contadores de uso antigos também. Roda no boot e a cada 24 h (`server.ts`); no Vercel, agende `POST /api/admin/retencao`.
+- Apagar uma conversa apaga as análises não confirmadas dela. Apagar a conta apaga tudo (perfil, notas, despesas, análises, DAS, alertas, preferências, conversas e sessões).
 
 ## Deploy (Vercel, não testado)
 Projeto com *Root Directory* `backend` (`api/index.ts`, `vercel.json`). Variáveis: `DATABASE_URL` (Postgres; PGlite não roda lá), `ANTHROPIC_API_KEY`, `ADMIN_TOKEN`, `CORS_ORIGINS` (URL do frontend), `TRUST_PROXY=1`. Rode `npm run db:setup` uma vez contra o banco antes. Em outro host Node: `npm ci --omit=dev && npm start`.

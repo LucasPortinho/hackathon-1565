@@ -4,6 +4,21 @@ import type { z } from "zod";
 import type { ISODate, LedgerSnapshot, MeiProfile } from "../contracts/index.js";
 import type { Rules } from "../rules/types.js";
 import type { HttpClient } from "../integrations/http.js";
+import type { DasCompetencia } from "../engines/das.js";
+import type { Alerta } from "../engines/alertas.js";
+
+/** Análise de documento já feita nesta conta, resumida pelo código (para o chat achar "a notificação que mandei"). */
+export interface DocResumo { runId: string; data: ISODate; tipo: string; status: string; confirmado: boolean; resumo: string }
+
+/** Dados da conta que algumas ferramentas usam. Opcional: sem ele, essas ferramentas dizem que não há dados. */
+export interface ContaContexto { das: DasCompetencia[]; alertas: Alerta[]; documentos: DocResumo[] }
+
+/** Ação que o chat pode PROPOR. Nada é feito: a interface mostra um botão, e a pessoa confirma. */
+export type AcaoChat =
+  | { tipo: "CONFIRMAR_REGISTRO"; runId: string; rotulo: string }
+  | { tipo: "MARCAR_NOTA_PAGA"; notaId: string; rotulo: string }
+  | { tipo: "MARCAR_DAS_PAGO"; competencia: string; rotulo: string }
+  | { tipo: "EXCLUIR_REGISTRO"; registro: "nota" | "despesa"; id: string; rotulo: string };
 
 export type FactTipo = "BRL" | "PCT" | "DATA" | "INT" | "TEXTO" | "BOOL";
 
@@ -31,7 +46,7 @@ export interface SourceRef {
   verificadoEm: ISODate | null;                 // null = ninguém conferiu a fonte
   vigencia: { inicio: ISODate; fim: ISODate | null };
   confianca: Confianca;
-  tipo: "LEI" | "API" | "MOTOR";
+  tipo: "LEI" | "API" | "MOTOR" | "USUARIO";
 }
 
 export interface ChatToolContext {
@@ -40,6 +55,7 @@ export interface ChatToolContext {
   ledger: LedgerSnapshot;
   rules: Rules;
   http: HttpClient;
+  conta?: ContaContexto;
 }
 
 export interface ChatToolResult {
@@ -49,7 +65,9 @@ export interface ChatToolResult {
   dados: Record<string, unknown>;               // contexto extra para o modelo
   erroParaModelo?: string;
   /** Textos canônicos por id de fonte/trecho, inseridos com {{k:ID}}. */
-  canonicos?: { id: string; texto: string; fonteId: string }[];
+  canonicos?: { id: string; texto: string; fonteId: string; relevancia?: number }[];
+  /** Ação proposta pela ferramenta (validada pelo código). Vira botão; nunca é executada pelo chat. */
+  acao?: AcaoChat;
 }
 
 export interface ChatTool<I = any> { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -58,3 +76,9 @@ export interface ChatTool<I = any> { // eslint-disable-line @typescript-eslint/n
   schema: z.ZodType<I>;
   run(input: I, ctx: ChatToolContext): Promise<ChatToolResult>;
 }
+
+/** Arquivo que a pessoa mandou junto da pergunta. Vai ao modelo como dado, com uma fonte própria (ARQUIVO). */
+export type ArquivoChat =
+  | { kind: "texto"; nome: string; formato: string; texto: string; truncado: boolean }
+  | { kind: "pdf"; nome: string; base64: string }
+  | { kind: "image"; nome: string; base64: string; mediaType: "image/jpeg" | "image/png" };

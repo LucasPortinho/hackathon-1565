@@ -5,10 +5,12 @@ import { buscarLegislacao } from "./legislacao.js";
 import { consultarCnae, consultarCnpj, consultarSelic } from "./externos.js";
 import { listarClientes, prepararCobranca } from "./clientes.js";
 import { planoDas, simularReserva, verificarAtividade } from "./planos.js";
+import { buscarDocumentos, consultarRegistros, prepararAcao, verPendencias } from "./conta.js";
 
 export const CHAT_TOOLS: ChatTool[] = [
   consultarTetoMei, calcularDas, buscarLegislacao, consultarCnpj, consultarCnae, consultarSelic,
   simularFaturamento, listarClientes, prepararCobranca, verificarAtividade, simularReserva, planoDas,
+  verPendencias, consultarRegistros, buscarDocumentos, prepararAcao,
 ];
 
 export const chatToolByName = (name: string): ChatTool | undefined => CHAT_TOOLS.find((t) => t.name === name);

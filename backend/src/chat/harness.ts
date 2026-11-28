@@ -41,6 +41,10 @@ export interface CheckContext {
   availableTools: Set<string>;
   pendingRunIds: Set<string>;
   now: ISODate;
+  /** Cumprimento sem pedido: dispensa só a exigência de evidência por parágrafo. */
+  smallTalk?: boolean;
+  /** Números que aparecem literalmente no arquivo enviado: repeti-los não é inventar. */
+  numerosPermitidos?: Set<string>;
 }
 
 export function checkResponder(r: Responder, c: CheckContext): Violation[] {
@@ -83,7 +87,7 @@ export function checkResponder(r: Responder, c: CheckContext): Violation[] {
     const limpo = texto.replace(PLACEHOLDER, " ");
     const citacao = limpo.match(CITATION);
     if (citacao) out.push(v("CitationGrounding", "CITATION_LITERAL", `Citação digitada: ${citacao[0]}`, `Não escreva "${citacao[0]}". Cite apenas com {{s:ID}}.`));
-    const digitos = (limpo.match(/\d+(?:[.,/]\d+)*/g) ?? []).filter((d) => !anos.has(d));
+    const digitos = (limpo.match(/\d+(?:[.,/]\d+)*/g) ?? []).filter((d) => !anos.has(d) && !c.numerosPermitidos?.has(d));
     if (digitos.length) {
       out.push(v("NumericGrounding", "NUMBER_LITERAL", `Número digitado: ${digitos.slice(0, 3).join(", ")}`,
         `Não digite números (${digitos.slice(0, 3).join(", ")}). Use {{f:ID}} de um fato consultado ou {{k:ID}}. Se não houver fato, retire a afirmação.`));
@@ -93,7 +97,7 @@ export function checkResponder(r: Responder, c: CheckContext): Violation[] {
     const acao = claimsAction(limpo);
     if (acao) out.push(v("ActionClaim", "ACTION_CLAIM", `Afirmou ação não realizada: ${acao}`, `Você não executa ações. Reescreva sem "${acao}". Nada é registrado, enviado ou pago pelo chat.`));
   }
-  if (r.escopo === "MEI_RIO") {
+  if (r.escopo === "MEI_RIO" && !c.smallTalk) {
     for (const p of r.paragrafos) {
       const ids = [...p.evidencias, ...[...p.texto.matchAll(PLACEHOLDER)].map((m) => m[2])];
       const valid = ids.filter((id) => c.evidence.facts.has(id) || c.evidence.sources.has(id) || c.evidence.canonicos.has(id));

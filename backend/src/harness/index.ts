@@ -2,7 +2,7 @@
 import type {
   AgentRunResponse, AuditInput, AuditOutcome, AlertaVedacao, CasoTipo, CnaeEntry, Deliverable, DespesaRegistrada,
   ExtractionInput, GuardResult, HarnessDecision, LedgerDelta, NormalizedExtraction,
-  NotaRegistrada, RunState, SyncInput, ToolName, LimitStatus, Cents,
+  NotaRegistrada, RunState, SyncInput, ToolName, LimitStatus, Cents, ISODate,
 } from "../contracts/index.js";
 import { classifyDoc, toCents } from "./validators.js";
 import { TOOL_SCHEMAS } from "./schemas.js";
@@ -216,6 +216,24 @@ function alternativasVedacao(termos: string[], cnaePrincipal: string): string[] 
   ];
 }
 
+/** Abaixo disso a extração não vira registro: a pessoa confere e manda de novo. */
+export const MIN_CONFIANCA_LEITURA = 0.6;
+
+/**
+ * Data em que o registro entra no ledger: a do documento, se for uma data válida, não futura e de até 5 anos atrás;
+ * senão, a da análise (SPEC §7.3 CA-DOC-1). O teto é do ano dessa data, não do ano da análise.
+ */
+export function dataRegistro(dataDocumento: string | null, now: ISODate): { data: ISODate; origem: "DOCUMENTO" | "ANALISE" } {
+  if (dataDocumento && /^\d{4}-\d{2}-\d{2}$/.test(dataDocumento)) {
+    const t = Date.parse(dataDocumento + "T00:00:00Z");
+    const valida = Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === dataDocumento;
+    if (valida && dataDocumento <= now && Number(dataDocumento.slice(0, 4)) >= Number(now.slice(0, 4)) - 5) {
+      return { data: dataDocumento, origem: "DOCUMENTO" };
+    }
+  }
+  return { data: now, origem: "ANALISE" };
+}
+
 export function finalizeRun(ctx: RunContext): Final {
   const { state, runId, profile, ledger, now, rules } = ctx;
   const acumulado = computeAnnualRevenue(ledger, ledger.ano);
@@ -268,11 +286,23 @@ export function finalizeRun(ctx: RunContext): Final {
     return { status: "NEEDS_REVIEW", deliverable: null, ledgerDelta: null, errorMessage: msg };
   }
 
-  const valor: Cents = e.valorTotal ?? 0;
-  const limitBefore: LimitStatus = computeLimitStatus({ params: rules.params,  acumulado, ano: ledger.ano, dataAbertura: profile.dataAbertura, now });
+  // Nada vai para o ledger com valor que não foi lido ou com leitura incerta (SPEC §7.3 CA-DOC-3).
+  if (e.valorTotal === null || e.valorTotal <= 0) {
+    return { status: "NEEDS_REVIEW", deliverable: null, ledgerDelta: null,
+      errorMessage: "Não encontrei o valor total no documento. Digite o valor, o cliente e a data, ou mande uma foto mais nítida." };
+  }
+  if (e.confiancaLeitura < MIN_CONFIANCA_LEITURA) {
+    return { status: "NEEDS_REVIEW", deliverable: null, ledgerDelta: null,
+      errorMessage: `A leitura ficou incerta (confiança de ${Math.round(e.confiancaLeitura * 100)}%). Confira valor, cliente e data e mande de novo, ou digite os dados.` };
+  }
+  const valor: Cents = e.valorTotal;
+  const { data } = dataRegistro(e.dataDocumento, now);
+  const anoReg = Number(data.slice(0, 4));
+  const acumuladoReg = computeAnnualRevenue(ledger, anoReg);
+  const limitBefore: LimitStatus = computeLimitStatus({ params: rules.params, acumulado: acumuladoReg, ano: anoReg, dataAbertura: profile.dataAbertura, now });
   const limitAfter: LimitStatus = e.caso === DESPESA
     ? limitBefore
-    : computeLimitStatus({ params: rules.params,  acumulado: acumulado + valor, ano: ledger.ano, dataAbertura: profile.dataAbertura, now });
+    : computeLimitStatus({ params: rules.params, acumulado: acumuladoReg + valor, ano: anoReg, dataAbertura: profile.dataAbertura, now });
 
   if (e.caso === DESPESA) {
     // Pode ser uma compra legítima (ex.: pagar o contador) ou um serviço lido como despesa: uma pessoa decide.
@@ -281,7 +311,7 @@ export function finalizeRun(ctx: RunContext): Final {
         errorMessage: "O texto cita atividade vedada ao MEI e foi lido como despesa. Confira se não é um serviço que você prestaria." };
     }
     const despesa: DespesaRegistrada = {
-      id: "d_" + runId, runId, data: now,
+      id: "d_" + runId, runId, data,
       fornecedorNome: e.contraparteNome ?? "Não identificado", fornecedorDoc: e.contraparteDoc,
       descricao: e.descricaoFatos, valor,
     };
@@ -294,13 +324,13 @@ export function finalizeRun(ctx: RunContext): Final {
   const cnae = state.audit?.cnae;
   if (!cnae) return { status: "NEEDS_REVIEW", deliverable: null, ledgerDelta: null, errorMessage: "CNAE não validado." };
   const vencimentoDias = state.sync?.vencimentoDias ?? ctx.rules.params.vencimentoPadraoDias;
-  const { espelho, textoCopiavel } = buildEspelhoNfse({ runId, extraction: e, cnae, profile, now, valorServico: valor });
+  const { espelho, textoCopiavel } = buildEspelhoNfse({ runId, extraction: { ...e, dataDocumento: data }, cnae, profile, now, valorServico: valor });
   const nota: NotaRegistrada = {
-    id: "n_" + runId, runId, dataEmissao: now,
+    id: "n_" + runId, runId, dataEmissao: data,
     tomadorNome: e.contraparteNome ?? "Não identificado", tomadorDoc: e.contraparteDoc,
     tomadorTipo: e.contraparteDocTipo === "CNPJ" ? "PJ" : e.contraparteDocTipo === "CPF" ? "PF" : "DESCONHECIDO",
     descricao: cnae.descricaoServico, valor, cnae: cnae.cnae,
-    vencimento: addDias(now, vencimentoDias), pago: false,
+    vencimento: addDias(data, vencimentoDias), pago: false,
   };
   const delta: LedgerDelta = { runId, addNotas: [nota], addDespesas: [], limitBefore, limitAfter };
   return { status: "COMPLETED", deliverable: { kind: "ESPELHO_NFSE", espelho, textoCopiavel }, ledgerDelta: delta };

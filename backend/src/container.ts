@@ -10,9 +10,13 @@ import { CrmService } from "./services/crm.service.js";
 import { RunService } from "./services/run.service.js";
 import { DemoService } from "./services/demo.service.js";
 import { ChatService } from "./chat/service.js";
+import { AuthService } from "./services/auth.service.js";
+import { ConversationService } from "./services/conversation.service.js";
+import { AccountService } from "./services/account.service.js";
+import { PendenciasService } from "./services/pendencias.service.js";
 import type { ModelClient } from "./agent/model.js";
 
-export function createContainer(db: AppDb, overrides: { chatModel?: () => ModelClient } = {}) {
+export function createContainer(db: AppDb, overrides: { chatModel?: () => ModelClient; titleModel?: () => ModelClient | null } = {}) {
   const repos = createRepositories(db);
   const config = new ConfigService(repos);
   const settings = new SettingsService(repos);
@@ -22,8 +26,12 @@ export function createContainer(db: AppDb, overrides: { chatModel?: () => ModelC
   const crm = new CrmService({ ledger, profile });
   const runs = new RunService({ repos, config, ledger, profile, settings, treasury });
   const demo = new DemoService({ repos, settings });
-  const chat = new ChatService({ config, ledger, profile, settings, runs, chatModel: overrides.chatModel });
-  return { repos, services: { config, settings, profile, ledger, treasury, crm, runs, demo, chat } };
+  const pendencias = new PendenciasService({ repos, config, profile, treasury, crm });
+  const chat = new ChatService({ config, ledger, profile, settings, runs, pendencias, chatModel: overrides.chatModel });
+  const auth = new AuthService(repos);
+  const conversations = new ConversationService(repos, { config, titleModel: overrides.titleModel });
+  const account = new AccountService(repos);
+  return { repos, services: { config, settings, profile, ledger, treasury, crm, runs, demo, chat, auth, conversations, account, pendencias } };
 }
 export type Container = ReturnType<typeof createContainer>;
 export type Services = Container["services"];

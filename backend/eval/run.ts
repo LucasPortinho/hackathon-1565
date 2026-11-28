@@ -33,9 +33,10 @@ async function ask(caso: Caso) {
     return { texto: r.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n"), status: r.stop_reason, ms: Date.now() - started,
       tokens: [r.usage?.input_tokens ?? 0, r.usage?.output_tokens ?? 0], bloqueios: 0, permitidos: [] as number[] };
   }
-  await container.services.demo.reset();
+  const demo = (await container.services.auth.demoUser())!;
+  await container.services.demo.reset(demo.id);
   await container.services.config.setParameter("modelId", model);
-  const r = await container.services.chat.handle({ mensagem: caso.pergunta, ...(caso.anexoTexto ? { anexo: { kind: "text" as const, texto: caso.anexoTexto } } : {}) });
+  const r = await container.services.chat.handle({ mensagem: caso.pergunta, ...(caso.anexoTexto ? { anexo: { kind: "text" as const, texto: caso.anexoTexto } } : {}) }, demo.id);
   return { texto: [r.resposta.texto, ...r.resposta.avisos].join("\n"), status: r.status, ms: r.metrics.latencyMs || Date.now() - started,
     tokens: [r.metrics.inputTokens, r.metrics.outputTokens], bloqueios: r.metrics.blocks,
     permitidos: r.fatos.filter((f) => f.tipo === "BRL" && f.origem !== "USUARIO").map((f) => Number(f.valor)) };

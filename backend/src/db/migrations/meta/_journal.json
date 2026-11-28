@@ -15,6 +15,41 @@
       "when": 1795879427664,
       "tag": "0001_confirmacao",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795884628005,
+      "tag": "0002_contas_conversas",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795885282915,
+      "tag": "0003_dados_por_conta",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795885629564,
+      "tag": "0004_documentos_privacidade",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795886106180,
+      "tag": "0005_das_alertas",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795887074600,
+      "tag": "0006_uso_diario",
+      "breakpoints": true
     }
   ]
 }

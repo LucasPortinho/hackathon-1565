@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "verify": "tsc --noEmit && vitest run",
-    "local": "DATABASE_URL=pglite:./.data tsx src/db/setup.ts && DATABASE_URL=pglite:./.data tsx src/server.ts",
+    "local": "DATABASE_URL=pglite:./.data-demo tsx src/db/setup.ts && DATABASE_URL=pglite:./.data-demo tsx src/server.ts",
     "eval": "tsx eval/run.ts"
   },
   "dependencies": {
