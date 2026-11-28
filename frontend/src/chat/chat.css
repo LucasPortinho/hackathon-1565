@@ -278,3 +278,9 @@
   .chat .mention li { min-height: 44px; }
   .chat .mention-meta { font-size: 12px; }
 }
+
+/* Barra lateral: só a lista de conversas rola; nome e uso da IA ficam fixos embaixo */
+.chat aside { overflow: hidden; }
+.chat aside .convs { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.chat aside .who, .chat aside .usage { flex: none; }
+.chat aside .who { margin-top: 0; }
