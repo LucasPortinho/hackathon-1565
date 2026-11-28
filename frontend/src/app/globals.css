@@ -1,0 +1,6 @@
+html, body { margin: 0; }
+/* Regras de página do design, limitadas a cada tela. */
+.pg-auth a { color: #161616; }
+.pg-auth a:hover { color: #4A4843; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
