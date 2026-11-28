@@ -17,7 +17,7 @@ export function buildApp(c: Container, options: SecurityOptions = {}) {
   // trustProxy: atrás do proxy da hospedagem, o IP real vem em x-forwarded-for.
   const app = Fastify({ logger: false, bodyLimit: 5 * 1024 * 1024, trustProxy: trustProxyFromEnv(process.env.TRUST_PROXY) as unknown as boolean });
   app.register(cors, { origin: security.corsOrigins });
-  app.addHook("onRequest", securityHook(security, c.services.auth, (userId, dia) => c.repos.usage.hit(userId, dia), (userId) => c.services.plans.dailyLimit(userId), (userId, dia) => c.repos.usage.release(userId, dia).then(() => 0)));
+  app.addHook("onRequest", securityHook(security, c.services.auth, (userId, dia) => c.repos.usage.hit(userId, dia), (userId, dia) => c.repos.usage.release(userId, dia).then(() => 0)));
 
   app.setErrorHandler((err: unknown, req, reply) => {
     if (err instanceof HttpError) return reply.code(err.status).send({ error: err.code, message: err.message, ...err.details });

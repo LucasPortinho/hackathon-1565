@@ -2,6 +2,7 @@
 import { randomBytes } from "node:crypto";
 import type { AgentInput, AgentRunRequest, AgentRunResponse } from "../contracts/index.js";
 import { runAgent, type RunDeps } from "../agent/graph.js";
+import type { UsoIaService } from "./uso-ia.service.js";
 import { AnthropicModelClient, type ModelClient } from "../agent/model.js";
 import { findDuplicate } from "../engines/duplicates.js";
 import { hashTexto, validarArquivo, validarXml } from "../engines/arquivos.js";
@@ -52,6 +53,8 @@ export class RunService {
     private readonly deps: {
       repos: Repositories; config: ConfigService; ledger: LedgerService; profile: ProfileService; settings: SettingsService;
       treasury: TreasuryService;
+      /** Mede o uso de IA da conta. Sem ele, nada é medido. */
+      usoIa?: UsoIaService;
       /** Só testes: roteiro do modelo no lugar da API. */
       agentDriver?: AgentDriver;
     },
@@ -72,7 +75,8 @@ export class RunService {
     const injected = this.deps.agentDriver?.(body.input);
     const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
     if (!injected && !apiKey) throw new HttpError(503, "LIVE_UNAVAILABLE", "O assistente está sem a chave da IA no servidor. Tente mais tarde.");
-    const model = injected?.model ?? new AnthropicModelClient(apiKey!);
+    const base = injected?.model ?? new AnthropicModelClient(apiKey!);
+    const model = this.deps.usoIa ? this.deps.usoIa.wrap(base, { userId: body.userId, fonte: "documento", refId: runId }) : base;
     let res: AgentRunResponse;
     try {
       res = await withTimeout(runAgent(req, { rules, model, now, runId, firstExtraction: injected?.firstExtraction }), rules.params.liveTimeoutMs);

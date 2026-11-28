@@ -39,14 +39,31 @@ export function mathIntegrityGuard(input: ExtractionInput, tolerance: number): G
     }
   }
 
-  if (itens.length > 0 && input.valor_total !== null) {
+  // Referência da soma dos itens: o valor do serviço (NFS-e) ou, sem ele, o total impresso.
+  const refSoma = input.valor_servico ?? input.valor_total;
+  if (itens.length > 0 && refSoma !== null && refSoma !== undefined) {
     const soma = itens.reduce((s, it) => s + toCents(it.valor_total_item), 0);
-    const total = toCents(input.valor_total);
+    const total = toCents(refSoma);
     if (Math.abs(soma - total) > tolerance) {
       const dif = Math.abs(soma - total);
       return [fail("MathIntegrityGuard", "MATH_SUM", "CORRECTABLE",
         `Soma diverge: ${formatBrl(soma)} ≠ ${formatBrl(total)}`,
-        `A soma dos itens é ${formatBrl(soma)}, mas o total do documento é ${formatBrl(total)} (diferença ${formatBrl(dif)}). Releia todas as linhas, inclusive descontos, taxas e frete.`)];
+        `A soma dos itens é ${formatBrl(soma)}, mas o ${input.valor_servico != null ? "valor do serviço" : "total"} do documento é ${formatBrl(total)} (diferença ${formatBrl(dif)}). Releia todas as linhas, inclusive descontos, taxas e frete.`)];
+    }
+  }
+
+  // NFS-e: serviço − deduções − retenções = líquido. Sem retenção informada e com ISS retido, não dá para conferir.
+  if (input.valor_servico != null && input.valor_liquido != null) {
+    const servico = toCents(input.valor_servico);
+    const liquido = toCents(input.valor_liquido);
+    const deducoes = toCents(input.descontos ?? 0);
+    const retencoes = toCents(input.valor_retencoes ?? 0);
+    const esperado = servico - deducoes - retencoes;
+    const retencaoDesconhecida = input.iss_retido === true && input.valor_retencoes == null;
+    if (liquido > servico + tolerance || (!retencaoDesconhecida && Math.abs(esperado - liquido) > tolerance)) {
+      return [fail("MathIntegrityGuard", "MATH_LIQUIDO", "CORRECTABLE",
+        `Líquido não fecha: ${formatBrl(servico)} − ${formatBrl(deducoes)} − ${formatBrl(retencoes)} ≠ ${formatBrl(liquido)}`,
+        `Valor do serviço ${formatBrl(servico)}, deduções/descontos ${formatBrl(deducoes)} e retenções ${formatBrl(retencoes)} dão ${formatBrl(esperado)}, mas o líquido lido é ${formatBrl(liquido)}. Releia os valores da nota (se não houver deduções ou retenções, use null).`)];
     }
   }
 
@@ -64,12 +81,14 @@ export function mathIntegrityGuard(input: ExtractionInput, tolerance: number): G
     }
   }
 
-  if (input.caso !== "NOTIFICACAO_DEFESA_FISCAL" && input.valor_total === null) {
+  const semValor = input.valor_total === null && input.valor_servico == null && input.valor_liquido == null;
+  // Leitura incerta pode vir sem valor: o sistema diz o que não leu. Com confiança alta, o valor tem de existir.
+  if (input.caso !== "NOTIFICACAO_DEFESA_FISCAL" && semValor && input.confianca_leitura >= 0.6) {
     return [fail("MathIntegrityGuard", "MATH_EMPTY", "CORRECTABLE",
       "Valor total não informado.", "Informe valor_total.")];
   }
 
-  if (itens.length === 0 && input.valor_total !== null) {
+  if (itens.length === 0 && !semValor) {
     return [ok("MathIntegrityGuard", "sem itens; soma não verificável")];
   }
   return [ok("MathIntegrityGuard")];
@@ -77,17 +96,27 @@ export function mathIntegrityGuard(input: ExtractionInput, tolerance: number): G
 
 // ───────── CpfCnpjModulo11Guard ─────────
 export function cpfCnpjGuard(input: ExtractionInput): GuardResult {
-  if (input.contraparte_doc === null) return ok("CpfCnpjModulo11Guard", "Documento do tomador não verificado");
-  const c = classifyDoc(input.contraparte_doc);
-  if (!c) {
-    return fail("CpfCnpjModulo11Guard", "DOC_FORMAT", "CORRECTABLE",
-      `Documento em formato inválido: ${input.contraparte_doc}`,
-      `O documento ${input.contraparte_doc} não tem formato de CPF ou CNPJ. Releia os números com atenção ou use null.`);
-  }
-  if (!c.valid) {
-    return fail("CpfCnpjModulo11Guard", "DOC_DV", "CORRECTABLE",
-      `Dígito verificador inválido em ${c.normalized}`,
-      `O documento ${c.normalized} tem dígito verificador inválido (Módulo 11). Releia os números do CPF/CNPJ com atenção.`);
+  const docs: { rotulo: string; valor: string | null | undefined }[] = [
+    { rotulo: "do tomador", valor: input.contraparte_doc },
+    { rotulo: "do emitente", valor: input.emitente?.documento },
+    { rotulo: "do tomador da nota", valor: input.tomador?.documento },
+  ];
+  const informados = docs.filter((d) => d.valor);
+  if (informados.length === 0) return ok("CpfCnpjModulo11Guard", "Documento do tomador não verificado");
+  for (const { rotulo, valor } of informados) {
+    // CPF mascarado na nota (***.123.456-**): não há o que conferir.
+    if (/[*•]/.test(valor!)) continue;
+    const c = classifyDoc(valor!);
+    if (!c) {
+      return fail("CpfCnpjModulo11Guard", "DOC_FORMAT", "CORRECTABLE",
+        `Documento ${rotulo} em formato inválido: ${valor}`,
+        `O documento ${rotulo} (${valor}) não tem formato de CPF ou CNPJ. Releia os números com atenção, ou use null se estiver ilegível ou mascarado.`);
+    }
+    if (!c.valid) {
+      return fail("CpfCnpjModulo11Guard", "DOC_DV", "CORRECTABLE",
+        `Dígito verificador inválido em ${c.normalized}`,
+        `O documento ${rotulo} (${c.normalized}) tem dígito verificador inválido (Módulo 11). Releia os números do CPF/CNPJ com atenção.`);
+    }
   }
   return ok("CpfCnpjModulo11Guard");
 }
@@ -130,12 +159,12 @@ export function meiLegalBoundaryGuard(p: { cnae: string | null; rawText: string;
   return { hard: null };
 }
 
-export function meiCnaeTableGuard(cnae: string | null, permitidos: CnaeEntry[]): GuardResult {
-  if (cnae && permitidos.some((c) => c.cnae === cnae)) return ok("MeiLegalBoundaryGuard");
-  const lista = permitidos.map((c) => `${c.cnae} — ${c.ocupacao}`).join("; ");
-  return fail("MeiLegalBoundaryGuard", "CNAE_DESCONHECIDO", "CORRECTABLE",
-    `CNAE ${cnae ?? "não informado"} fora da tabela MEI`,
-    `CNAE ${cnae ?? "não informado"} não está na tabela de ocupações MEI. Use um destes: ${lista}.`);
+/** CNAE fora da tabela do app NÃO bloqueia: a tabela pode estar incompleta. Devolve o aviso, ou null se consta. */
+export function cnaeForaDaTabelaAviso(cnae: string | null, permitidos: CnaeEntry[]): string | null {
+  if (cnae && permitidos.some((c) => c.cnae === cnae)) return null;
+  return cnae
+    ? `CNAE ${cnae} não consta como ocupação MEI na tabela do app: confira.`
+    : "CNAE não informado: confira se a atividade é permitida ao MEI.";
 }
 
 // ───────── Classificação de notificação (FLOW-02 §5.1) ─────────

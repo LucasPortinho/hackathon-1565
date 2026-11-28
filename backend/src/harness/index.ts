@@ -1,15 +1,17 @@
 // src/harness/index.ts — o Harness decide. O loop (agent/) só orquestra; toda regra mora aqui.
 import type {
   AgentRunResponse, AuditInput, AuditOutcome, AlertaVedacao, CasoTipo, CnaeEntry, Deliverable, DespesaRegistrada,
-  ExtractionInput, GuardResult, HarnessDecision, LedgerDelta, NormalizedExtraction,
+  ExtractionInput, GuardResult, HarnessDecision, LedgerDelta, MeiProfile, NormalizedExtraction,
   NotaRegistrada, RunState, SyncInput, ToolName, LimitStatus, Cents, ISODate,
 } from "../contracts/index.js";
 import { classifyDoc, toCents } from "./validators.js";
 import { TOOL_SCHEMAS } from "./schemas.js";
 import {
-  cpfCnpjGuard, crossStepGuard, fail, legalCitationGuard, mathIntegrityGuard, meiCnaeTableGuard,
+  cpfCnpjGuard, crossStepGuard, fail, legalCitationGuard, mathIntegrityGuard, cnaeForaDaTabelaAviso,
   meiLegalBoundaryGuard, notificationTypeCheck, ok, schemaFailure, syncNotAllowed,
 } from "./guards.js";
+import { dadosDaNota, detectarPapel, formatCnae, pareceNota } from "./papel.js";
+import { buildNotaLida, resumoNotaLida, textoCopiavelNotaLida } from "./nota-lida.js";
 import { addDias } from "../engines/dates.js";
 import { buildEspelhoNfse } from "../engines/espelho.js";
 import { buildPeticaoIss, buildPlanoDas, classificarNotificacao } from "../engines/legal.js";
@@ -27,29 +29,37 @@ export function initialRunState(): RunState {
 }
 
 // ───────── Normalização (única conversão reais → centavos) ─────────
-export function normalizeExtraction(input: ExtractionInput): NormalizedExtraction {
+export function normalizeExtraction(input: ExtractionInput, profile?: Pick<MeiProfile, "cnpj" | "nomeEmpresarial" | "nome">): NormalizedExtraction {
   const doc = input.contraparte_doc ? classifyDoc(input.contraparte_doc) : null;
+  const nota = pareceNota(input) ? dadosDaNota(input) : undefined;
+  const papel = nota && profile ? detectarPapel(nota, profile) : nota ? "INDEFINIDO" as const : undefined;
+  // Nota fiscal: o papel (e o caso) vêm do código; a contraparte é o outro lado da nota.
+  const caso = papel === "EMITIDA_PELO_MEI" ? RECEITA : papel === "RECEBIDA_PELO_MEI" || papel === "DE_TERCEIROS" ? DESPESA : input.caso;
+  const lado = papel === "EMITIDA_PELO_MEI" ? nota?.tomador : papel ? nota?.emitente : undefined;
+  const outro = lado && (lado.nome || lado.doc) ? lado : null;
+  const valorTotal = input.valor_total ?? input.valor_liquido ?? input.valor_servico ?? null;
   return {
-    caso: input.caso,
-    contraparteNome: input.contraparte_nome,
-    contraparteDoc: doc ? doc.normalized : null,
-    contraparteDocTipo: doc ? doc.tipo : null,
+    caso,
+    contraparteNome: outro?.nome ?? input.contraparte_nome,
+    contraparteDoc: outro ? outro.doc : doc ? doc.normalized : null,
+    contraparteDocTipo: outro ? outro.docTipo : doc ? doc.tipo : null,
     descricaoFatos: input.descricao_fatos,
     bairro: input.bairro_rj,
     itens: input.itens.map((it) => ({
       descricao: it.descricao, quantidade: it.quantidade,
       valorUnitario: toCents(it.valor_unitario), valorTotalItem: toCents(it.valor_total_item),
     })),
-    valorTotal: input.valor_total === null ? null : toCents(input.valor_total),
-    dataDocumento: input.data_documento,
-    numeroAutoOuGuia: input.numero_auto_ou_guia,
+    valorTotal: valorTotal === null ? null : toCents(valorTotal),
+    dataDocumento: input.data_documento ?? input.data_emissao ?? null,
+    numeroAutoOuGuia: input.numero_auto_ou_guia ?? input.numero_nfse ?? null,
     tributoCobrado: input.tributo_cobrado,
-    competencias: input.competencias ?? [],
+    competencias: input.competencias ?? (input.competencia ? [input.competencia] : []),
     baseCalculo: input.base_calculo === null ? null : toCents(input.base_calculo),
     aliquota: input.aliquota,
     dataCiencia: input.data_ciencia,
     dataVencimento: input.data_vencimento,
     confiancaLeitura: input.confianca_leitura,
+    ...(nota ? { nota, papel } : {}),
   };
 }
 
@@ -95,13 +105,20 @@ function handleExtract(input: ExtractionInput, ctx: RunContext): HarnessDecision
   const failures = results.filter((r) => !r.ok);
   if (failures.length > 0) return blocked(tool, results, ctx.state, tool);
 
-  const extraction = normalizeExtraction(input);
-  const nextState: RunState = { ...ctx.state, caso: input.caso, extraction, audit: null, sync: null };
+  const extraction = normalizeExtraction(input, ctx.profile);
+  const nextState: RunState = { ...ctx.state, caso: extraction.caso, extraction, audit: null, sync: null };
 
   // Receita com termo vedado para aqui: não depende de o modelo chegar à auditoria.
-  if (input.caso === "NOTA_SERVICO_RECEITA") {
-    const { hard } = boundaryCheck(extraction, ctx, null);
+  // Nota de terceiros, ou recebida, não é atividade do MEI: não passa por esta barreira.
+  if (extraction.caso === RECEITA && (!extraction.papel || extraction.papel === "EMITIDA_PELO_MEI")) {
+    const { hard } = boundaryCheck(extraction, ctx, extraction.nota?.cnae ?? null);
     if (hard) return hardStopped(tool, hard, nextState);
+  }
+  if (extraction.papel) {
+    return passed(tool, results, nextState, {
+      papel: extraction.papel, valor_total_reais: extraction.valorTotal === null ? null : extraction.valorTotal / 100,
+      instrucao: "Nota lida. O sistema decide o registro: não chame audit_rio_fiscal_compliance nem sync_crm_and_treasury. Encerre.",
+    });
   }
   return passed(tool, results, nextState, {
     caso: input.caso,
@@ -135,6 +152,11 @@ function handleAudit(input: AuditInput, ctx: RunContext): HarnessDecision {
       "Auditoria chamada antes da extração", "Chame classify_and_extract_document antes desta ferramenta.")], ctx.state, tool);
   }
 
+  // Nota lida: o enquadramento não se aplica (é de terceiros, ou já foi emitida). Sem bloqueio e sem custo.
+  if (e.papel) {
+    return passed(tool, [ok("MeiLegalBoundaryGuard", "nota lida: enquadramento não auditado aqui")], { ...ctx.state, audit: { enquadramento: "NAO_APLICAVEL", cnae: null, notificacaoTipo: null, argumentoFatos: null } }, { enquadramento: "NAO_APLICAVEL" });
+  }
+
   if (e.caso === NOTIF) {
     const results: GuardResult[] = [legalCitationGuard(input.argumento_fatos, "argumento_fatos")];
     if (results.some((r) => !r.ok)) return blocked(tool, results, ctx.state, tool);
@@ -149,16 +171,19 @@ function handleAudit(input: AuditInput, ctx: RunContext): HarnessDecision {
     return passed(tool, [ok("MeiLegalBoundaryGuard")], { ...ctx.state, audit }, { enquadramento: "NAO_APLICAVEL" });
   }
 
-  // Receita: barreira de vedação primeiro (HARD_STOP), depois a tabela de CNAEs (CORRECTABLE).
+  // Receita: barreira de vedação primeiro (HARD_STOP). CNAE fora da tabela do app é só aviso: a tabela pode estar incompleta.
   const boundary = boundaryCheck(e, ctx, input.cnae_sugerido, [input.descricao_atividade]);
   if (boundary.hard) return hardStopped(tool, boundary.hard, ctx.state);
-  const tableCheck = meiCnaeTableGuard(input.cnae_sugerido, ctx.rules.cnaesPermitidos);
-  if (!tableCheck.ok) return blocked(tool, [tableCheck], ctx.state, tool);
-
-  const cnae: CnaeEntry = ctx.rules.cnaesPermitidos.find((c) => c.cnae === input.cnae_sugerido)!;
-  const audit: AuditOutcome = { enquadramento: "PERMITIDO", cnae, notificacaoTipo: null, argumentoFatos: null };
-  return passed(tool, [tableCheck], { ...ctx.state, audit }, {
-    enquadramento: "PERMITIDO", cnae: cnae.cnae, ocupacao: cnae.ocupacao,
+  const cnaeCod = formatCnae(input.cnae_sugerido);
+  const aviso = cnaeForaDaTabelaAviso(cnaeCod, ctx.rules.cnaesPermitidos);
+  const achado = ctx.rules.cnaesPermitidos.find((c) => c.cnae === cnaeCod);
+  const cnae: CnaeEntry = achado ?? {
+    cnae: cnaeCod ?? ctx.profile.cnaePrincipal, ocupacao: "Fora da tabela do app", itemLc116: "", descricaoServico: input.descricao_atividade,
+  };
+  const avisos = aviso ? [aviso] : [];
+  const audit: AuditOutcome = { enquadramento: "PERMITIDO", cnae, notificacaoTipo: null, argumentoFatos: null, avisos };
+  return passed(tool, [ok("MeiLegalBoundaryGuard", aviso ?? undefined)], { ...ctx.state, audit }, {
+    enquadramento: "PERMITIDO", cnae: cnae.cnae, ocupacao: cnae.ocupacao, ...(aviso ? { aviso } : {}),
   });
 }
 
@@ -170,6 +195,7 @@ function handleSync(input: SyncInput, ctx: RunContext): HarnessDecision {
     return blocked(tool, [fail("SchemaGuard", "ORDER_EXTRACT_FIRST", "CORRECTABLE",
       "Sync chamado antes da extração", "Chame classify_and_extract_document antes desta ferramenta.")], ctx.state, tool);
   }
+  if (e.papel) return passed(tool, [ok("CrossStepConsistencyGuard", "nota lida: registro é decisão da pessoa")], ctx.state, { registrado: false });
   if (e.caso === NOTIF) return blocked(tool, [syncNotAllowed()], ctx.state, tool);
   if (e.caso === RECEITA && ctx.state.audit?.enquadramento !== "PERMITIDO") {
     return blocked(tool, [fail("SchemaGuard", "ORDER_AUDIT_FIRST", "CORRECTABLE",
@@ -187,6 +213,7 @@ function handleSync(input: SyncInput, ctx: RunContext): HarnessDecision {
 export function isRunComplete(state: RunState): boolean {
   if (state.hardStop) return true;
   if (!state.extraction) return false;
+  if (state.extraction.papel) return true;
   switch (state.extraction.caso) {
     case RECEITA: return state.audit?.enquadramento === "PERMITIDO" && !!state.sync;
     case DESPESA: return !!state.sync;
@@ -259,6 +286,18 @@ export function finalizeRun(ctx: RunContext): Final {
     return { status: "HARD_STOP", deliverable, ledgerDelta: null };
   }
 
+  // Nota fiscal lida: sempre vira NOTA_LIDA (com o papel, avisos e ações), mesmo que a leitura seja incerta.
+  if (state.extraction?.nota && state.extraction.caso !== NOTIF) {
+    const lida = buildNotaLida(ctx, state.extraction);
+    const texto = resumoNotaLida(lida);
+    const certa = lida.valor !== null && lida.valor > 0 && lida.confiancaLeitura >= MIN_CONFIANCA_LEITURA;
+    return {
+      status: certa ? "COMPLETED" : "NEEDS_REVIEW", ledgerDelta: null,
+      deliverable: { kind: "NOTA_LIDA", lida, textoCopiavel: textoCopiavelNotaLida(lida) },
+      ...(certa ? {} : { errorMessage: texto }),
+    };
+  }
+
   if (!isRunComplete(state) || !state.extraction) {
     return { status: "NEEDS_REVIEW", deliverable: null, ledgerDelta: null, errorMessage: "Revisão humana necessária." };
   }
@@ -325,6 +364,7 @@ export function finalizeRun(ctx: RunContext): Final {
   if (!cnae) return { status: "NEEDS_REVIEW", deliverable: null, ledgerDelta: null, errorMessage: "CNAE não validado." };
   const vencimentoDias = state.sync?.vencimentoDias ?? ctx.rules.params.vencimentoPadraoDias;
   const { espelho, textoCopiavel } = buildEspelhoNfse({ runId, extraction: { ...e, dataDocumento: data }, cnae, profile, now, valorServico: valor });
+  espelho.observacoes.push(...(state.audit?.avisos ?? []));
   const nota: NotaRegistrada = {
     id: "n_" + runId, runId, dataEmissao: data,
     tomadorNome: e.contraparteNome ?? "Não identificado", tomadorDoc: e.contraparteDoc,

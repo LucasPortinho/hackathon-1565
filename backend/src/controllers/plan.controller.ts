@@ -11,6 +11,10 @@ export const planController = (s: Services) => ({
   /** Catálogo no formato da landing: { slug, name, price, per, priceCents, interval, lead, features[], limits }. */
   list: async (_req: FastifyRequest, reply: FastifyReply) => reply.header("cache-control", "public, max-age=300").send(await s.plans.catalog()),
   current: async (req: FastifyRequest, reply: FastifyReply) => reply.send(await s.plans.summary(uid(req))),
+  /** Uso de IA: perguntas (mês, semana, dia, extras), arquivos, créditos, por fonte e as últimas 8 semanas. */
+  uso: async (req: FastifyRequest, reply: FastifyReply) => reply.send(await s.usoIa.resumo(uid(req))),
+  /** Checkout simulado do pacote avulso (200 perguntas extras até o fim do mês). */
+  buyPack: async (req: FastifyRequest, reply: FastifyReply) => reply.send(await s.plans.buyPack(uid(req), s.usoIa)),
   subscribe: async (req: FastifyRequest, reply: FastifyReply) => {
     const { plan } = parse(subscribeBody, req.body);
     return reply.send(await s.plans.subscribe(uid(req), plan));

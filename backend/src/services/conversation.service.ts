@@ -5,9 +5,11 @@ import type { MessageRow } from "../repositories/account.repo.js";
 import type { ChatRequest, ChatResponse } from "../chat/contract.js";
 import { CHAT_LIMITS } from "../chat/loop.js";
 import { notFound } from "./errors.js";
+import type { UsoIaService } from "./uso-ia.service.js";
 import { AnthropicModelClient, type ModelClient } from "../agent/model.js";
 import { generateTitle } from "../chat/title.js";
 import type { ConfigService } from "./config.service.js";
+import { arquivoDoPedido, type AnexoMeta, type AnexoService } from "./anexo.service.js";
 
 const id = (p: string) => p + randomBytes(8).toString("hex");
 
@@ -18,16 +20,19 @@ export function titleFrom(text: string): string {
 
 /** Mensagem como o frontend recebe. */
 export const toMessage = (m: MessageRow) => ({
-  id: m.id, role: m.role, text: m.text, data: m.data ?? null, decided: m.decided ?? {}, hasAttachment: m.hasAttachment, createdAt: m.createdAt,
+  id: m.id, role: m.role, text: m.text, data: m.data ?? null,
+  /** Arquivo anexado à mensagem do usuário (o conteúdo vem de GET /api/anexos/:id). */
+  anexo: m.role === "user" ? ((m.data as { anexo?: AnexoMeta } | null)?.anexo ?? null) : null, decided: m.decided ?? {}, hasAttachment: m.hasAttachment, createdAt: m.createdAt,
 });
 
 export class ConversationService {
-  constructor(private readonly repos: Repositories, private readonly opts: { config?: ConfigService; titleModel?: () => ModelClient | null } = {}) {}
+  constructor(private readonly repos: Repositories, private readonly opts: { config?: ConfigService; titleModel?: () => ModelClient | null; usoIa?: UsoIaService; anexos?: AnexoService } = {}) {}
 
   /** Título curto gerado pelo modelo a partir da primeira mensagem. Sem chave ou com falha: a própria mensagem, cortada. */
-  async suggestTitle(mensagem: string): Promise<string> {
+  async suggestTitle(mensagem: string, userId?: string): Promise<string> {
     const key = process.env.ANTHROPIC_API_KEY?.trim();
-    const model = this.opts.titleModel ? this.opts.titleModel() : key ? new AnthropicModelClient(key, { timeoutMs: 6000 }) : null;
+    const base = this.opts.titleModel ? this.opts.titleModel() : key ? new AnthropicModelClient(key, { timeoutMs: 6000 }) : null;
+    const model = base && userId && this.opts.usoIa ? this.opts.usoIa.wrap(base, { userId, fonte: "titulo", refId: null }) : base;
     if (!model || !this.opts.config) return titleFrom(mensagem);
     const rules = await this.opts.config.loadRules();
     return (await generateTitle(model, rules.params.modelId, mensagem)) ?? titleFrom(mensagem);
@@ -44,10 +49,12 @@ export class ConversationService {
   /** Apaga a conversa e as análises não confirmadas dela (LGPD). Registros confirmados ficam no ledger. */
   async remove(userId: string, conversationId: string) {
     await this.repos.runs.deleteUnconfirmedOfConversation(userId, conversationId);
+    await this.opts.anexos?.removeConversation(userId, conversationId);
     await this.repos.conversations.delete(userId, conversationId);
   }
   async removeAll(userId: string) {
     for (const c of await this.repos.conversations.list(userId, 10_000)) await this.repos.runs.deleteUnconfirmedOfConversation(userId, c.id);
+    await this.opts.anexos?.removeAll(userId);
     await this.repos.conversations.deleteAll(userId);
   }
 
@@ -67,13 +74,25 @@ export class ConversationService {
       convId = id("cv_");
       await this.repos.conversations.insert({ id: convId, userId, title: title ?? titleFrom(req.mensagem) });
     }
-    const userMsg = { id: id("m_"), conversationId: convId, role: "user" as const, text: req.mensagem, hasAttachment: !!req.anexo };
+    const userMsg: { id: string; conversationId: string; role: "user"; text: string; hasAttachment: boolean; data?: { anexo: AnexoMeta } } =
+      { id: id("m_"), conversationId: convId, role: "user", text: req.mensagem, hasAttachment: !!req.anexo };
+    // O arquivo original fica guardado, ligado a esta mensagem. Se não der para guardar, a conversa segue sem ele.
+    let anexo: AnexoMeta | undefined;
+    const arquivo = arquivoDoPedido(req.anexo);
+    if (arquivo && this.opts.anexos) {
+      try {
+        anexo = await this.opts.anexos.save(userId, convId, userMsg.id, arquivo);
+        userMsg.data = { anexo };
+      } catch (err) {
+        console.error("anexo não guardado:", err instanceof Error ? err.message : err);
+      }
+    }
     const aiMsg = { id: id("m_"), conversationId: convId, role: "assistant" as const, text: res.resposta.texto, data: res };
     // created_at do usuário antes do da resposta, mesmo se gravados no mesmo milissegundo.
     const now = Date.now();
     await this.repos.conversations.insertMessages([{ ...userMsg, createdAt: new Date(now) }, { ...aiMsg, createdAt: new Date(now + 1) }]);
     await this.repos.conversations.touch(convId);
-    return { conversationId: convId, userMessageId: userMsg.id, messageId: aiMsg.id };
+    return { conversationId: convId, userMessageId: userMsg.id, messageId: aiMsg.id, ...(anexo ? { anexo } : {}) };
   }
 
   /** "open" apaga a decisão (ex.: a pessoa desfez a confirmação). */

@@ -182,7 +182,12 @@ export const clientes = pgTable("clientes", {
 
 /** Recursos e limites de um plano. null = sem limite. */
 export interface PlanFeatures {
-  mensagensPorDia: number;
+  /** Perguntas ao assistente (turnos em que o modelo responde) por mês-calendário. null = sem limite. */
+  perguntasMes: number | null;
+  /** Janela semanal (segunda a domingo, São Paulo): impede gastar a cota do mês de uma vez. null = sem limite. */
+  perguntasSemana: number | null;
+  /** Teto diário (anti-abuso). null = sem limite. */
+  perguntasDia: number | null;
   arquivosPorMes: number | null;
   cobrancaWhatsapp: boolean;
   minutas: boolean;
@@ -193,7 +198,7 @@ export const plans = pgTable("plans", {
   id: text("id").primaryKey(),                     // slug: "gratis", "pro"
   name: text("name").notNull(),
   priceCents: integer("price_cents").notNull(),
-  interval: text("interval").$type<"month" | "forever">().notNull(),
+  interval: text("interval").$type<"month" | "year" | "forever">().notNull(),
   active: boolean("active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
   /** Frase curta do plano (landing e escolha de plano). */
@@ -235,4 +240,53 @@ export const usoMensal = pgTable("uso_mensal", {
   quantidade: integer("quantidade").notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.userId, t.mes, t.recurso] })]);
 
-export const schema = { profile, notas, despesas, runs, config, cnaeRules, restrictedTerms, legalBasis, users, sessions, conversations, messages, dasPagamentos, alertasDispensados, usoDiario, clientes, plans, subscriptions, usoMensal, passwordResets };
+/**
+ * Uso de IA: uma linha por chamada ao modelo (chat, leitura de documento, título). Semana e mês saem de SUM sobre
+ * um intervalo de ocorreu_em. Créditos = custo ponderado por modelo e cache (ver defaults/precos-ia.ts).
+ * Uma pergunta ao assistente é uma linha de reserva (modelo "pergunta" ou "pergunta_extra", 0 token) criada antes do
+ * turno; as chamadas ao modelo do turno entram depois com o gasto real. É essa linha que a cota de perguntas conta.
+ */
+export const usoIa = pgTable("uso_ia", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  ocorreuEm: timestamp("ocorreu_em", { withTimezone: true }).defaultNow().notNull(),
+  fonte: text("fonte").$type<"chat" | "documento" | "titulo">().notNull(),
+  modelo: text("modelo").notNull(),
+  tokensIn: integer("tokens_in").notNull().default(0),
+  tokensOut: integer("tokens_out").notNull().default(0),
+  cacheWrite: integer("cache_write").notNull().default(0),
+  cacheRead: integer("cache_read").notNull().default(0),
+  creditos: integer("creditos").notNull().default(0),
+  /** Turno do chat (c_...) ou análise do documento (r_...). null no título. */
+  refId: text("ref_id"),
+}, (t) => [index("uso_ia_user_ocorreu_idx").on(t.userId, t.ocorreuEm)]);
+
+/**
+ * Arquivo anexado a uma mensagem do chat. Os bytes ficam no armazenamento de arquivos (src/storage), na chave
+ * u/<conta>/c/<conversa>/<id>; aqui só os metadados. Sai junto com a conversa e com a conta.
+ */
+export const anexos = pgTable("anexos", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  conversationId: text("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+  messageId: text("message_id"),
+  nome: text("nome").notNull(),
+  mime: text("mime").notNull(),
+  tamanho: integer("tamanho").notNull(),
+  sha256: text("sha256").notNull(),
+  storageKey: text("storage_key").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("anexos_user_conversation_idx").on(t.userId, t.conversationId)]);
+
+/** Pacote avulso de perguntas extras (checkout simulado). Vale até o fim do mês da compra. */
+export const pacotesPerguntas = pgTable("pacotes_perguntas", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  quantidade: integer("quantidade").notNull(),
+  precoCents: integer("preco_cents").notNull(),
+  compradoEm: timestamp("comprado_em", { withTimezone: true }).defaultNow().notNull(),
+  expiraEm: timestamp("expira_em", { withTimezone: true }).notNull(),
+  provider: text("provider").notNull().default("mock"),
+}, (t) => [index("pacotes_perguntas_user_idx").on(t.userId, t.expiraEm)]);
+
+export const schema = { anexos, profile, notas, despesas, runs, config, cnaeRules, restrictedTerms, legalBasis, users, sessions, conversations, messages, dasPagamentos, alertasDispensados, usoDiario, clientes, plans, subscriptions, usoMensal, passwordResets, usoIa, pacotesPerguntas };

@@ -2,9 +2,9 @@
 // Plano da conta: a seção "Plano" de Conta (lista no estilo de Ajustes) e a janela de escolha com o checkout simulado.
 // Sem pagamento nesta versão: escolher o Pro ativa na hora.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { cancelSubscription, getPlans, getSubscription, subscribe } from "./api";
+import { buyPack, cancelSubscription, getPlans, getSubscription, getUso, subscribe } from "./api";
 import { Modal } from "./Records";
-import { PLANS } from "./plans";
+import { PACOTE, PLANS } from "./plans";
 import "./plan.css";
 
 const dataBr = (iso) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "");
@@ -15,8 +15,10 @@ const Chevron = () => (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
 );
 
-/** Barra de uso: "3 de 20". Sem limite, só o número. */
-function Usage({ label, used, limit, unit }) {
+const diaMes = (dia) => (dia ? `${dia.slice(8, 10)}/${dia.slice(5, 7)}` : "");
+
+/** Barra de uso: "3 de 20". Sem limite, só o número. `note` vai depois do número ("· renova seg., 30/11"). */
+function Usage({ label, used, limit, unit, note }) {
   const pct = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0;
   const tone = limit && used >= limit ? "bad" : limit && pct >= 80 ? "warn" : "ok";
   return (
@@ -28,7 +30,23 @@ function Usage({ label, used, limit, unit }) {
             <i style={{ width: `${pct}%` }} />
           </span>
         ) : null}
-        <span className="ac-value e-num">{limit ? `${used} de ${limit}` : `${used} ${unit} · sem limite`}</span>
+        <span className="ac-value e-num">{limit ? `${used} de ${limit}` : `${used} ${unit} · sem limite`}{note ? <span className="pl-note"> · {note}</span> : null}</span>
+      </span>
+    </div>
+  );
+}
+
+/** Perguntas por semana nas últimas 8 semanas: barras pequenas, a atual em destaque. */
+function WeeksChart({ semanas }) {
+  const max = Math.max(1, ...semanas.map((w) => w.perguntas));
+  const total = semanas.reduce((a, w) => a + w.perguntas, 0);
+  return (
+    <div className="ac-row pl-chart-row">
+      <span>Perguntas por semana</span>
+      <span className="pl-chart" role="img" aria-label={`Perguntas nas últimas 8 semanas: ${semanas.map((w) => w.perguntas).join(", ")}. Total ${total}.`}>
+        {semanas.map((w, i) => (
+          <i key={w.semana} data-now={i === semanas.length - 1 || undefined} title={`Semana de ${diaMes(w.semana)}: ${w.perguntas}`} style={{ height: `${Math.max(w.perguntas ? 12 : 4, Math.round((w.perguntas / max) * 100))}%` }} />
+        ))}
       </span>
     </div>
   );
@@ -45,12 +63,14 @@ export function PlanSection({ onChanged }) {
   const [error, setError] = useState("");
   const [picker, setPicker] = useState(null); // null | "list" | "pro" (checkout)
   const [canceling, setCanceling] = useState(false);
+  const [uso, setUso] = useState(null); // GET /api/uso
+  const [pack, setPack] = useState(false);
 
   const load = useCallback(async () => {
     setError("");
     try {
-      const [s, p] = await Promise.all([getSubscription(), getPlans().catch(() => PLANS)]);
-      setSum(s); setPlans(p?.length ? p : PLANS);
+      const [s, p, u] = await Promise.all([getSubscription(), getPlans().catch(() => PLANS), getUso().catch(() => null)]);
+      setSum(s); setPlans(p?.length ? p : PLANS); setUso(u);
     } catch (e) { setError(e.message); }
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -58,16 +78,19 @@ export function PlanSection({ onChanged }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
-    if (url.searchParams.get("plano") !== "pro") return;
-    setPicker("pro");
-    url.searchParams.delete("plano");
+    const alvo = url.searchParams.get("plano") === "pro" ? "pro" : url.searchParams.get("pacote") ? "pacote" : null;
+    if (!alvo) return;
+    if (alvo === "pro") setPicker("pro"); else setPack(true);
+    url.searchParams.delete("plano"); url.searchParams.delete("pacote");
     window.history.replaceState(null, "", url.pathname + (url.search || "") + url.hash);
   }, []);
 
-  const changed = (s) => { setSum(s); onChanged?.(s); };
+  const changed = (s) => { setSum(s); onChanged?.(s); getUso().then(setUso).catch(() => {}); };
   const plano = sum?.plano;
   const pago = plano && plano.priceCents > 0;
-  const uso = sum?.uso;
+  const q = uso?.perguntas;
+  const perto = q && ((q.mes.percentual ?? 0) >= 80 || (q.semana.percentual ?? 0) >= 100 || (q.dia.limite && q.dia.usadas >= q.dia.limite));
+  const extras = q?.extras;
 
   return (
     <section className="ac-section" aria-label="Plano">
@@ -83,10 +106,15 @@ export function PlanSection({ onChanged }) {
               <span>Plano atual</span>
               <span className="ac-value pl-current"><b>{plano.name}</b>{pago ? <span className="e-num"> · {plano.price} {plano.per}</span> : null}</span>
             </div>
-            {sum.semLimites ? null : (
+            {sum.semLimites || !q ? null : (
               <>
-                <Usage label="Mensagens hoje" used={uso.mensagensHoje} limit={uso.mensagensPorDia} unit="mensagens" />
-                <Usage label="Arquivos este mês" used={uso.arquivosNoMes} limit={uso.arquivosPorMes} unit={uso.arquivosNoMes === 1 ? "arquivo" : "arquivos"} />
+                <Usage label="Perguntas este mês" used={q.mes.usadas} limit={q.mes.limite} unit="perguntas" note={`renova ${q.mes.renovaTexto}`} />
+                <Usage label="Esta semana" used={q.semana.usadas} limit={q.semana.limite} unit="perguntas" note={`renova seg., ${diaMes(q.semana.renovaDia)}`} />
+                <Usage label="Arquivos com IA" used={uso.arquivos.usados} limit={uso.arquivos.limite} unit={uso.arquivos.usados === 1 ? "arquivo" : "arquivos"} />
+                {extras?.comprados > 0 ? (
+                  <div className="ac-row"><span>Perguntas extras</span><span className="ac-value e-num">{extras.disponiveis} restantes · valem até o fim do mês</span></div>
+                ) : null}
+                <WeeksChart semanas={uso.semanas} />
               </>
             )}
             {pago && sum.assinatura?.renovaEm ? (
@@ -95,6 +123,11 @@ export function PlanSection({ onChanged }) {
             <button type="button" className="ac-row ac-row-btn pl-row-btn" onClick={() => setPicker(pago ? "list" : "pro")}>
               <span>{pago ? "Ver planos" : "Conhecer o Pro"}</span><Chevron />
             </button>
+            {q && !sum.semLimites && (perto || extras?.comprados > 0) ? (
+              <button type="button" className="ac-row ac-row-btn pl-row-btn" onClick={() => setPack(true)}>
+                <span>{pago ? "Comprar pacote" : "Ou comprar um pacote"} de {PACOTE.quantidade} perguntas <span className="e-num">— {PACOTE.preco}</span></span><Chevron />
+              </button>
+            ) : null}
             {pago ? <button type="button" className="ac-row ac-row-btn" data-tone="danger" onClick={() => setCanceling(true)}>Cancelar assinatura</button> : null}
           </>
         )}
@@ -102,6 +135,7 @@ export function PlanSection({ onChanged }) {
       <p className="ac-note">Nesta versão de demonstração, nenhum plano é cobrado.</p>
 
       <PlanPicker open={!!picker} start={picker === "pro" ? "pro" : null} onClose={() => setPicker(null)} plans={plans} current={plano?.slug} onChanged={changed} />
+      <PackModal open={pack} onClose={() => setPack(false)} onBought={(u) => { setUso(u); }} />
       <CancelModal open={canceling} onClose={() => setCanceling(false)} plano={plano} onChanged={changed} />
     </section>
   );
@@ -116,11 +150,13 @@ export function PlanPicker({ open, onClose, plans = PLANS, current, start = null
   const [chosen, setChosen] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [ciclo, setCiclo] = useState(current === "pro_anual" ? "ano" : "mes"); // Pro mensal ou anual
   // Reinicia só quando o modal abre: mudar `current` depois de assinar não pode apagar a tela de "pronto".
   const wasOpen = useRef(false);
   useEffect(() => {
     if (open && !wasOpen.current) {
       setError(""); setBusy(false);
+      setCiclo(current === "pro_anual" ? "ano" : "mes");
       const pro = plans.find((p) => p.slug === start);
       if (pro && pro.slug !== current) { setChosen(pro); setStep("checkout"); } else { setChosen(null); setStep("list"); }
     }
@@ -180,19 +216,27 @@ export function PlanPicker({ open, onClose, plans = PLANS, current, start = null
   return (
     <Modal key="list" open={open} onClose={onClose} size="lg" title="Escolha seu plano" description="Troque quando quiser. Nesta versão de demonstração, nada é cobrado.">
       <div className="pl-cards">
-        {plans.map((p) => {
+        {plans.filter((p) => p.slug !== "pro_anual").map((base) => {
+          const anual = base.slug === "pro" ? plans.find((x) => x.slug === "pro_anual") : null;
+          const p = anual && ciclo === "ano" ? anual : base;
           const atual = p.slug === current;
           return (
-            <article key={p.slug} className="pl-card" data-plan={p.slug} data-current={atual || undefined} aria-labelledby={`pl-${p.slug}`}>
+            <article key={base.slug} className="pl-card" data-plan={base.slug} data-current={atual || undefined} aria-labelledby={`pl-${p.slug}`}>
               <header>
-                <h3 id={`pl-${p.slug}`}>{p.name}{atual ? <span className="pl-badge">Seu plano</span> : null}</h3>
+                <h3 id={`pl-${p.slug}`}>{base.name}{atual ? <span className="pl-badge">Seu plano</span> : null}</h3>
                 <p className="pl-lead">{p.lead}</p>
               </header>
-              <p className="pl-price"><b className="e-num">{p.price}</b><span>{p.per}</span></p>
+              {anual ? (
+                <div className="pl-cycle" role="group" aria-label="Cobrança do Pro">
+                  <button type="button" aria-pressed={ciclo === "mes"} onClick={() => setCiclo("mes")}>Mensal</button>
+                  <button type="button" aria-pressed={ciclo === "ano"} onClick={() => setCiclo("ano")}>Anual</button>
+                </div>
+              ) : null}
+              <p className="pl-price"><b className="e-num">{p.price}</b><span>{p.per}</span>{p.slug === "pro_anual" ? <em className="pl-save">2 meses grátis</em> : null}</p>
               <ul className="pl-feats">{p.features.map((f) => <li key={f}><Check />{f}</li>)}</ul>
               <button type="button" className={"e-button e-button--block " + (atual ? "e-button--quiet" : p.priceCents > 0 ? "e-button--brand" : "e-button--quiet")}
                 disabled={atual} onClick={() => pick(p)}>
-                {atual ? "Plano atual" : p.priceCents > 0 ? `Assinar o ${p.name}` : `Usar o ${p.name}`}
+                {atual ? "Plano atual" : p.priceCents > 0 ? (current && current !== "gratis" ? `Mudar para o ${p.name}` : `Assinar o ${p.name}`) : `Usar o ${p.name}`}
               </button>
             </article>
           );
@@ -218,6 +262,39 @@ function CancelModal({ open, onClose, plano, onChanged }) {
         <button type="button" className="e-button rec-danger" onClick={go} disabled={busy}>{busy ? "Cancelando…" : "Cancelar assinatura"}</button>
       </>}>
       <p className="rec-text">Você volta para o Grátis agora mesmo. Seus dados continuam aqui, e dá para assinar de novo quando quiser.</p>
+      {error ? <p className="rec-error" role="alert">{error}</p> : null}
+    </Modal>
+  );
+}
+
+/** Pacote avulso: 200 perguntas extras até o fim do mês, no mesmo checkout simulado. */
+function PackModal({ open, onClose, onBought }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(false);
+  useEffect(() => { if (open) { setBusy(false); setError(""); setDone(false); } }, [open]);
+  const go = async () => {
+    setBusy(true); setError("");
+    try { onBought?.(await buyPack()); setDone(true); setBusy(false); } catch (e) { setError(e.message); setBusy(false); }
+  };
+  if (done) {
+    return (
+      <Modal key="done" open={open} onClose={onClose} size="sm" title="Pacote ativado" footer={<button type="button" className="e-button" onClick={onClose}>Continuar</button>}>
+        <p className="rec-text">Suas {PACOTE.quantidade} perguntas extras já valem, até o fim do mês. Elas entram depois da cota do seu plano e passam por cima do limite da semana.</p>
+      </Modal>
+    );
+  }
+  return (
+    <Modal key="buy" open={open} onClose={onClose} busy={busy} size="sm" title={`Pacote de ${PACOTE.quantidade} perguntas`}
+      footer={<>
+        <button type="button" className="e-button e-button--quiet" onClick={onClose} disabled={busy}>Agora não</button>
+        <button type="button" className="e-button" onClick={go} disabled={busy}>{busy ? "Ativando…" : "Ativar o pacote"}</button>
+      </>}>
+      <div className="pl-checkout">
+        <div className="pl-checkout-line"><span>{PACOTE.quantidade} perguntas extras</span><b className="e-num">{PACOTE.preco}</b></div>
+        <div className="pl-checkout-line pl-checkout-total"><span>Hoje você paga</span><b className="e-num">R$ 0,00</b></div>
+        <p className="pl-free">Sem cobrança nesta versão de demonstração. As perguntas valem até o fim do mês, depois da cota do plano, e passam por cima do limite semanal.</p>
+      </div>
       {error ? <p className="rec-error" role="alert">{error}</p> : null}
     </Modal>
   );

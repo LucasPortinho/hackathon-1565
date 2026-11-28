@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "10",
+    "layout": "danfse",
+    "degradation": "rot90",
+    "papel": "terceiros",
+    "ocupacao": "cabeleireiro",
+    "image": "10-danfse-rot90.png"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "SALAO ESPACO CARLA FERREIRA ME",
+      "doc": "66559968000160",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "PRODUTORA CINE RIO EVENTOS LTDA",
+      "doc": "10936979000168",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "2241",
+    "chave_acesso": "33045571266559968000160000000000224126103513920218",
+    "competencia": "2026-10",
+    "data_emissao": "2026-11-03",
+    "codigo_servico": "06.01.01",
+    "descricao": "Cabelo e maquiagem de 4 pessoas para gravação publicitária, diária de 8 horas.",
+    "municipio_incidencia": "Rio de Janeiro",
+    "iss_retido": true,
+    "aliquota": 0.03,
+    "valor_servico": 2400,
+    "descontos": 0,
+    "valor_liquido": 2328
+  }
+}

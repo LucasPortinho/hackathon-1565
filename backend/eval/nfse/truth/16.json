@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "16",
+    "layout": "carioca",
+    "degradation": "rot90",
+    "papel": "terceiros",
+    "ocupacao": "fotógrafo",
+    "image": "16-carioca-rot90.png"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "LUCAS MENDONCA FOTOGRAFIA",
+      "doc": "39131900000103",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "OFICINA AUTO CENTER MADUREIRA LTDA",
+      "doc": "28348667000107",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "2026/000290",
+    "chave_acesso": null,
+    "competencia": "2026-08",
+    "data_emissao": "2026-08-14",
+    "codigo_servico": "13.05",
+    "descricao": "Fotografia de 40 veículos do estoque com tratamento e publicação em catálogo digital.",
+    "municipio_incidencia": "Rio de Janeiro",
+    "iss_retido": false,
+    "aliquota": 0.05,
+    "valor_servico": 1960,
+    "descontos": 160,
+    "valor_liquido": 1800
+  }
+}

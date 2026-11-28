@@ -159,13 +159,13 @@ describe("6. fuso de São Paulo", () => {
 });
 
 describe("7. cota de arquivos reservada antes e devolvida na falha", () => {
-  it("pedidos simultâneos não passam do limite (5 no Grátis)", async () => {
+  it("pedidos simultâneos não passam do limite (3 no Grátis)", async () => {
     const { userId } = await conta("corrida@x.com");
     const r = await Promise.allSettled(Array.from({ length: 9 }, () => c.services.plans.reserveFile(userId)));
-    expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(5);
+    expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(3);
     const rej = r.filter((x): x is PromiseRejectedResult => x.status === "rejected");
     expect(rej.every((x) => x.reason.code === "PLAN_LIMIT" && x.reason.status === 402)).toBe(true);
-    expect((await c.services.plans.summary(userId)).uso.arquivosNoMes).toBe(5); // as recusadas devolveram a unidade
+    expect((await c.services.plans.summary(userId)).uso.arquivosNoMes).toBe(3); // as recusadas devolveram a unidade
   });
   it("leitura que falha devolve a unidade", async () => {
     const { cookie } = await conta("falha-arquivo@x.com");
@@ -175,7 +175,7 @@ describe("7. cota de arquivos reservada antes e devolvida na falha", () => {
   });
 });
 
-describe("8. cota diária de mensagens só conta pedido válido", () => {
+describe("8. contador diário de pedidos (anti-abuso) só conta pedido válido", () => {
   it("corpo inválido e falta do aviso de privacidade não contam; pedido válido conta", async () => {
     const sem = await conta("sem-aviso@x.com", false);
     expect((await call("POST", "/api/chat", sem.cookie, { mensagem: "oi" })).statusCode).toBe(403);

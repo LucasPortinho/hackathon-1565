@@ -1,3 +1,5 @@
+import { OCUPACOES_MEI } from "./ocupacoes-mei.js";
+
 // Tabela MEI (FLOW-01 §7.6). kind PERMITIDO tem ocupação/itens; VEDADO tem o rótulo da vedação.
 export interface CnaeRuleDefault {
   cnae: string;
@@ -7,7 +9,8 @@ export interface CnaeRuleDefault {
   descricaoServico: string | null;
 }
 
-export const CNAE_DEFAULTS: CnaeRuleDefault[] = [
+/** Linhas curadas à mão (com item LC 116); têm precedência sobre a lista oficial para o mesmo CNAE. */
+const CURADOS: CnaeRuleDefault[] = [
   { cnae: "4321-5/00", kind: "PERMITIDO", ocupacao: "Eletricista em residências e estabelecimentos comerciais", itemLc116: "7.02", descricaoServico: "Instalação e manutenção elétrica" },
   { cnae: "4322-3/01", kind: "PERMITIDO", ocupacao: "Encanador", itemLc116: "7.02", descricaoServico: "Instalações hidráulicas, sanitárias e de gás" },
   { cnae: "4330-4/04", kind: "PERMITIDO", ocupacao: "Pintor de parede", itemLc116: "7.02", descricaoServico: "Serviços de pintura de edificações" },
@@ -38,4 +41,28 @@ export const CNAE_DEFAULTS: CnaeRuleDefault[] = [
   { cnae: "6920-6/01", kind: "VEDADO", ocupacao: "Contabilidade", itemLc116: null, descricaoServico: null },
   { cnae: "7020-4/00", kind: "VEDADO", ocupacao: "Consultoria em gestão", itemLc116: null, descricaoServico: null },
   { cnae: "7500-1/00", kind: "VEDADO", ocupacao: "Veterinária", itemLc116: null, descricaoServico: null },
+];
+
+/**
+ * Lista oficial (Anexo XI da Res. CGSN 140/2018) agrupada por CNAE, que é a chave da tabela.
+ * Para CNAEs fora dos curados, as ocupações viram uma só linha ("A / B") e itemLc116 fica nulo
+ * (sem mapeamento confiável para a LC 116); descricaoServico repete a ocupação para não ficar vazia.
+ */
+function oficiaisPermitidos(excluir: Set<string>): CnaeRuleDefault[] {
+  const porCnae = new Map<string, string[]>();
+  for (const [cnae, ocupacao] of OCUPACOES_MEI) {
+    if (excluir.has(cnae)) continue;
+    const nomes = porCnae.get(cnae) ?? [];
+    nomes.push(ocupacao);
+    porCnae.set(cnae, nomes);
+  }
+  return [...porCnae].map(([cnae, nomes]) => {
+    const ocupacao = nomes.join(" / ");
+    return { cnae, kind: "PERMITIDO" as const, ocupacao, itemLc116: null, descricaoServico: ocupacao };
+  });
+}
+
+export const CNAE_DEFAULTS: CnaeRuleDefault[] = [
+  ...CURADOS,
+  ...oficiaisPermitidos(new Set(CURADOS.map((c) => c.cnae))),
 ];

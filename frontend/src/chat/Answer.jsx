@@ -19,9 +19,61 @@ function CopyButton({ text, label }) {
 
 const Rows = ({ rows }) => <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 
+const ROLE = {
+  EMITIDA_PELO_MEI: ["Emitida por você", "ok"],
+  RECEBIDA_PELO_MEI: ["Recebida por você", "ok"],
+  DE_TERCEIROS: ["Nota de terceiros", "warn"],
+  INDEFINIDO: ["Papel a confirmar", "warn"],
+};
+const place = (p) => [p.municipio, p.uf].filter(Boolean).join("/");
+const dash = "não lido";
+const doc = (p) => (p.doc ? maskDoc(p.doc) : dash);
+const dataBr = (d) => (d ? d.split("-").reverse().join("/") : dash);
+const pctAliq = (a) => (a === null || a === undefined ? dash : (a * 100).toFixed(2).replace(".", ",") + "%");
+const moeda = (c) => (c === null || c === undefined ? dash : brl(c));
+
+function Section({ title, rows }) {
+  const shown = rows.filter(([, v]) => v !== null && v !== undefined);
+  if (!shown.length) return null;
+  return <div className="sec"><h4>{title}</h4><Rows rows={shown} /></div>;
+}
+
+/** Nota lida de foto ou PDF: o que foi lido, de que lado do MEI ela está, e o que dá para fazer. Nada é registrado sozinho. */
+function NotaLidaCard({ lida }) {
+  const n = lida.nota;
+  const [label, tone] = ROLE[lida.papel] ?? ROLE.INDEFINIDO;
+  const naoLido = lida.camposNaoLidos ?? [];
+  return (
+    <section className="card nota-lida">
+      <h3>NFS-e{n.numero ? ` nº ${n.numero}` : ""} <span className="role" data-tone={tone}>{label}</span></h3>
+      <Section title="Emitente" rows={[["Nome", n.emitente.nome ?? dash], ["CNPJ/CPF", doc(n.emitente)], ["Local", place(n.emitente) || null]]} />
+      <Section title="Tomador" rows={[["Nome", n.tomador.nome ?? dash], ["CNPJ/CPF", doc(n.tomador)], ["Local", place(n.tomador) || null]]} />
+      <Section title="Serviço" rows={[
+        ["Código de tributação", n.codigoTributacao], ["Descrição do código", n.codigoServicoDescricao], ["CNAE", n.cnae],
+        ["Discriminação", n.discriminacao], ["Emissão", dataBr(n.dataEmissao)], ["Competência", n.competencia], ["Série/DPS", n.serieDps],
+        ["Chave de acesso", n.chaveAcesso ? n.chaveAcesso.replace(/(.{4})/g, "$1 ").trim() : null],
+      ]} />
+      <Section title="Valores" rows={[
+        ["Valor do serviço", moeda(n.valorServico ?? lida.valor)],
+        ...(n.valorDeducoes ? [["Deduções/descontos", moeda(n.valorDeducoes)]] : []),
+        ...(n.valorRetencoes ? [["Retenções", moeda(n.valorRetencoes)]] : []),
+        ["Valor líquido", moeda(n.valorLiquido ?? lida.valor)],
+      ]} />
+      <Section title="Impostos" rows={[
+        ["ISS retido", n.issRetido === null ? dash : n.issRetido ? "sim" : "não"], ["Alíquota", n.aliquota === null ? null : pctAliq(n.aliquota)],
+        ["ISS", n.issValor === null ? null : moeda(n.issValor)], ["Município de incidência", n.municipioIncidencia],
+      ]} />
+      {naoLido.length ? <p className="unread">Não consegui ler: {naoLido.join(", ")}.</p> : null}
+      {lida.avisos.length ? <ul className="warnings in-card">{lida.avisos.map((a) => <li key={a}>{a}</li>)}</ul> : null}
+      {lida.papel === "DE_TERCEIROS" ? <p className="unread">Nada foi registrado nem somado ao seu teto.</p> : null}
+    </section>
+  );
+}
+
 function DocumentCard({ run }) {
   const d = run.deliverable;
   if (!d) return null;
+  if (d.kind === "NOTA_LIDA") return <NotaLidaCard lida={d.lida} />;
   if (d.kind === "ESPELHO_NFSE") {
     const e = d.espelho;
     return (

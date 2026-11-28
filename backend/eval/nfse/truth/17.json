@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "17",
+    "layout": "danfse",
+    "degradation": "crop",
+    "papel": "terceiros",
+    "ocupacao": "pintor",
+    "image": "17-danfse-crop.png"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "JOSE ROBERTO PINTURAS E REFORMAS",
+      "doc": "48001482000120",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "CONDOMINIO DO EDIFICIO MAR AZUL",
+      "doc": "63890551000198",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "233",
+    "chave_acesso": "33045571248001482000120000000000023326050149846310",
+    "competencia": "2026-05",
+    "data_emissao": "2026-05-29",
+    "codigo_servico": "07.02.01",
+    "descricao": "Pintura da garagem e demarcação de 38 vagas, com tinta de demarcação viária e selador.",
+    "municipio_incidencia": "Rio de Janeiro",
+    "iss_retido": true,
+    "aliquota": 0.05,
+    "valor_servico": 9460.2,
+    "descontos": 0,
+    "valor_liquido": 8987.19
+  }
+}

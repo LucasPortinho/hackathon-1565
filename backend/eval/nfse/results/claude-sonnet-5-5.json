@@ -1,0 +1,3586 @@
+{
+  "model": "claude-sonnet-5-5",
+  "toolChoice": "auto",
+  "date": "2026-11-28T19:07:29.585Z",
+  "cases": 18,
+  "errors": 0,
+  "importSources": {
+    "rules(defaultRules)": "app",
+    "tools(agent/tools.buildTools)": "app",
+    "buildUserContent(agent/graph)": "app",
+    "modelOptions(agent/model)": "app"
+  },
+  "extractionToolProps": [
+    "caso",
+    "contraparte_nome",
+    "contraparte_doc",
+    "descricao_fatos",
+    "bairro_rj",
+    "itens",
+    "valor_total",
+    "data_documento",
+    "numero_auto_ou_guia",
+    "tributo_cobrado",
+    "competencias",
+    "base_calculo",
+    "aliquota",
+    "data_ciencia",
+    "data_vencimento",
+    "confianca_leitura",
+    "documento_tipo",
+    "emitente",
+    "tomador",
+    "numero_nfse",
+    "chave_acesso",
+    "serie_dps",
+    "competencia",
+    "data_emissao",
+    "codigo_tributacao_nacional",
+    "codigo_servico_descricao",
+    "cnae_nota",
+    "municipio_incidencia_iss",
+    "iss_retido",
+    "iss_valor",
+    "valor_servico",
+    "valor_deducoes",
+    "valor_retencoes",
+    "valor_liquido",
+    "discriminacao"
+  ],
+  "extractedFields": [
+    "emitente.nome",
+    "emitente.doc",
+    "emitente.municipio",
+    "emitente.uf",
+    "tomador.nome",
+    "tomador.doc",
+    "tomador.municipio",
+    "tomador.uf",
+    "numero",
+    "chave_acesso",
+    "competencia",
+    "data_emissao",
+    "codigo_servico",
+    "descricao",
+    "municipio_incidencia",
+    "iss_retido",
+    "aliquota",
+    "valor_servico",
+    "descontos",
+    "valor_liquido"
+  ],
+  "notExtractedFields": [],
+  "overall": {
+    "fieldAccuracyExtractedFields": 90.6,
+    "exactMatchExtractedFields": 38.9,
+    "exactMatchAllFields": 38.9
+  },
+  "perField": {
+    "emitente.nome": {
+      "extracted": true,
+      "n": 18,
+      "ok": 17,
+      "accuracy": 94.4,
+      "missing": 1,
+      "wrong": 0
+    },
+    "emitente.doc": {
+      "extracted": true,
+      "n": 18,
+      "ok": 17,
+      "accuracy": 94.4,
+      "missing": 1,
+      "wrong": 0
+    },
+    "emitente.municipio": {
+      "extracted": true,
+      "n": 18,
+      "ok": 17,
+      "accuracy": 94.4,
+      "missing": 1,
+      "wrong": 0
+    },
+    "emitente.uf": {
+      "extracted": true,
+      "n": 18,
+      "ok": 17,
+      "accuracy": 94.4,
+      "missing": 1,
+      "wrong": 0
+    },
+    "tomador.nome": {
+      "extracted": true,
+      "n": 18,
+      "ok": 17,
+      "accuracy": 94.4,
+      "missing": 1,
+      "wrong": 0
+    },
+    "tomador.doc": {
+      "extracted": true,
+      "n": 18,
+      "ok": 17,
+      "accuracy": 94.4,
+      "missing": 1,
+      "wrong": 0
+    },
+    "tomador.municipio": {
+      "extracted": true,
+      "n": 18,
+      "ok": 17,
+      "accuracy": 94.4,
+      "missing": 1,
+      "wrong": 0
+    },
+    "tomador.uf": {
+      "extracted": true,
+      "n": 18,
+      "ok": 17,
+      "accuracy": 94.4,
+      "missing": 1,
+      "wrong": 0
+    },
+    "numero": {
+      "extracted": true,
+      "n": 18,
+      "ok": 17,
+      "accuracy": 94.4,
+      "missing": 1,
+      "wrong": 0
+    },
+    "chave_acesso": {
+      "extracted": true,
+      "n": 18,
+      "ok": 12,
+      "accuracy": 66.7,
+      "missing": 1,
+      "wrong": 5
+    },
+    "competencia": {
+      "extracted": true,
+      "n": 18,
+      "ok": 17,
+      "accuracy": 94.4,
+      "missing": 1,
+      "wrong": 0
+    },
+    "data_emissao": {
+      "extracted": true,
+      "n": 18,
+      "ok": 17,
+      "accuracy": 94.4,
+      "missing": 1,
+      "wrong": 0
+    },
+    "codigo_servico": {
+      "extracted": true,
+      "n": 18,
+      "ok": 17,
+      "accuracy": 94.4,
+      "missing": 1,
+      "wrong": 0
+    },
+    "descricao": {
+      "extracted": true,
+      "n": 18,
+      "ok": 17,
+      "accuracy": 94.4,
+      "missing": 1,
+      "wrong": 0
+    },
+    "municipio_incidencia": {
+      "extracted": true,
+      "n": 18,
+      "ok": 17,
+      "accuracy": 94.4,
+      "missing": 1,
+      "wrong": 0
+    },
+    "iss_retido": {
+      "extracted": true,
+      "n": 18,
+      "ok": 12,
+      "accuracy": 66.7,
+      "missing": 6,
+      "wrong": 0
+    },
+    "aliquota": {
+      "extracted": true,
+      "n": 18,
+      "ok": 17,
+      "accuracy": 94.4,
+      "missing": 1,
+      "wrong": 0
+    },
+    "valor_servico": {
+      "extracted": true,
+      "n": 18,
+      "ok": 16,
+      "accuracy": 88.9,
+      "missing": 2,
+      "wrong": 0
+    },
+    "descontos": {
+      "extracted": true,
+      "n": 18,
+      "ok": 18,
+      "accuracy": 100,
+      "missing": 0,
+      "wrong": 0
+    },
+    "valor_liquido": {
+      "extracted": true,
+      "n": 18,
+      "ok": 13,
+      "accuracy": 72.2,
+      "missing": 5,
+      "wrong": 0
+    }
+  },
+  "perDegradation": {
+    "clean": {
+      "cases": 6,
+      "fieldAccuracy": 96.7,
+      "exactMatch": 33.3
+    },
+    "phone": {
+      "cases": 3,
+      "fieldAccuracy": 95,
+      "exactMatch": 33.3
+    },
+    "lowres": {
+      "cases": 2,
+      "fieldAccuracy": 100,
+      "exactMatch": 100
+    },
+    "crop": {
+      "cases": 2,
+      "fieldAccuracy": 95,
+      "exactMatch": 50
+    },
+    "blur": {
+      "cases": 3,
+      "fieldAccuracy": 90,
+      "exactMatch": 0
+    },
+    "rot90": {
+      "cases": 2,
+      "fieldAccuracy": 52.5,
+      "exactMatch": 50
+    }
+  },
+  "perLayout": {
+    "danfse": {
+      "cases": 8,
+      "fieldAccuracy": 85,
+      "exactMatch": 25
+    },
+    "carioca": {
+      "cases": 5,
+      "fieldAccuracy": 100,
+      "exactMatch": 100
+    },
+    "avulsa": {
+      "cases": 5,
+      "fieldAccuracy": 90,
+      "exactMatch": 0
+    }
+  },
+  "perRole": {
+    "rafael_emitente": {
+      "cases": 5,
+      "fieldAccuracy": 96,
+      "exactMatch": 40
+    },
+    "rafael_tomador": {
+      "cases": 3,
+      "fieldAccuracy": 93.3,
+      "exactMatch": 33.3
+    },
+    "terceiros": {
+      "cases": 10,
+      "fieldAccuracy": 87,
+      "exactMatch": 40
+    }
+  },
+  "latencyMs": {
+    "mean": 7676,
+    "p50": 7723,
+    "max": 13187
+  },
+  "tokens": {
+    "input": 124484,
+    "output": 24550
+  },
+  "costUsdEstimate": 0.7417,
+  "pricePerMTokUsd": {
+    "in": 3,
+    "out": 15,
+    "note": "estimativa"
+  },
+  "failures": [
+    {
+      "image": "01-danfse-clean.png",
+      "field": "chave_acesso",
+      "status": "wrong",
+      "expected": "33045571248173629000160000000000015826102894580820",
+      "got": "33045571248173629000160000000000001582610289458082​0"
+    },
+    {
+      "image": "02-danfse-phone.jpg",
+      "field": "chave_acesso",
+      "status": "wrong",
+      "expected": "33045571248173629000160000000000017126110000594009",
+      "got": "33045571248173629000160000000000000171261110000594009"
+    },
+    {
+      "image": "05-avulsa-crop.png",
+      "field": "iss_retido",
+      "status": "missing",
+      "expected": false,
+      "got": null
+    },
+    {
+      "image": "05-avulsa-crop.png",
+      "field": "valor_liquido",
+      "status": "missing",
+      "expected": 435,
+      "got": null
+    },
+    {
+      "image": "06-danfse-clean.png",
+      "field": "chave_acesso",
+      "status": "wrong",
+      "expected": "33045571266559968000160000000000220326100373959013",
+      "got": "33045571266559968000160000000000002203261003739590 13"
+    },
+    {
+      "image": "08-avulsa-blur.png",
+      "field": "iss_retido",
+      "status": "missing",
+      "expected": false,
+      "got": null
+    },
+    {
+      "image": "08-avulsa-blur.png",
+      "field": "valor_servico",
+      "status": "missing",
+      "expected": 2890.75,
+      "got": null
+    },
+    {
+      "image": "08-avulsa-blur.png",
+      "field": "valor_liquido",
+      "status": "missing",
+      "expected": 2890.75,
+      "got": null
+    },
+    {
+      "image": "09-danfse-clean.png",
+      "field": "chave_acesso",
+      "status": "wrong",
+      "expected": "33045571253327187000107000000000908726102648747937",
+      "got": "33045571253327187000107000000000090872610264874793​7"
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "emitente.nome",
+      "status": "missing",
+      "expected": "SALAO ESPACO CARLA FERREIRA ME"
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "emitente.doc",
+      "status": "missing",
+      "expected": "66559968000160"
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "emitente.municipio",
+      "status": "missing",
+      "expected": "Rio de Janeiro"
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "emitente.uf",
+      "status": "missing",
+      "expected": "RJ"
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "tomador.nome",
+      "status": "missing",
+      "expected": "PRODUTORA CINE RIO EVENTOS LTDA"
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "tomador.doc",
+      "status": "missing",
+      "expected": "10936979000168"
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "tomador.municipio",
+      "status": "missing",
+      "expected": "Rio de Janeiro"
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "tomador.uf",
+      "status": "missing",
+      "expected": "RJ"
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "numero",
+      "status": "missing",
+      "expected": "2241",
+      "got": null
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "chave_acesso",
+      "status": "missing",
+      "expected": "33045571266559968000160000000000224126103513920218",
+      "got": null
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "competencia",
+      "status": "missing",
+      "expected": "2026-10",
+      "got": null
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "data_emissao",
+      "status": "missing",
+      "expected": "2026-11-03",
+      "got": null
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "codigo_servico",
+      "status": "missing",
+      "expected": "06.01.01",
+      "got": null
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "descricao",
+      "status": "missing",
+      "expected": "Cabelo e maquiagem de 4 pessoas para gravação publicitária, diária de 8 horas.",
+      "got": ""
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "municipio_incidencia",
+      "status": "missing",
+      "expected": "Rio de Janeiro",
+      "got": null
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "iss_retido",
+      "status": "missing",
+      "expected": true,
+      "got": null
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "aliquota",
+      "status": "missing",
+      "expected": 0.03,
+      "got": null
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "valor_servico",
+      "status": "missing",
+      "expected": 2400,
+      "got": null
+    },
+    {
+      "image": "10-danfse-rot90.png",
+      "field": "valor_liquido",
+      "status": "missing",
+      "expected": 2328,
+      "got": null
+    },
+    {
+      "image": "11-danfse-blur.png",
+      "field": "chave_acesso",
+      "status": "wrong",
+      "expected": "33045571239131900000103000000000041226092074826448",
+      "got": "330455712391319000001030000000000041226092074826448"
+    },
+    {
+      "image": "14-avulsa-phone.jpg",
+      "field": "iss_retido",
+      "status": "missing",
+      "expected": false,
+      "got": null
+    },
+    {
+      "image": "14-avulsa-phone.jpg",
+      "field": "valor_liquido",
+      "status": "missing",
+      "expected": 920,
+      "got": null
+    },
+    {
+      "image": "15-avulsa-clean.png",
+      "field": "iss_retido",
+      "status": "missing",
+      "expected": false,
+      "got": null
+    },
+    {
+      "image": "18-avulsa-blur.png",
+      "field": "iss_retido",
+      "status": "missing",
+      "expected": false,
+      "got": null
+    },
+    {
+      "image": "18-avulsa-blur.png",
+      "field": "valor_liquido",
+      "status": "missing",
+      "expected": 650,
+      "got": null
+    }
+  ],
+  "rows": [
+    {
+      "id": "01",
+      "meta": {
+        "id": "01",
+        "layout": "danfse",
+        "degradation": "clean",
+        "papel": "rafael_emitente",
+        "ocupacao": "eletricista",
+        "image": "01-danfse-clean.png"
+      },
+      "ms": 7723,
+      "inTok": 9322,
+      "outTok": 1448,
+      "stop": "tool_use",
+      "raw": {
+        "caso": "NOTA_SERVICO_RECEITA",
+        "documento_tipo": "NFSE",
+        "contraparte_nome": "CONDOMINIO DO EDIFICIO MAR AZUL",
+        "contraparte_doc": "63.890.551/0001-98",
+        "descricao_fatos": "Troca do quadro de distribuição das áreas comuns, substituição de 12 disjuntores e revisão do aterramento do bloco B, prestados pelo MEI ao Condomínio do Edifício Mar Azul em Botafogo.",
+        "bairro_rj": "Botafogo",
+        "itens": [
+          {
+            "descricao": "Troca do quadro de distribuição das áreas comuns, substituição de 12 disjuntores e revisão do aterramento do bloco B.",
+            "quantidade": 1,
+            "valor_unitario": 5600,
+            "valor_total_item": 5600
+          }
+        ],
+        "valor_total": 5600,
+        "data_documento": "2026-10-07",
+        "numero_auto_ou_guia": null,
+        "tributo_cobrado": null,
+        "competencias": [
+          "2026-10"
+        ],
+        "base_calculo": 5600,
+        "aliquota": 0.02,
+        "data_ciencia": null,
+        "data_vencimento": null,
+        "confianca_leitura": 0.97,
+        "emitente": {
+          "nome": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+          "documento": "48.173.629/0001-60",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "CONDOMINIO DO EDIFICIO MAR AZUL",
+          "documento": "63.890.551/0001-98",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "numero_nfse": "158",
+        "chave_acesso": "33045571248173629000160000000000001582610289458082​0",
+        "serie_dps": "900",
+        "competencia": "2026-10",
+        "data_emissao": "2026-10-07",
+        "codigo_tributacao_nacional": "07.02.01",
+        "codigo_servico_descricao": "Serviços de execução técnica",
+        "cnae_nota": null,
+        "municipio_incidencia_iss": "Rio de Janeiro",
+        "iss_retido": false,
+        "iss_valor": 112,
+        "valor_servico": 5600,
+        "valor_deducoes": null,
+        "valor_retencoes": null,
+        "valor_liquido": 5600,
+        "discriminacao": "Troca do quadro de distribuição das áreas comuns, substituição de 12 disjuntores e revisão do aterramento do bloco B."
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+          "got": "RAFAEL SOUZA INSTALACOES ELETRICAS"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "48173629000160",
+          "got": "48.173.629/0001-60"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "CONDOMINIO DO EDIFICIO MAR AZUL",
+          "got": "CONDOMINIO DO EDIFICIO MAR AZUL"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "63890551000198",
+          "got": "63.890.551/0001-98"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "158",
+          "got": "158"
+        },
+        "chave_acesso": {
+          "status": "wrong",
+          "expected": "33045571248173629000160000000000015826102894580820",
+          "got": "33045571248173629000160000000000001582610289458082​0"
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-10",
+          "got": "2026-10"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-10-07",
+          "got": "2026-10-07"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": "07.02.01",
+          "got": "07.02.01"
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Troca do quadro de distribuição das áreas comuns, substituição de 12 disjuntores e revisão do aterramento do bloco B.",
+          "got": "Troca do quadro de distribuição das áreas comuns, substituição de 12 disjuntores e revisão do aterramento do bloco B. Troca do quadro de distribuição das áreas comuns, substituição de 12 disjuntores e revisão do aterramento do bloco B."
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "iss_retido": {
+          "status": "ok",
+          "expected": false,
+          "got": false
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": 0.02,
+          "got": 0.02
+        },
+        "valor_servico": {
+          "status": "ok",
+          "expected": 5600,
+          "got": 5600
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 0,
+          "got": 0
+        },
+        "valor_liquido": {
+          "status": "ok",
+          "expected": 5600,
+          "got": 5600
+        }
+      }
+    },
+    {
+      "id": "02",
+      "meta": {
+        "id": "02",
+        "layout": "danfse",
+        "degradation": "phone",
+        "papel": "rafael_emitente",
+        "ocupacao": "eletricista",
+        "image": "02-danfse-phone.jpg"
+      },
+      "ms": 9141,
+      "inTok": 8269,
+      "outTok": 1500,
+      "stop": "tool_use",
+      "raw": {
+        "caso": "NOTA_SERVICO_RECEITA",
+        "documento_tipo": "NFSE",
+        "contraparte_nome": "Mariana Costa Albuquerque",
+        "contraparte_doc": "940.756.001-57",
+        "descricao_fatos": "NFS-e nº 171 emitida em 11/11/2026 por Rafael Souza Instalações Elétricas (MEI) para Mariana Costa Albuquerque, referente à instalação de 6 pontos de tomada e 3 luminárias de embutir, com material fornecido pelo prestador.",
+        "bairro_rj": "Botafogo",
+        "itens": [
+          {
+            "descricao": "Instalação de 6 pontos de tomada e 3 luminárias de embutir na sala e cozinha, com material fornecido pelo prestador.",
+            "quantidade": 1,
+            "valor_unitario": 3280.5,
+            "valor_total_item": 3280.5
+          },
+          {
+            "descricao": "Desconto incondicionado",
+            "quantidade": 1,
+            "valor_unitario": -180.5,
+            "valor_total_item": -180.5
+          }
+        ],
+        "valor_total": 3100,
+        "data_documento": "2026-11-11",
+        "numero_auto_ou_guia": null,
+        "tributo_cobrado": null,
+        "competencias": [
+          "2026-11"
+        ],
+        "base_calculo": 3100,
+        "aliquota": 0.02,
+        "data_ciencia": null,
+        "data_vencimento": null,
+        "confianca_leitura": 0.9,
+        "emitente": {
+          "nome": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+          "documento": "48.173.629/0001-60",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "Mariana Costa Albuquerque",
+          "documento": "940.756.001-57",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "numero_nfse": "171",
+        "chave_acesso": "33045571248173629000160000000000000171261110000594009",
+        "serie_dps": "900",
+        "competencia": "2026-11",
+        "data_emissao": "2026-11-11",
+        "codigo_tributacao_nacional": "07.02.01",
+        "codigo_servico_descricao": "Serviços de execução técnica",
+        "cnae_nota": null,
+        "municipio_incidencia_iss": "Rio de Janeiro",
+        "iss_retido": false,
+        "iss_valor": 62,
+        "valor_servico": 3280.5,
+        "valor_deducoes": 180.5,
+        "valor_retencoes": null,
+        "valor_liquido": 3100,
+        "discriminacao": "Instalação de 6 pontos de tomada e 3 luminárias de embutir na sala e cozinha, com material fornecido pelo prestador."
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+          "got": "RAFAEL SOUZA INSTALACOES ELETRICAS"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "48173629000160",
+          "got": "48.173.629/0001-60"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "Mariana Costa Albuquerque",
+          "got": "Mariana Costa Albuquerque"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "94075600157",
+          "got": "940.756.001-57"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "171",
+          "got": "171"
+        },
+        "chave_acesso": {
+          "status": "wrong",
+          "expected": "33045571248173629000160000000000017126110000594009",
+          "got": "33045571248173629000160000000000000171261110000594009"
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-11",
+          "got": "2026-11"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-11-11",
+          "got": "2026-11-11"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": "07.02.01",
+          "got": "07.02.01"
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Instalação de 6 pontos de tomada e 3 luminárias de embutir na sala e cozinha, com material fornecido pelo prestador.",
+          "got": "Instalação de 6 pontos de tomada e 3 luminárias de embutir na sala e cozinha, com material fornecido pelo prestador. Instalação de 6 pontos de tomada e 3 luminárias de embutir na sala e cozinha, com material fornecido pelo prestador. Desconto incondicionado"
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "iss_retido": {
+          "status": "ok",
+          "expected": false,
+          "got": false
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": 0.02,
+          "got": 0.02
+        },
+        "valor_servico": {
+          "status": "ok",
+          "expected": 3280.5,
+          "got": 3280.5
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 180.5,
+          "got": 180.5
+        },
+        "valor_liquido": {
+          "status": "ok",
+          "expected": 3100,
+          "got": 3100
+        }
+      }
+    },
+    {
+      "id": "03",
+      "meta": {
+        "id": "03",
+        "layout": "danfse",
+        "degradation": "lowres",
+        "papel": "rafael_emitente",
+        "ocupacao": "eletricista",
+        "image": "03-danfse-lowres.jpg"
+      },
+      "ms": 8064,
+      "inTok": 5464,
+      "outTok": 1500,
+      "stop": "max_tokens",
+      "raw": {
+        "caso": "NOTA_SERVICO_RECEITA",
+        "documento_tipo": "NFSE",
+        "emitente": {
+          "nome": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+          "documento": "48.173.629/0001-60",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "CLINICA BEM ESTAR HUMAITA LTDA",
+          "documento": "54.830.184/0001-46",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "numero_nfse": "133",
+        "chave_acesso": "33045571248173629000160000000000013326087570129800",
+        "serie_dps": "900",
+        "competencia": "2026-08",
+        "competencias": [
+          "2026-08"
+        ],
+        "data_emissao": "2026-08-03",
+        "data_documento": "2026-08-03",
+        "codigo_tributacao_nacional": "07.02.01",
+        "codigo_servico_descricao": "Serviços de execução técnica",
+        "cnae_nota": null,
+        "municipio_incidencia_iss": "Rio de Janeiro",
+        "iss_retido": true,
+        "iss_valor": 400,
+        "aliquota": 0.05,
+        "base_calculo": 8000,
+        "valor_servico": 8200,
+        "valor_deducoes": 200,
+        "valor_retencoes": 400,
+        "valor_liquido": 7600,
+        "valor_total": 8200,
+        "discriminacao": "Manutenção preventiva do sistema elétrico da clínica, incluindo teste de nobreak e substituição de reatores.",
+        "contraparte_nome": "CLINICA BEM ESTAR HUMAITA LTDA",
+        "contraparte_doc": "54.830.184/0001-46",
+        "bairro_rj": "Humaitá",
+        "descricao_fatos": "Nota de serviço emitida por Rafael Souza Instalacoes Eletricas (MEI) para Clinica Bem Estar Humaita Ltda, referente a manutenção preventiva do sistema elétrico, com ISS retido pelo tomador.",
+        "itens": [
+          {
+            "descricao": "Manutenção preventiva do sistema elétrico da clínica, incluindo teste de nobreak e substituição de reatores.",
+            "quantidade": 1,
+            "valor_unitario": 8200,
+            "valor_total_item": 8200
+          },
+          {
+            "descricao": "Desconto incondicionado",
+            "quantidade": 1,
+            "valor_unitario": -200,
+            "valor_total_item": -200
+          }
+        ],
+        "numero_auto_ou_guia": null,
+        "tributo_cobrado": null,
+        "data_ciencia": null,
+        "data_vencimento": null
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+          "got": "RAFAEL SOUZA INSTALACOES ELETRICAS"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "48173629000160",
+          "got": "48.173.629/0001-60"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "CLINICA BEM ESTAR HUMAITA LTDA",
+          "got": "CLINICA BEM ESTAR HUMAITA LTDA"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "54830184000146",
+          "got": "54.830.184/0001-46"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "133",
+          "got": "133"
+        },
+        "chave_acesso": {
+          "status": "ok",
+          "expected": "33045571248173629000160000000000013326087570129800",
+          "got": "33045571248173629000160000000000013326087570129800"
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-08",
+          "got": "2026-08"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-08-03",
+          "got": "2026-08-03"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": "07.02.01",
+          "got": "07.02.01"
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Manutenção preventiva do sistema elétrico da clínica, incluindo teste de nobreak e substituição de reatores.",
+          "got": "Manutenção preventiva do sistema elétrico da clínica, incluindo teste de nobreak e substituição de reatores. Manutenção preventiva do sistema elétrico da clínica, incluindo teste de nobreak e substituição de reatores. Desconto incondicionado"
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "iss_retido": {
+          "status": "ok",
+          "expected": true,
+          "got": true
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": 0.05,
+          "got": 0.05
+        },
+        "valor_servico": {
+          "status": "ok",
+          "expected": 8200,
+          "got": 8200
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 200,
+          "got": 200
+        },
+        "valor_liquido": {
+          "status": "ok",
+          "expected": 7600,
+          "got": 7600
+        }
+      }
+    },
+    {
+      "id": "04",
+      "meta": {
+        "id": "04",
+        "layout": "carioca",
+        "degradation": "clean",
+        "papel": "rafael_emitente",
+        "ocupacao": "eletricista",
+        "image": "04-carioca-clean.png"
+      },
+      "ms": 7652,
+      "inTok": 8011,
+      "outTok": 1465,
+      "stop": "tool_use",
+      "raw": {
+        "caso": "NOTA_SERVICO_RECEITA",
+        "documento_tipo": "NFSE",
+        "contraparte_nome": "BAR E RESTAURANTE SABOR DE BOTAFOGO LTDA",
+        "contraparte_doc": "58.455.912/0001-38",
+        "emitente": {
+          "nome": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+          "documento": "48.173.629/0001-60",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "BAR E RESTAURANTE SABOR DE BOTAFOGO LTDA",
+          "documento": "58.455.912/0001-38",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "numero_nfse": "2026/000122",
+        "chave_acesso": null,
+        "serie_dps": null,
+        "competencia": "2026-07",
+        "competencias": [
+          "2026-07"
+        ],
+        "data_emissao": "2026-07-14",
+        "data_documento": "2026-07-14",
+        "codigo_tributacao_nacional": "07.02",
+        "codigo_servico_descricao": "Serviços técnicos e especializados",
+        "cnae_nota": null,
+        "municipio_incidencia_iss": "Rio de Janeiro",
+        "iss_retido": false,
+        "aliquota": 0.02,
+        "iss_valor": 126.96,
+        "base_calculo": 6347.9,
+        "valor_servico": 6347.9,
+        "valor_deducoes": 0,
+        "valor_retencoes": 0,
+        "valor_liquido": 6347.9,
+        "valor_total": 6347.9,
+        "discriminacao": "Adequação da instalação elétrica da cozinha industrial: novo circuito para forno combinado e câmara fria.",
+        "descricao_fatos": "NFS-e emitida por Rafael Souza Instalacoes Eletricas para Bar e Restaurante Sabor de Botafogo Ltda, referente à adequação da instalação elétrica da cozinha industrial, com novo circuito para forno combinado e câmara fria.",
+        "bairro_rj": "Botafogo",
+        "itens": [
+          {
+            "descricao": "Adequação da instalação elétrica da cozinha industrial: novo circuito para forno combinado e câmara fria.",
+            "quantidade": 1,
+            "valor_unitario": 6347.9,
+            "valor_total_item": 6347.9
+          }
+        ],
+        "numero_auto_ou_guia": null,
+        "tributo_cobrado": null,
+        "data_ciencia": null,
+        "data_vencimento": null,
+        "confianca_leitura": 0.97
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+          "got": "RAFAEL SOUZA INSTALACOES ELETRICAS"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "48173629000160",
+          "got": "48.173.629/0001-60"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "BAR E RESTAURANTE SABOR DE BOTAFOGO LTDA",
+          "got": "BAR E RESTAURANTE SABOR DE BOTAFOGO LTDA"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "58455912000138",
+          "got": "58.455.912/0001-38"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "2026/000122",
+          "got": "2026/000122"
+        },
+        "chave_acesso": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-07",
+          "got": "2026-07"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-07-14",
+          "got": "2026-07-14"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": "07.02",
+          "got": "07.02"
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Adequação da instalação elétrica da cozinha industrial: novo circuito para forno combinado e câmara fria.",
+          "got": "Adequação da instalação elétrica da cozinha industrial: novo circuito para forno combinado e câmara fria. Adequação da instalação elétrica da cozinha industrial: novo circuito para forno combinado e câmara fria."
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "iss_retido": {
+          "status": "ok",
+          "expected": false,
+          "got": false
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": 0.02,
+          "got": 0.02
+        },
+        "valor_servico": {
+          "status": "ok",
+          "expected": 6347.9,
+          "got": 6347.9
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 0,
+          "got": 0
+        },
+        "valor_liquido": {
+          "status": "ok",
+          "expected": 6347.9,
+          "got": 6347.9
+        }
+      }
+    },
+    {
+      "id": "05",
+      "meta": {
+        "id": "05",
+        "layout": "avulsa",
+        "degradation": "crop",
+        "papel": "rafael_emitente",
+        "ocupacao": "eletricista",
+        "image": "05-avulsa-crop.png"
+      },
+      "ms": 5511,
+      "inTok": 5299,
+      "outTok": 1046,
+      "stop": "tool_use",
+      "raw": {
+        "caso": "NOTA_SERVICO_RECEITA",
+        "documento_tipo": "RECIBO_OU_CUPOM",
+        "contraparte_nome": "Carlos Eduardo Pereira",
+        "contraparte_doc": "705.200.562-05",
+        "descricao_fatos": "Recibo nº 0047 de prestação de serviços emitido por Rafael Souza Instalacoes Eletricas ao cliente Carlos Eduardo Pereira, referente ao conserto de curto-circuito e troca de fiação do chuveiro elétrico, no valor total recebido de R$ 435,00.",
+        "bairro_rj": "Botafogo",
+        "itens": [
+          {
+            "descricao": "Conserto de curto-circuito e troca de fiação do chuveiro elétrico",
+            "quantidade": 1,
+            "valor_unitario": 435,
+            "valor_total_item": 435
+          }
+        ],
+        "valor_total": 435,
+        "valor_servico": 435,
+        "data_documento": "2026-09-22",
+        "data_emissao": "2026-09-22",
+        "numero_auto_ou_guia": "0047",
+        "tributo_cobrado": null,
+        "competencias": [
+          "2026-09"
+        ],
+        "competencia": "2026-09",
+        "base_calculo": null,
+        "aliquota": null,
+        "data_ciencia": null,
+        "data_vencimento": null,
+        "emitente": {
+          "nome": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+          "documento": "48.173.629/0001-60",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "Carlos Eduardo Pereira",
+          "documento": "705.200.562-05",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "discriminacao": "Conserto de curto-circuito e troca de fiação do chuveiro elétrico",
+        "confianca_leitura": 0.95
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+          "got": "RAFAEL SOUZA INSTALACOES ELETRICAS"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "48173629000160",
+          "got": "48.173.629/0001-60"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "Carlos Eduardo Pereira",
+          "got": "Carlos Eduardo Pereira"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "70520056205",
+          "got": "705.200.562-05"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "0047",
+          "got": "0047"
+        },
+        "chave_acesso": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-09",
+          "got": "2026-09"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-09-22",
+          "got": "2026-09-22"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Conserto de curto-circuito e troca de fiação do chuveiro elétrico",
+          "got": "Conserto de curto-circuito e troca de fiação do chuveiro elétrico Conserto de curto-circuito e troca de fiação do chuveiro elétrico"
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "iss_retido": {
+          "status": "missing",
+          "expected": false,
+          "got": null
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "valor_servico": {
+          "status": "ok",
+          "expected": 435,
+          "got": 435
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 0,
+          "got": 0
+        },
+        "valor_liquido": {
+          "status": "missing",
+          "expected": 435,
+          "got": null
+        }
+      }
+    },
+    {
+      "id": "06",
+      "meta": {
+        "id": "06",
+        "layout": "danfse",
+        "degradation": "clean",
+        "papel": "rafael_tomador",
+        "ocupacao": "cabeleireiro",
+        "image": "06-danfse-clean.png"
+      },
+      "ms": 8036,
+      "inTok": 9322,
+      "outTok": 1500,
+      "stop": "max_tokens",
+      "raw": {
+        "caso": "NOTA_INSUMO_DESPESA",
+        "documento_tipo": "NFSE",
+        "contraparte_nome": "SALAO ESPACO CARLA FERREIRA ME",
+        "contraparte_doc": "66.559.968/0001-60",
+        "emitente": {
+          "nome": "SALAO ESPACO CARLA FERREIRA ME",
+          "documento": "66.559.968/0001-60",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+          "documento": "48.173.629/0001-60",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "numero_nfse": "2203",
+        "chave_acesso": "33045571266559968000160000000000002203261003739590 13",
+        "serie_dps": "900",
+        "competencia": "2026-10",
+        "competencias": [
+          "2026-10"
+        ],
+        "data_emissao": "2026-10-19",
+        "data_documento": "2026-10-19",
+        "codigo_tributacao_nacional": "06.01.01",
+        "codigo_servico_descricao": "Serviços de execução técnica",
+        "cnae_nota": null,
+        "municipio_incidencia_iss": "Rio de Janeiro",
+        "iss_retido": false,
+        "aliquota": 0.03,
+        "iss_valor": 22.5,
+        "base_calculo": 750,
+        "valor_servico": 780,
+        "valor_deducoes": 30,
+        "valor_retencoes": 0,
+        "valor_liquido": 750,
+        "valor_total": 750,
+        "discriminacao": "Serviços de corte e escova realizados na equipe do contratante para ensaio de divulgação.",
+        "descricao_fatos": "NFS-e nº 2203 emitida em 19/10/2026 por Salao Espaco Carla Ferreira ME contra Rafael Souza Instalacoes Eletricas, por serviços de corte e escova na equipe do contratante. Valor do serviço R$ 780,00, desconto R$ 30,00, líquido R$ 750,00.",
+        "bairro_rj": "Tijuca",
+        "itens": [
+          {
+            "descricao": "Serviços de corte e escova realizados na equipe do contratante para ensaio de divulgação.",
+            "quantidade": 1,
+            "valor_unitario": 780,
+            "valor_total_item": 780
+          },
+          {
+            "descricao": "Desconto incondicionado",
+            "quantidade": 1,
+            "valor_unitario": -30,
+            "valor_total_item": -30
+          }
+        ],
+        "numero_auto_ou_guia": null,
+        "tributo_cobrado": null,
+        "data_ciencia": null,
+        "data_vencimento": null
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "SALAO ESPACO CARLA FERREIRA ME",
+          "got": "SALAO ESPACO CARLA FERREIRA ME"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "66559968000160",
+          "got": "66.559.968/0001-60"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+          "got": "RAFAEL SOUZA INSTALACOES ELETRICAS"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "48173629000160",
+          "got": "48.173.629/0001-60"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "2203",
+          "got": "2203"
+        },
+        "chave_acesso": {
+          "status": "wrong",
+          "expected": "33045571266559968000160000000000220326100373959013",
+          "got": "33045571266559968000160000000000002203261003739590 13"
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-10",
+          "got": "2026-10"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-10-19",
+          "got": "2026-10-19"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": "06.01.01",
+          "got": "06.01.01"
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Serviços de corte e escova realizados na equipe do contratante para ensaio de divulgação.",
+          "got": "Serviços de corte e escova realizados na equipe do contratante para ensaio de divulgação. Serviços de corte e escova realizados na equipe do contratante para ensaio de divulgação. Desconto incondicionado"
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "iss_retido": {
+          "status": "ok",
+          "expected": false,
+          "got": false
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": 0.03,
+          "got": 0.03
+        },
+        "valor_servico": {
+          "status": "ok",
+          "expected": 780,
+          "got": 780
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 30,
+          "got": 30
+        },
+        "valor_liquido": {
+          "status": "ok",
+          "expected": 750,
+          "got": 750
+        }
+      }
+    },
+    {
+      "id": "07",
+      "meta": {
+        "id": "07",
+        "layout": "carioca",
+        "degradation": "phone",
+        "papel": "rafael_tomador",
+        "ocupacao": "fotógrafo",
+        "image": "07-carioca-phone.jpg"
+      },
+      "ms": 7443,
+      "inTok": 7459,
+      "outTok": 1440,
+      "stop": "tool_use",
+      "raw": {
+        "caso": "NOTA_INSUMO_DESPESA",
+        "documento_tipo": "NFSE",
+        "contraparte_nome": "LUCAS MENDONCA FOTOGRAFIA",
+        "contraparte_doc": "39.131.900/0001-03",
+        "descricao_fatos": "NFS-e emitida por Lucas Mendonca Fotografia para Rafael Souza Instalacoes Eletricas, referente a ensaio fotográfico institucional e tratamento de 30 imagens para o site, no valor de R$ 1.450,00, com ISS retido de R$ 72,50.",
+        "bairro_rj": "Copacabana",
+        "itens": [
+          {
+            "descricao": "Ensaio fotográfico institucional da empresa e tratamento de 30 imagens para o site.",
+            "quantidade": 1,
+            "valor_unitario": 1450,
+            "valor_total_item": 1450
+          }
+        ],
+        "valor_total": 1450,
+        "data_documento": "2026-09-05",
+        "numero_auto_ou_guia": null,
+        "tributo_cobrado": null,
+        "competencias": [
+          "2026-09"
+        ],
+        "base_calculo": 1450,
+        "aliquota": 0.05,
+        "data_ciencia": null,
+        "data_vencimento": null,
+        "confianca_leitura": 0.95,
+        "emitente": {
+          "nome": "LUCAS MENDONCA FOTOGRAFIA",
+          "documento": "39.131.900/0001-03",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+          "documento": "48.173.629/0001-60",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "numero_nfse": "2026/000311",
+        "chave_acesso": null,
+        "serie_dps": null,
+        "competencia": "2026-09",
+        "data_emissao": "2026-09-05",
+        "codigo_tributacao_nacional": "13.05",
+        "codigo_servico_descricao": "Serviços técnicos e especializados",
+        "cnae_nota": null,
+        "municipio_incidencia_iss": "Rio de Janeiro",
+        "iss_retido": true,
+        "iss_valor": 72.5,
+        "valor_servico": 1450,
+        "valor_deducoes": 0,
+        "valor_retencoes": 72.5,
+        "valor_liquido": 1377.5,
+        "discriminacao": "Ensaio fotográfico institucional da empresa e tratamento de 30 imagens para o site."
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "LUCAS MENDONCA FOTOGRAFIA",
+          "got": "LUCAS MENDONCA FOTOGRAFIA"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "39131900000103",
+          "got": "39.131.900/0001-03"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+          "got": "RAFAEL SOUZA INSTALACOES ELETRICAS"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "48173629000160",
+          "got": "48.173.629/0001-60"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "2026/000311",
+          "got": "2026/000311"
+        },
+        "chave_acesso": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-09",
+          "got": "2026-09"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-09-05",
+          "got": "2026-09-05"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": "13.05",
+          "got": "13.05"
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Ensaio fotográfico institucional da empresa e tratamento de 30 imagens para o site.",
+          "got": "Ensaio fotográfico institucional da empresa e tratamento de 30 imagens para o site. Ensaio fotográfico institucional da empresa e tratamento de 30 imagens para o site."
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "iss_retido": {
+          "status": "ok",
+          "expected": true,
+          "got": true
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": 0.05,
+          "got": 0.05
+        },
+        "valor_servico": {
+          "status": "ok",
+          "expected": 1450,
+          "got": 1450
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 0,
+          "got": 0
+        },
+        "valor_liquido": {
+          "status": "ok",
+          "expected": 1377.5,
+          "got": 1377.5
+        }
+      }
+    },
+    {
+      "id": "08",
+      "meta": {
+        "id": "08",
+        "layout": "avulsa",
+        "degradation": "blur",
+        "papel": "rafael_tomador",
+        "ocupacao": "pintor",
+        "image": "08-avulsa-blur.png"
+      },
+      "ms": 5503,
+      "inTok": 5372,
+      "outTok": 943,
+      "stop": "tool_use",
+      "raw": {
+        "caso": "NOTA_INSUMO_DESPESA",
+        "documento_tipo": "RECIBO_OU_CUPOM",
+        "contraparte_nome": "JOSE ROBERTO PINTURAS E REFORMAS",
+        "contraparte_doc": "48.001.482/0001-20",
+        "descricao_fatos": "Recibo nº 0212 de prestação de serviços de pintura da fachada de sala comercial, duas demãos com tinta acrílica, mão de obra e material, emitido por José Roberto Pinturas e Reformas para Rafael Souza Instalacoes Eletricas. Total recebido R$ 2.890,75.",
+        "bairro_rj": "Tijuca",
+        "itens": [
+          {
+            "descricao": "Pintura da fachada da sala comercial, duas demãos com tinta acrílica, mão de obra e material",
+            "quantidade": 1,
+            "valor_unitario": 2890.75,
+            "valor_total_item": 2890.75
+          }
+        ],
+        "valor_total": 2890.75,
+        "data_documento": "2026-08-27",
+        "numero_auto_ou_guia": "0212",
+        "tributo_cobrado": null,
+        "competencias": [
+          "2026-08"
+        ],
+        "base_calculo": null,
+        "aliquota": null,
+        "data_ciencia": null,
+        "data_vencimento": null,
+        "confianca_leitura": 0.8,
+        "emitente": {
+          "nome": "JOSE ROBERTO PINTURAS E REFORMAS",
+          "documento": "48.001.482/0001-20",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+          "documento": "48.173.629/0001-60",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        }
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "JOSE ROBERTO PINTURAS E REFORMAS",
+          "got": "JOSE ROBERTO PINTURAS E REFORMAS"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "48001482000120",
+          "got": "48.001.482/0001-20"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+          "got": "RAFAEL SOUZA INSTALACOES ELETRICAS"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "48173629000160",
+          "got": "48.173.629/0001-60"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "0212",
+          "got": "0212"
+        },
+        "chave_acesso": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-08",
+          "got": "2026-08"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-08-27",
+          "got": "2026-08-27"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Pintura da fachada da sala comercial, duas demãos com tinta acrílica, mão de obra e material",
+          "got": " Pintura da fachada da sala comercial, duas demãos com tinta acrílica, mão de obra e material"
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "iss_retido": {
+          "status": "missing",
+          "expected": false,
+          "got": null
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "valor_servico": {
+          "status": "missing",
+          "expected": 2890.75,
+          "got": null
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 0,
+          "got": 0
+        },
+        "valor_liquido": {
+          "status": "missing",
+          "expected": 2890.75,
+          "got": null
+        }
+      }
+    },
+    {
+      "id": "09",
+      "meta": {
+        "id": "09",
+        "layout": "danfse",
+        "degradation": "clean",
+        "papel": "terceiros",
+        "ocupacao": "padeiro",
+        "image": "09-danfse-clean.png"
+      },
+      "ms": 8578,
+      "inTok": 9322,
+      "outTok": 1500,
+      "stop": "max_tokens",
+      "raw": {
+        "caso": "NOTA_SERVICO_RECEITA",
+        "documento_tipo": "NFSE",
+        "emitente": {
+          "nome": "PADARIA E CONFEITARIA DOCE ALVORADA EIRELI",
+          "documento": "53.327.187/0001-07",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "Fernanda Lima Rocha",
+          "documento": "103.157.182-50",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "contraparte_nome": "Fernanda Lima Rocha",
+        "contraparte_doc": "103.157.182-50",
+        "numero_nfse": "9087",
+        "chave_acesso": "33045571253327187000107000000000090872610264874793​7",
+        "serie_dps": "900",
+        "competencia": "2026-10",
+        "competencias": [
+          "2026-10"
+        ],
+        "data_emissao": "2026-10-30",
+        "data_documento": "2026-10-30",
+        "codigo_tributacao_nacional": "17.12.01",
+        "codigo_servico_descricao": "Serviços de execução técnica",
+        "cnae_nota": null,
+        "municipio_incidencia_iss": "Rio de Janeiro",
+        "iss_retido": false,
+        "iss_valor": 90,
+        "aliquota": 0.05,
+        "base_calculo": 1800,
+        "valor_servico": 1865.9,
+        "valor_deducoes": 65.9,
+        "valor_retencoes": null,
+        "valor_liquido": 1800,
+        "valor_total": 1800,
+        "discriminacao": "Fornecimento de bolo de casamento de 3 andares e 120 docinhos finos para recepção, com entrega e montagem no local.",
+        "descricao_fatos": "NFS-e nº 9087 emitida em 30/10/2026 por Padaria e Confeitaria Doce Alvorada EIRELI para Fernanda Lima Rocha, referente ao fornecimento de bolo de casamento e docinhos com entrega e montagem. Valor do serviço R$ 1.865,90, desconto R$ 65,90, líquido R$ 1.800,00.",
+        "bairro_rj": "Vila Isabel",
+        "itens": [
+          {
+            "descricao": "Fornecimento de bolo de casamento de 3 andares e 120 docinhos finos para recepção, com entrega e montagem no local.",
+            "quantidade": 1,
+            "valor_unitario": 1865.9,
+            "valor_total_item": 1865.9
+          },
+          {
+            "descricao": "Desconto incondicionado",
+            "quantidade": 1,
+            "valor_unitario": -65.9,
+            "valor_total_item": -65.9
+          }
+        ],
+        "numero_auto_ou_guia": null,
+        "tributo_cobrado": null,
+        "data_ciencia": null
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "PADARIA E CONFEITARIA DOCE ALVORADA EIRELI",
+          "got": "PADARIA E CONFEITARIA DOCE ALVORADA EIRELI"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "53327187000107",
+          "got": "53.327.187/0001-07"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "Fernanda Lima Rocha",
+          "got": "Fernanda Lima Rocha"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "10315718250",
+          "got": "103.157.182-50"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "9087",
+          "got": "9087"
+        },
+        "chave_acesso": {
+          "status": "wrong",
+          "expected": "33045571253327187000107000000000908726102648747937",
+          "got": "33045571253327187000107000000000090872610264874793​7"
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-10",
+          "got": "2026-10"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-10-30",
+          "got": "2026-10-30"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": "17.12.01",
+          "got": "17.12.01"
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Fornecimento de bolo de casamento de 3 andares e 120 docinhos finos para recepção, com entrega e montagem no local.",
+          "got": "Fornecimento de bolo de casamento de 3 andares e 120 docinhos finos para recepção, com entrega e montagem no local. Fornecimento de bolo de casamento de 3 andares e 120 docinhos finos para recepção, com entrega e montagem no local. Desconto incondicionado"
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "iss_retido": {
+          "status": "ok",
+          "expected": false,
+          "got": false
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": 0.05,
+          "got": 0.05
+        },
+        "valor_servico": {
+          "status": "ok",
+          "expected": 1865.9,
+          "got": 1865.9
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 65.9,
+          "got": 65.9
+        },
+        "valor_liquido": {
+          "status": "ok",
+          "expected": 1800,
+          "got": 1800
+        }
+      }
+    },
+    {
+      "id": "10",
+      "meta": {
+        "id": "10",
+        "layout": "danfse",
+        "degradation": "rot90",
+        "papel": "terceiros",
+        "ocupacao": "cabeleireiro",
+        "image": "10-danfse-rot90.png"
+      },
+      "ms": 13187,
+      "inTok": 5894,
+      "outTok": 1500,
+      "stop": "max_tokens",
+      "raw": {
+        "caso": "NOTA_SERVICO_RECEITA",
+        "documento_tipo": "NFSE"
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "missing",
+          "expected": "SALAO ESPACO CARLA FERREIRA ME"
+        },
+        "emitente.doc": {
+          "status": "missing",
+          "expected": "66559968000160"
+        },
+        "emitente.municipio": {
+          "status": "missing",
+          "expected": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "missing",
+          "expected": "RJ"
+        },
+        "tomador.nome": {
+          "status": "missing",
+          "expected": "PRODUTORA CINE RIO EVENTOS LTDA"
+        },
+        "tomador.doc": {
+          "status": "missing",
+          "expected": "10936979000168"
+        },
+        "tomador.municipio": {
+          "status": "missing",
+          "expected": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "missing",
+          "expected": "RJ"
+        },
+        "numero": {
+          "status": "missing",
+          "expected": "2241",
+          "got": null
+        },
+        "chave_acesso": {
+          "status": "missing",
+          "expected": "33045571266559968000160000000000224126103513920218",
+          "got": null
+        },
+        "competencia": {
+          "status": "missing",
+          "expected": "2026-10",
+          "got": null
+        },
+        "data_emissao": {
+          "status": "missing",
+          "expected": "2026-11-03",
+          "got": null
+        },
+        "codigo_servico": {
+          "status": "missing",
+          "expected": "06.01.01",
+          "got": null
+        },
+        "descricao": {
+          "status": "missing",
+          "expected": "Cabelo e maquiagem de 4 pessoas para gravação publicitária, diária de 8 horas.",
+          "got": ""
+        },
+        "municipio_incidencia": {
+          "status": "missing",
+          "expected": "Rio de Janeiro",
+          "got": null
+        },
+        "iss_retido": {
+          "status": "missing",
+          "expected": true,
+          "got": null
+        },
+        "aliquota": {
+          "status": "missing",
+          "expected": 0.03,
+          "got": null
+        },
+        "valor_servico": {
+          "status": "missing",
+          "expected": 2400,
+          "got": null
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 0,
+          "got": null
+        },
+        "valor_liquido": {
+          "status": "missing",
+          "expected": 2328,
+          "got": null
+        }
+      }
+    },
+    {
+      "id": "11",
+      "meta": {
+        "id": "11",
+        "layout": "danfse",
+        "degradation": "blur",
+        "papel": "terceiros",
+        "ocupacao": "fotógrafo",
+        "image": "11-danfse-blur.png"
+      },
+      "ms": 7860,
+      "inTok": 5894,
+      "outTok": 1500,
+      "stop": "max_tokens",
+      "raw": {
+        "caso": "NOTA_SERVICO_RECEITA",
+        "documento_tipo": "NFSE",
+        "emitente": {
+          "nome": "LUCAS MENDONCA FOTOGRAFIA",
+          "documento": "39.131.900/0001-03",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "HOTEL PRAIA VERMELHA LTDA",
+          "documento": "23.310.527/0001-18",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "contraparte_nome": "HOTEL PRAIA VERMELHA LTDA",
+        "contraparte_doc": "23.310.527/0001-18",
+        "numero_nfse": "412",
+        "chave_acesso": "330455712391319000001030000000000041226092074826448",
+        "serie_dps": "900",
+        "competencia": "2026-09",
+        "competencias": [
+          "2026-09"
+        ],
+        "data_emissao": "2026-09-18",
+        "data_documento": "2026-09-18",
+        "codigo_tributacao_nacional": "13.05.01",
+        "codigo_servico_descricao": "Serviços de execução técnica",
+        "cnae_nota": null,
+        "municipio_incidencia_iss": "Rio de Janeiro",
+        "iss_retido": false,
+        "iss_valor": 175,
+        "aliquota": 0.05,
+        "base_calculo": 3500,
+        "valor_servico": 3750,
+        "valor_deducoes": 250,
+        "valor_retencoes": null,
+        "valor_liquido": 3500,
+        "valor_total": 3500,
+        "discriminacao": "Cobertura fotográfica de evento corporativo com 6 horas de duração e entrega de 250 fotos editadas.",
+        "descricao_fatos": "NFS-e nº 412 emitida em 18/09/2026 por Lucas Mendonca Fotografia para Hotel Praia Vermelha Ltda, referente a cobertura fotográfica de evento corporativo, no valor de R$ 3.750,00 com desconto incondicionado de R$ 250,00, líquido de R$ 3.500,00.",
+        "bairro_rj": null,
+        "itens": [
+          {
+            "descricao": "Cobertura fotográfica de evento corporativo com 6 horas de duração e entrega de 250 fotos editadas.",
+            "quantidade": 1,
+            "valor_unitario": 3750,
+            "valor_total_item": 3750
+          },
+          {
+            "descricao": "Desconto incondicionado",
+            "quantidade": 1,
+            "valor_unitario": -250,
+            "valor_total_item": -250
+          }
+        ],
+        "numero_auto_ou_guia": null,
+        "tributo_cobrado": null,
+        "data_ciencia": null,
+        "data_vencimento": null
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "LUCAS MENDONCA FOTOGRAFIA",
+          "got": "LUCAS MENDONCA FOTOGRAFIA"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "39131900000103",
+          "got": "39.131.900/0001-03"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "HOTEL PRAIA VERMELHA LTDA",
+          "got": "HOTEL PRAIA VERMELHA LTDA"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "23310527000118",
+          "got": "23.310.527/0001-18"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "412",
+          "got": "412"
+        },
+        "chave_acesso": {
+          "status": "wrong",
+          "expected": "33045571239131900000103000000000041226092074826448",
+          "got": "330455712391319000001030000000000041226092074826448"
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-09",
+          "got": "2026-09"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-09-18",
+          "got": "2026-09-18"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": "13.05.01",
+          "got": "13.05.01"
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Cobertura fotográfica de evento corporativo com 6 horas de duração e entrega de 250 fotos editadas.",
+          "got": "Cobertura fotográfica de evento corporativo com 6 horas de duração e entrega de 250 fotos editadas. Cobertura fotográfica de evento corporativo com 6 horas de duração e entrega de 250 fotos editadas. Desconto incondicionado"
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "iss_retido": {
+          "status": "ok",
+          "expected": false,
+          "got": false
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": 0.05,
+          "got": 0.05
+        },
+        "valor_servico": {
+          "status": "ok",
+          "expected": 3750,
+          "got": 3750
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 250,
+          "got": 250
+        },
+        "valor_liquido": {
+          "status": "ok",
+          "expected": 3500,
+          "got": 3500
+        }
+      }
+    },
+    {
+      "id": "12",
+      "meta": {
+        "id": "12",
+        "layout": "carioca",
+        "degradation": "clean",
+        "papel": "terceiros",
+        "ocupacao": "pintor",
+        "image": "12-carioca-clean.png"
+      },
+      "ms": 7413,
+      "inTok": 8011,
+      "outTok": 1454,
+      "stop": "tool_use",
+      "raw": {
+        "caso": "NOTA_SERVICO_RECEITA",
+        "documento_tipo": "NFSE",
+        "contraparte_nome": "ESCOLA MUNICIPAL BARAO DO RIO LTDA",
+        "contraparte_doc": "30.427.228/0001-23",
+        "emitente": {
+          "nome": "JOSE ROBERTO PINTURAS E REFORMAS",
+          "documento": "48.001.482/0001-20",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "ESCOLA MUNICIPAL BARAO DO RIO LTDA",
+          "documento": "30.427.228/0001-23",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "numero_nfse": "2026/000089",
+        "chave_acesso": null,
+        "serie_dps": null,
+        "competencia": "2026-07",
+        "competencias": [
+          "2026-07"
+        ],
+        "data_emissao": "2026-07-21",
+        "data_documento": "2026-07-21",
+        "codigo_tributacao_nacional": "07.02",
+        "codigo_servico_descricao": "Serviços técnicos e especializados",
+        "cnae_nota": null,
+        "municipio_incidencia_iss": "Rio de Janeiro",
+        "iss_retido": true,
+        "aliquota": 0.05,
+        "iss_valor": 356,
+        "base_calculo": 7120,
+        "valor_servico": 7120,
+        "valor_deducoes": 0,
+        "valor_retencoes": 356,
+        "valor_liquido": 6764,
+        "valor_total": 7120,
+        "discriminacao": "Pintura interna de 4 salas de aula e corredor, com lixamento, massa corrida e tinta lavável.",
+        "descricao_fatos": "NFS-e 2026/000089 emitida por José Roberto Pinturas e Reformas para Escola Municipal Barão do Rio Ltda, referente a pintura interna de 4 salas de aula e corredor, no valor de R$ 7.120,00, com ISS retido de R$ 356,00.",
+        "bairro_rj": "Tijuca",
+        "itens": [
+          {
+            "descricao": "Pintura interna de 4 salas de aula e corredor, com lixamento, massa corrida e tinta lavável.",
+            "quantidade": 1,
+            "valor_unitario": 7120,
+            "valor_total_item": 7120
+          }
+        ],
+        "numero_auto_ou_guia": null,
+        "tributo_cobrado": null,
+        "data_ciencia": null,
+        "data_vencimento": null,
+        "confianca_leitura": 0.97
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "JOSE ROBERTO PINTURAS E REFORMAS",
+          "got": "JOSE ROBERTO PINTURAS E REFORMAS"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "48001482000120",
+          "got": "48.001.482/0001-20"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "ESCOLA MUNICIPAL BARAO DO RIO LTDA",
+          "got": "ESCOLA MUNICIPAL BARAO DO RIO LTDA"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "30427228000123",
+          "got": "30.427.228/0001-23"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "2026/000089",
+          "got": "2026/000089"
+        },
+        "chave_acesso": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-07",
+          "got": "2026-07"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-07-21",
+          "got": "2026-07-21"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": "07.02",
+          "got": "07.02"
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Pintura interna de 4 salas de aula e corredor, com lixamento, massa corrida e tinta lavável.",
+          "got": "Pintura interna de 4 salas de aula e corredor, com lixamento, massa corrida e tinta lavável. Pintura interna de 4 salas de aula e corredor, com lixamento, massa corrida e tinta lavável."
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "iss_retido": {
+          "status": "ok",
+          "expected": true,
+          "got": true
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": 0.05,
+          "got": 0.05
+        },
+        "valor_servico": {
+          "status": "ok",
+          "expected": 7120,
+          "got": 7120
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 0,
+          "got": 0
+        },
+        "valor_liquido": {
+          "status": "ok",
+          "expected": 6764,
+          "got": 6764
+        }
+      }
+    },
+    {
+      "id": "13",
+      "meta": {
+        "id": "13",
+        "layout": "carioca",
+        "degradation": "lowres",
+        "papel": "terceiros",
+        "ocupacao": "eletricista",
+        "image": "13-carioca-lowres.jpg"
+      },
+      "ms": 7954,
+      "inTok": 5761,
+      "outTok": 1493,
+      "stop": "tool_use",
+      "raw": {
+        "caso": "NOTA_SERVICO_RECEITA",
+        "documento_tipo": "NFSE",
+        "contraparte_nome": "MERCADINHO SANTA CLARA LTDA",
+        "contraparte_doc": "78.471.410/0001-08",
+        "emitente": {
+          "nome": "ANDRE LUIZ TEIXEIRA INSTALACOES ELETRICAS",
+          "documento": "96.558.772/0001-12",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "MERCADINHO SANTA CLARA LTDA",
+          "documento": "78.471.410/0001-08",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "numero_nfse": "2026/000457",
+        "chave_acesso": null,
+        "serie_dps": null,
+        "competencia": "2026-06",
+        "competencias": [
+          "2026-06"
+        ],
+        "data_emissao": "2026-06-12",
+        "data_documento": "2026-06-12",
+        "codigo_tributacao_nacional": "07.02",
+        "codigo_servico_descricao": "Serviços técnicos e especializados",
+        "cnae_nota": null,
+        "municipio_incidencia_iss": "Rio de Janeiro",
+        "iss_retido": false,
+        "aliquota": 0.02,
+        "iss_valor": 98,
+        "valor_servico": 4985.4,
+        "valor_deducoes": 85.4,
+        "valor_retencoes": 0,
+        "base_calculo": 4900,
+        "valor_liquido": 4900,
+        "valor_total": 4900,
+        "discriminacao": "Troca de iluminação da loja por luminárias LED e instalação de 2 circuitos para balcões refrigerados.",
+        "descricao_fatos": "NFS-e 2026/000457 emitida em 12/06/2026 por Andre Luiz Teixeira Instalacoes Eletricas para Mercadinho Santa Clara Ltda, referente à troca de iluminação por LED e instalação de 2 circuitos para balcões refrigerados.",
+        "itens": [
+          {
+            "descricao": "Troca de iluminação da loja por luminárias LED e instalação de 2 circuitos para balcões refrigerados",
+            "quantidade": 1,
+            "valor_unitario": 4985.4,
+            "valor_total_item": 4985.4
+          },
+          {
+            "descricao": "Desconto incondicionado",
+            "quantidade": 1,
+            "valor_unitario": -85.4,
+            "valor_total_item": -85.4
+          }
+        ],
+        "bairro_rj": null,
+        "numero_auto_ou_guia": null,
+        "tributo_cobrado": null,
+        "data_ciencia": null,
+        "data_vencimento": null,
+        "confianca_leitura": 0.97
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "ANDRE LUIZ TEIXEIRA INSTALACOES ELETRICAS",
+          "got": "ANDRE LUIZ TEIXEIRA INSTALACOES ELETRICAS"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "96558772000112",
+          "got": "96.558.772/0001-12"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "MERCADINHO SANTA CLARA LTDA",
+          "got": "MERCADINHO SANTA CLARA LTDA"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "78471410000108",
+          "got": "78.471.410/0001-08"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "2026/000457",
+          "got": "2026/000457"
+        },
+        "chave_acesso": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-06",
+          "got": "2026-06"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-06-12",
+          "got": "2026-06-12"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": "07.02",
+          "got": "07.02"
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Troca de iluminação da loja por luminárias LED e instalação de 2 circuitos para balcões refrigerados.",
+          "got": "Troca de iluminação da loja por luminárias LED e instalação de 2 circuitos para balcões refrigerados. Troca de iluminação da loja por luminárias LED e instalação de 2 circuitos para balcões refrigerados Desconto incondicionado"
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "iss_retido": {
+          "status": "ok",
+          "expected": false,
+          "got": false
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": 0.02,
+          "got": 0.02
+        },
+        "valor_servico": {
+          "status": "ok",
+          "expected": 4985.4,
+          "got": 4985.4
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 85.4,
+          "got": 85.4
+        },
+        "valor_liquido": {
+          "status": "ok",
+          "expected": 4900,
+          "got": 4900
+        }
+      }
+    },
+    {
+      "id": "14",
+      "meta": {
+        "id": "14",
+        "layout": "avulsa",
+        "degradation": "phone",
+        "papel": "terceiros",
+        "ocupacao": "cabeleireiro",
+        "image": "14-avulsa-phone.jpg"
+      },
+      "ms": 6498,
+      "inTok": 7081,
+      "outTok": 1131,
+      "stop": "tool_use",
+      "raw": {
+        "caso": "NOTA_SERVICO_RECEITA",
+        "documento_tipo": "RECIBO_OU_CUPOM",
+        "contraparte_nome": "BOUTIQUE LUA NOVA COMERCIO DE ROUPAS ME",
+        "contraparte_doc": "71.431.552/0001-00",
+        "emitente": {
+          "nome": "Carla Ferreira Santos (MEI)",
+          "documento": "97.154.830/0001-05",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "BOUTIQUE LUA NOVA COMERCIO DE ROUPAS ME",
+          "documento": "71.431.552/0001-00",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "descricao_fatos": "Recibo nº 0319 emitido por Carla Ferreira Santos (MEI) à Boutique Lua Nova Comercio de Roupas ME, por penteado e maquiagem para desfile da coleção (3 modelos), no total de R$ 920,00, em 09/10/2026.",
+        "discriminacao": "Penteado e maquiagem para desfile da coleção (3 modelos)",
+        "bairro_rj": "Tijuca",
+        "itens": [
+          {
+            "descricao": "Penteado e maquiagem para desfile da coleção (3 modelos)",
+            "quantidade": 1,
+            "valor_unitario": 920,
+            "valor_total_item": 920
+          }
+        ],
+        "valor_total": 920,
+        "valor_servico": 920,
+        "data_documento": "2026-10-09",
+        "data_emissao": "2026-10-09",
+        "numero_auto_ou_guia": "0319",
+        "numero_nfse": "0319",
+        "competencia": "2026-10",
+        "competencias": [
+          "2026-10"
+        ],
+        "tributo_cobrado": null,
+        "base_calculo": null,
+        "aliquota": null,
+        "data_ciencia": null,
+        "data_vencimento": null,
+        "confianca_leitura": 0.93
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "Carla Ferreira Santos (MEI)",
+          "got": "Carla Ferreira Santos (MEI)"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "97154830000105",
+          "got": "97.154.830/0001-05"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "BOUTIQUE LUA NOVA COMERCIO DE ROUPAS ME",
+          "got": "BOUTIQUE LUA NOVA COMERCIO DE ROUPAS ME"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "71431552000100",
+          "got": "71.431.552/0001-00"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "0319",
+          "got": "0319"
+        },
+        "chave_acesso": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-10",
+          "got": "2026-10"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-10-09",
+          "got": "2026-10-09"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Penteado e maquiagem para desfile da coleção (3 modelos)",
+          "got": "Penteado e maquiagem para desfile da coleção (3 modelos) Penteado e maquiagem para desfile da coleção (3 modelos)"
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "iss_retido": {
+          "status": "missing",
+          "expected": false,
+          "got": null
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "valor_servico": {
+          "status": "ok",
+          "expected": 920,
+          "got": 920
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 0,
+          "got": 0
+        },
+        "valor_liquido": {
+          "status": "missing",
+          "expected": 920,
+          "got": null
+        }
+      }
+    },
+    {
+      "id": "15",
+      "meta": {
+        "id": "15",
+        "layout": "avulsa",
+        "degradation": "clean",
+        "papel": "terceiros",
+        "ocupacao": "padeiro",
+        "image": "15-avulsa-clean.png"
+      },
+      "ms": 6372,
+      "inTok": 7327,
+      "outTok": 1136,
+      "stop": "tool_use",
+      "raw": {
+        "caso": "NOTA_SERVICO_RECEITA",
+        "documento_tipo": "RECIBO_OU_CUPOM",
+        "contraparte_nome": "ACADEMIA MOVIMENTO FLAMENGO LTDA",
+        "contraparte_doc": "29.318.921/0001-89",
+        "descricao_fatos": "Recibo nº 0088, emitido em 20/11/2026 por Marcos Antonio Dias (MEI) para Academia Movimento Flamengo Ltda, referente ao fornecimento de 200 pães de queijo e 20 tortas salgadas para confraternização, no total de R$ 1.135,30.",
+        "bairro_rj": null,
+        "itens": [
+          {
+            "descricao": "Fornecimento de 200 pães de queijo e 20 tortas salgadas para confraternização",
+            "quantidade": 1,
+            "valor_unitario": 1135.3,
+            "valor_total_item": 1135.3
+          }
+        ],
+        "valor_total": 1135.3,
+        "data_documento": "2026-11-20",
+        "numero_auto_ou_guia": "0088",
+        "tributo_cobrado": null,
+        "competencias": [
+          "2026-11"
+        ],
+        "base_calculo": null,
+        "aliquota": null,
+        "data_ciencia": null,
+        "data_vencimento": null,
+        "confianca_leitura": 0.95,
+        "emitente": {
+          "nome": "Marcos Antonio Dias (MEI)",
+          "documento": "92.792.117/0001-73",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "ACADEMIA MOVIMENTO FLAMENGO LTDA",
+          "documento": "29.318.921/0001-89",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "numero_nfse": "0088",
+        "data_emissao": "2026-11-20",
+        "competencia": "2026-11",
+        "discriminacao": "Fornecimento de 200 pães de queijo e 20 tortas salgadas para confraternização",
+        "valor_servico": 1135.3,
+        "valor_liquido": 1135.3
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "Marcos Antonio Dias (MEI)",
+          "got": "Marcos Antonio Dias (MEI)"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "92792117000173",
+          "got": "92.792.117/0001-73"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "ACADEMIA MOVIMENTO FLAMENGO LTDA",
+          "got": "ACADEMIA MOVIMENTO FLAMENGO LTDA"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "29318921000189",
+          "got": "29.318.921/0001-89"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "0088",
+          "got": "0088"
+        },
+        "chave_acesso": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-11",
+          "got": "2026-11"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-11-20",
+          "got": "2026-11-20"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Fornecimento de 200 pães de queijo e 20 tortas salgadas para confraternização",
+          "got": "Fornecimento de 200 pães de queijo e 20 tortas salgadas para confraternização Fornecimento de 200 pães de queijo e 20 tortas salgadas para confraternização"
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "iss_retido": {
+          "status": "missing",
+          "expected": false,
+          "got": null
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "valor_servico": {
+          "status": "ok",
+          "expected": 1135.3,
+          "got": 1135.3
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 0,
+          "got": 0
+        },
+        "valor_liquido": {
+          "status": "ok",
+          "expected": 1135.3,
+          "got": 1135.3
+        }
+      }
+    },
+    {
+      "id": "16",
+      "meta": {
+        "id": "16",
+        "layout": "carioca",
+        "degradation": "rot90",
+        "papel": "terceiros",
+        "ocupacao": "fotógrafo",
+        "image": "16-carioca-rot90.png"
+      },
+      "ms": 7458,
+      "inTok": 5546,
+      "outTok": 1460,
+      "stop": "tool_use",
+      "raw": {
+        "caso": "NOTA_SERVICO_RECEITA",
+        "documento_tipo": "NFSE",
+        "emitente": {
+          "nome": "LUCAS MENDONCA FOTOGRAFIA",
+          "documento": "39.131.900/0001-03",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "OFICINA AUTO CENTER MADUREIRA LTDA",
+          "documento": "28.348.667/0001-07",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "contraparte_nome": "OFICINA AUTO CENTER MADUREIRA LTDA",
+        "contraparte_doc": "28.348.667/0001-07",
+        "numero_nfse": "2026/000290",
+        "chave_acesso": null,
+        "serie_dps": null,
+        "competencia": "2026-08",
+        "competencias": [
+          "2026-08"
+        ],
+        "data_emissao": "2026-08-14",
+        "data_documento": "2026-08-14",
+        "codigo_tributacao_nacional": "13.05",
+        "codigo_servico_descricao": "Serviços técnicos e especializados",
+        "cnae_nota": null,
+        "municipio_incidencia_iss": "Rio de Janeiro",
+        "iss_retido": false,
+        "aliquota": 0.05,
+        "iss_valor": 90,
+        "base_calculo": 1800,
+        "valor_servico": 1960,
+        "valor_deducoes": 160,
+        "valor_retencoes": 0,
+        "valor_liquido": 1800,
+        "valor_total": 1800,
+        "discriminacao": "Fotografia de 40 veículos do estoque com tratamento e publicação em catálogo digital.",
+        "descricao_fatos": "NFS-e emitida por Lucas Mendonça Fotografia para Oficina Auto Center Madureira Ltda, referente à fotografia de 40 veículos do estoque com tratamento e publicação em catálogo digital.",
+        "itens": [
+          {
+            "descricao": "Fotografia de 40 veículos do estoque com tratamento e publicação em catálogo digital",
+            "quantidade": 1,
+            "valor_unitario": 1960,
+            "valor_total_item": 1960
+          },
+          {
+            "descricao": "Desconto incondicionado",
+            "quantidade": 1,
+            "valor_unitario": -160,
+            "valor_total_item": -160
+          }
+        ],
+        "bairro_rj": null,
+        "numero_auto_ou_guia": null,
+        "tributo_cobrado": null,
+        "data_ciencia": null,
+        "data_vencimento": null,
+        "confianca_leitura": 0.9
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "LUCAS MENDONCA FOTOGRAFIA",
+          "got": "LUCAS MENDONCA FOTOGRAFIA"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "39131900000103",
+          "got": "39.131.900/0001-03"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "OFICINA AUTO CENTER MADUREIRA LTDA",
+          "got": "OFICINA AUTO CENTER MADUREIRA LTDA"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "28348667000107",
+          "got": "28.348.667/0001-07"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "2026/000290",
+          "got": "2026/000290"
+        },
+        "chave_acesso": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-08",
+          "got": "2026-08"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-08-14",
+          "got": "2026-08-14"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": "13.05",
+          "got": "13.05"
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Fotografia de 40 veículos do estoque com tratamento e publicação em catálogo digital.",
+          "got": "Fotografia de 40 veículos do estoque com tratamento e publicação em catálogo digital. Fotografia de 40 veículos do estoque com tratamento e publicação em catálogo digital Desconto incondicionado"
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "iss_retido": {
+          "status": "ok",
+          "expected": false,
+          "got": false
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": 0.05,
+          "got": 0.05
+        },
+        "valor_servico": {
+          "status": "ok",
+          "expected": 1960,
+          "got": 1960
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 160,
+          "got": 160
+        },
+        "valor_liquido": {
+          "status": "ok",
+          "expected": 1800,
+          "got": 1800
+        }
+      }
+    },
+    {
+      "id": "17",
+      "meta": {
+        "id": "17",
+        "layout": "danfse",
+        "degradation": "crop",
+        "papel": "terceiros",
+        "ocupacao": "pintor",
+        "image": "17-danfse-crop.png"
+      },
+      "ms": 8015,
+      "inTok": 5758,
+      "outTok": 1473,
+      "stop": "tool_use",
+      "raw": {
+        "caso": "NOTA_SERVICO_RECEITA",
+        "documento_tipo": "NFSE",
+        "emitente": {
+          "nome": "JOSE ROBERTO PINTURAS E REFORMAS",
+          "documento": "48.001.482/0001-20",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "CONDOMINIO DO EDIFICIO MAR AZUL",
+          "documento": "63.890.551/0001-98",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "contraparte_nome": "CONDOMINIO DO EDIFICIO MAR AZUL",
+        "contraparte_doc": "63.890.551/0001-98",
+        "numero_nfse": "233",
+        "chave_acesso": "33045571248001482000120000000000023326050149846310",
+        "serie_dps": "900",
+        "competencia": "2026-05",
+        "competencias": [
+          "2026-05"
+        ],
+        "data_emissao": "2026-05-29",
+        "data_documento": "2026-05-29",
+        "codigo_tributacao_nacional": "07.02.01",
+        "codigo_servico_descricao": "Serviços de pintura e reparação",
+        "cnae_nota": null,
+        "municipio_incidencia_iss": "Rio de Janeiro",
+        "iss_retido": true,
+        "aliquota": 0.05,
+        "base_calculo": 9460.2,
+        "iss_valor": 473.01,
+        "valor_servico": 9460.2,
+        "valor_deducoes": null,
+        "valor_retencoes": 473.01,
+        "valor_liquido": 8987.19,
+        "valor_total": 9460.2,
+        "discriminacao": "Pintura da garagem e demarcação de 38 vagas, com tinta de demarcação viária e selador.",
+        "descricao_fatos": "NFS-e nº 233 emitida em 29/05/2026 por Jose Roberto Pinturas e Reformas para o Condominio do Edificio Mar Azul, referente à pintura da garagem e demarcação de 38 vagas, no valor de R$ 9.460,20, com ISSQN retido pelo tomador.",
+        "bairro_rj": "Botafogo",
+        "itens": [
+          {
+            "descricao": "Pintura da garagem e demarcação de 38 vagas, com tinta de demarcação viária e selador.",
+            "quantidade": 1,
+            "valor_unitario": 9460.2,
+            "valor_total_item": 9460.2
+          }
+        ],
+        "numero_auto_ou_guia": null,
+        "tributo_cobrado": null,
+        "data_ciencia": null,
+        "data_vencimento": null,
+        "confianca_leitura": 0.95
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "JOSE ROBERTO PINTURAS E REFORMAS",
+          "got": "JOSE ROBERTO PINTURAS E REFORMAS"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "48001482000120",
+          "got": "48.001.482/0001-20"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "CONDOMINIO DO EDIFICIO MAR AZUL",
+          "got": "CONDOMINIO DO EDIFICIO MAR AZUL"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "63890551000198",
+          "got": "63.890.551/0001-98"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "233",
+          "got": "233"
+        },
+        "chave_acesso": {
+          "status": "ok",
+          "expected": "33045571248001482000120000000000023326050149846310",
+          "got": "33045571248001482000120000000000023326050149846310"
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-05",
+          "got": "2026-05"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-05-29",
+          "got": "2026-05-29"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": "07.02.01",
+          "got": "07.02.01"
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Pintura da garagem e demarcação de 38 vagas, com tinta de demarcação viária e selador.",
+          "got": "Pintura da garagem e demarcação de 38 vagas, com tinta de demarcação viária e selador. Pintura da garagem e demarcação de 38 vagas, com tinta de demarcação viária e selador."
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "iss_retido": {
+          "status": "ok",
+          "expected": true,
+          "got": true
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": 0.05,
+          "got": 0.05
+        },
+        "valor_servico": {
+          "status": "ok",
+          "expected": 9460.2,
+          "got": 9460.2
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 0,
+          "got": 0
+        },
+        "valor_liquido": {
+          "status": "ok",
+          "expected": 8987.19,
+          "got": 8987.19
+        }
+      }
+    },
+    {
+      "id": "18",
+      "meta": {
+        "id": "18",
+        "layout": "avulsa",
+        "degradation": "blur",
+        "papel": "terceiros",
+        "ocupacao": "eletricista",
+        "image": "18-avulsa-blur.png"
+      },
+      "ms": 5751,
+      "inTok": 5372,
+      "outTok": 1061,
+      "stop": "tool_use",
+      "raw": {
+        "caso": "NOTA_SERVICO_RECEITA",
+        "documento_tipo": "RECIBO_OU_CUPOM",
+        "contraparte_nome": "Mariana Costa Albuquerque",
+        "contraparte_doc": "940.756.001-57",
+        "descricao_fatos": "Recibo nº 0012 emitido em 16/04/2026 por Paulo Cesar Nunes (MEI) a Mariana Costa Albuquerque, referente à instalação de ar condicionado split 12.000 BTUs, mão de obra, no valor de R$ 650,00.",
+        "bairro_rj": "Madureira",
+        "itens": [
+          {
+            "descricao": "Instalação de ar condicionado split 12.000 BTUs, mão de obra",
+            "quantidade": 1,
+            "valor_unitario": 650,
+            "valor_total_item": 650
+          }
+        ],
+        "valor_total": 650,
+        "valor_servico": 650,
+        "data_documento": "2026-04-16",
+        "data_emissao": "2026-04-16",
+        "numero_auto_ou_guia": "0012",
+        "numero_nfse": "0012",
+        "tributo_cobrado": null,
+        "competencias": [
+          "2026-04"
+        ],
+        "competencia": "2026-04",
+        "base_calculo": null,
+        "aliquota": null,
+        "data_ciencia": null,
+        "data_vencimento": null,
+        "emitente": {
+          "nome": "Paulo Cesar Nunes (MEI)",
+          "documento": "93.317.414/0001-20",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "tomador": {
+          "nome": "Mariana Costa Albuquerque",
+          "documento": "940.756.001-57",
+          "municipio": "Rio de Janeiro",
+          "uf": "RJ"
+        },
+        "discriminacao": "Instalação de ar condicionado split 12.000 BTUs, mão de obra",
+        "confianca_leitura": 0.7
+      },
+      "fields": {
+        "emitente.nome": {
+          "status": "ok",
+          "expected": "Paulo Cesar Nunes (MEI)",
+          "got": "Paulo Cesar Nunes (MEI)"
+        },
+        "emitente.doc": {
+          "status": "ok",
+          "expected": "93317414000120",
+          "got": "93.317.414/0001-20"
+        },
+        "emitente.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "emitente.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "tomador.nome": {
+          "status": "ok",
+          "expected": "Mariana Costa Albuquerque",
+          "got": "Mariana Costa Albuquerque"
+        },
+        "tomador.doc": {
+          "status": "ok",
+          "expected": "94075600157",
+          "got": "940.756.001-57"
+        },
+        "tomador.municipio": {
+          "status": "ok",
+          "expected": "Rio de Janeiro",
+          "got": "Rio de Janeiro"
+        },
+        "tomador.uf": {
+          "status": "ok",
+          "expected": "RJ",
+          "got": "RJ"
+        },
+        "numero": {
+          "status": "ok",
+          "expected": "0012",
+          "got": "0012"
+        },
+        "chave_acesso": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "competencia": {
+          "status": "ok",
+          "expected": "2026-04",
+          "got": "2026-04"
+        },
+        "data_emissao": {
+          "status": "ok",
+          "expected": "2026-04-16",
+          "got": "2026-04-16"
+        },
+        "codigo_servico": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "descricao": {
+          "status": "ok",
+          "expected": "Instalação de ar-condicionado split 12.000 BTU, mão de obra",
+          "got": "Instalação de ar condicionado split 12.000 BTUs, mão de obra Instalação de ar condicionado split 12.000 BTUs, mão de obra"
+        },
+        "municipio_incidencia": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "iss_retido": {
+          "status": "missing",
+          "expected": false,
+          "got": null
+        },
+        "aliquota": {
+          "status": "ok",
+          "expected": null,
+          "got": null
+        },
+        "valor_servico": {
+          "status": "ok",
+          "expected": 650,
+          "got": 650
+        },
+        "descontos": {
+          "status": "ok",
+          "expected": 0,
+          "got": 0
+        },
+        "valor_liquido": {
+          "status": "missing",
+          "expected": 650,
+          "got": null
+        }
+      }
+    }
+  ]
+}

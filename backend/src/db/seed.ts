@@ -4,6 +4,7 @@ import { DEMO_DAS_PAGOS, DEMO_PROFILE, DEMO_USER, buildDemoLedger, demoPassword 
 
 export { DEMO_USER };
 import type { Repositories } from "../repositories/index.js";
+import { createHash } from "node:crypto";
 import { AuthService } from "../services/auth.service.js";
 
 
@@ -12,6 +13,7 @@ import { PlanService } from "../services/plan.service.js";
 
 export async function seedDefaults(repos: Repositories): Promise<void> {
   await repos.config.insertMissing(configDefaults().map((r) => ({ ...r, description: r.description })));
+  await syncPrompts(repos);
   await repos.cnaes.insertMissing(cnaeDefaults.map((c) => ({ ...c, active: true })));
   await repos.terms.insertMissing(termDefaults.map((term) => ({ term, active: true })));
   await repos.legal.insertMissing(legalBasisDefaults.map((l) => ({ ...l, active: true })));
@@ -35,4 +37,17 @@ export async function seedDefaults(repos: Repositories): Promise<void> {
   // A conta da demonstração mostra o produto inteiro: fica no Pro (concedido, sem checkout).
   await new PlanService(repos).grant(demo.id, "pro");
   if ((await repos.das.all(demo.id)).length === 0) for (const d of DEMO_DAS_PAGOS) await repos.das.mark(demo.id, d.competencia, d.pagoEm, null);
+}
+
+/**
+ * Prompts seguem o código: quando os textos padrão mudam (hash diferente), o seed atualiza prompt.* no banco.
+ * Exceção: se um admin editou os prompts pela API (prompt.personalizado), nada é sobrescrito.
+ */
+export async function syncPrompts(repos: Repositories): Promise<void> {
+  const rows = configDefaults().filter((r) => r.key === "prompt.system" || r.key.startsWith("prompt.tool."));
+  const versao = createHash("sha256").update(JSON.stringify(rows.map((r) => [r.key, r.value]))).digest("hex").slice(0, 16);
+  if ((await repos.config.get("prompt.personalizado")) === true) return;
+  if ((await repos.config.get("prompt.versao")) === versao) return;
+  for (const r of rows) await repos.config.upsert(r.key, r.value, r.description);
+  await repos.config.upsert("prompt.versao", versao, "Hash dos prompts padrão aplicados pelo seed");
 }

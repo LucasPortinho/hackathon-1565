@@ -1,7 +1,7 @@
 // Repositórios de contas, sessões e conversas.
 import { and, asc, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
 import type { AppDb } from "../db/client.js";
-import { conversations, messages, passwordResets, sessions, users, usoDiario } from "../db/schema.js";
+import { anexos, conversations, messages, passwordResets, sessions, users, usoDiario } from "../db/schema.js";
 
 export type UserRow = typeof users.$inferSelect;
 export type ConversationRow = typeof conversations.$inferSelect;
@@ -83,6 +83,10 @@ export class ConversationRepo {
     await this.db.delete(conversations).where(and(eq(conversations.id, id), eq(conversations.userId, userId)));
   }
   async deleteAll(userId: string): Promise<void> { await this.db.delete(conversations).where(eq(conversations.userId, userId)); }
+  /** Conversas sem atividade desde a data (para a retenção apagar os arquivos delas antes). */
+  inactive(before: Date) {
+    return this.db.select({ id: conversations.id, userId: conversations.userId }).from(conversations).where(lt(conversations.updatedAt, before));
+  }
   /** Retenção: conversas sem atividade desde a data (as mensagens saem em cascata). */
   async purgeInactive(before: Date): Promise<number> {
     return (await this.db.delete(conversations).where(lt(conversations.updatedAt, before)).returning({ id: conversations.id })).length;
@@ -101,6 +105,33 @@ export class ConversationRepo {
   async setDecided(id: string, decided: Record<string, "done" | "skipped">): Promise<void> {
     await this.db.update(messages).set({ decided }).where(eq(messages.id, id));
   }
+}
+
+export type AnexoRow = typeof anexos.$inferSelect;
+
+export class AnexoRepo {
+  constructor(private readonly db: AppDb) {}
+  async insert(row: typeof anexos.$inferInsert): Promise<void> { await this.db.insert(anexos).values(row); }
+  /** Só devolve o anexo se for desta pessoa. */
+  async get(userId: string, id: string): Promise<AnexoRow | undefined> {
+    const [row] = await this.db.select().from(anexos).where(and(eq(anexos.id, id), eq(anexos.userId, userId)));
+    return row;
+  }
+  forConversation(conversationId: string): Promise<AnexoRow[]> {
+    return this.db.select().from(anexos).where(eq(anexos.conversationId, conversationId)).orderBy(asc(anexos.createdAt));
+  }
+  list(userId: string): Promise<AnexoRow[]> {
+    return this.db.select().from(anexos).where(eq(anexos.userId, userId)).orderBy(asc(anexos.createdAt));
+  }
+  /** Espaço usado pela conta, em bytes. */
+  async usedBytes(userId: string): Promise<number> {
+    const [row] = await this.db.select({ total: sql<string>`coalesce(sum(${anexos.tamanho}), 0)` }).from(anexos).where(eq(anexos.userId, userId));
+    return Number(row?.total ?? 0);
+  }
+  async deleteByConversation(userId: string, conversationId: string): Promise<void> {
+    await this.db.delete(anexos).where(and(eq(anexos.userId, userId), eq(anexos.conversationId, conversationId)));
+  }
+  async deleteAll(userId: string): Promise<void> { await this.db.delete(anexos).where(eq(anexos.userId, userId)); }
 }
 
 export class UsageRepo {

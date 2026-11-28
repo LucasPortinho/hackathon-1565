@@ -149,6 +149,11 @@ export class DasRepo {
     await this.db.delete(dasPagamentos).where(and(eq(dasPagamentos.userId, userId), eq(dasPagamentos.competencia, competencia)));
   }
   all(userId: string) { return this.db.select().from(dasPagamentos).where(eq(dasPagamentos.userId, userId)); }
+  /** Competência mais antiga com pagamento registrado (AAAA-MM), ou null. */
+  async primeiraCompetencia(userId: string): Promise<string | null> {
+    const rows = await this.db.select({ competencia: dasPagamentos.competencia }).from(dasPagamentos).where(eq(dasPagamentos.userId, userId));
+    return rows.length ? rows.map((r) => r.competencia).sort()[0] : null;
+  }
   async clear(userId: string): Promise<void> { await this.db.delete(dasPagamentos).where(eq(dasPagamentos.userId, userId)); }
 }
 

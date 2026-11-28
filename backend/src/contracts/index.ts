@@ -66,6 +66,17 @@ export interface ExtractItem {
   valor_total_item: number;
 }
 
+/** Parte de uma NFS-e como lida (valores como no documento). Tudo nullable: o que não foi lido fica null. */
+export interface ParteNotaInput {
+  nome?: string | null;
+  /** CPF/CNPJ como aparece. CPF mascarado (***.123.456-**) conta como não lido. */
+  documento?: string | null;
+  municipio?: string | null;
+  uf?: string | null;
+}
+
+export type DocumentoTipo = "NFSE" | "NFE" | "RECIBO_OU_CUPOM" | "NOTIFICACAO" | "MENSAGEM_DO_USUARIO" | "OUTRO";
+
 export interface ExtractionInput {
   caso: CasoTipo;
   contraparte_nome: string | null;
@@ -83,6 +94,33 @@ export interface ExtractionInput {
   data_ciencia: string | null;
   data_vencimento: string | null;
   confianca_leitura: number;
+  // ── NFS-e (todos opcionais: o texto livre e a notificação não preenchem) ──
+  documento_tipo?: DocumentoTipo | null;
+  emitente?: ParteNotaInput | null;
+  tomador?: ParteNotaInput | null;
+  numero_nfse?: string | null;
+  chave_acesso?: string | null;
+  serie_dps?: string | null;
+  /** AAAA-MM */
+  competencia?: string | null;
+  data_emissao?: string | null;
+  codigo_servico?: string | null;
+  codigo_servico_descricao?: string | null;
+  /** CNAE da atividade impresso na nota, se houver. */
+  cnae_nota?: string | null;
+  municipio_incidencia?: string | null;
+  iss_retido?: boolean | null;
+  /** Em reais (valor do ISS destacado). */
+  iss_valor?: number | null;
+  valor_servico?: number | null;
+  /** Deduções e descontos (soma, positiva). */
+  descontos?: number | null;
+  /** Total retido na fonte (ISS retido e demais retenções), positivo. */
+  valor_retencoes?: number | null;
+  valor_liquido?: number | null;
+  discriminacao?: string | null;
+  /** O documento aparece girado na imagem (texto deitado ou de cabeça para baixo). */
+  documento_rotacionado?: boolean | null;
 }
 
 export interface AuditInput {
@@ -116,6 +154,44 @@ export type GuardResult =
       feedbackToModel: string;
       details?: Record<string, unknown> };
 
+/** Papel da nota em relação ao MEI logado, decidido pelo código (nunca pelo modelo). */
+export type PapelNota = "EMITIDA_PELO_MEI" | "RECEBIDA_PELO_MEI" | "DE_TERCEIROS" | "INDEFINIDO" | "NAO_SE_APLICA";
+
+export interface ParteNota {
+  nome: string | null;
+  /** Só dígitos (ou letras do CNPJ alfanumérico). null = não lido ou mascarado. */
+  doc: string | null;
+  docTipo: DocTipo | null;
+  municipio: string | null;
+  uf: string | null;
+}
+
+/** Campos de NFS-e normalizados (dinheiro em centavos). */
+export interface NotaLidaDados {
+  documentoTipo: DocumentoTipo | null;
+  emitente: ParteNota;
+  tomador: ParteNota;
+  numero: string | null;
+  chaveAcesso: string | null;
+  serieDps: string | null;
+  competencia: string | null;
+  dataEmissao: ISODate | null;
+  codigoTributacao: string | null;
+  codigoServicoDescricao: string | null;
+  cnae: string | null;
+  municipioIncidencia: string | null;
+  issRetido: boolean | null;
+  issValor: Cents | null;
+  aliquota: number | null;
+  valorServico: Cents | null;
+  valorDeducoes: Cents | null;
+  valorRetencoes: Cents | null;
+  valorLiquido: Cents | null;
+  discriminacao: string | null;
+  /** Avisos de leitura (ex.: chave de acesso descartada por não conferir). */
+  avisosLeitura: string[];
+}
+
 export interface NormalizedExtraction {
   caso: CasoTipo;
   contraparteNome: string | null;
@@ -134,6 +210,10 @@ export interface NormalizedExtraction {
   dataCiencia: ISODate | null;
   dataVencimento: ISODate | null;
   confiancaLeitura: number;
+  /** Presente quando o documento é uma nota fiscal (partes e campos de NFS-e). */
+  nota?: NotaLidaDados;
+  /** Papel em relação ao MEI do perfil. Ausente = documento que não é nota (fluxo antigo). */
+  papel?: PapelNota;
 }
 
 export interface CnaeEntry {
@@ -145,6 +225,8 @@ export interface AuditOutcome {
   cnae: CnaeEntry | null;
   notificacaoTipo: NotificacaoTipo | null;
   argumentoFatos: string | null;
+  /** Avisos que não bloqueiam (ex.: CNAE fora da tabela do app). */
+  avisos?: string[];
 }
 
 export interface SyncOutcome {
@@ -259,9 +341,35 @@ export type Deliverable =
   | { kind: "PLANO_REGULARIZACAO_DAS"; plano: PlanoRegularizacaoDas; textoCopiavel: string }
   | { kind: "ALERTA_VEDACAO"; alerta: AlertaVedacao; textoCopiavel: string }
   | { kind: "REGISTRO_DESPESA"; despesa: DespesaRegistrada; textoCopiavel: string }
+  /** Nota (NFS-e) lida de foto/PDF: o que foi lido, o papel em relação ao MEI, avisos e ações propostas. Nada é registrado sozinho. */
+  | { kind: "NOTA_LIDA"; lida: NotaLida; textoCopiavel: string }
   /** Nota já emitida, lida do XML sem o modelo. */
   | { kind: "NOTA_IMPORTADA"; papel: "RECEITA" | "DESPESA"; modelo: "NFSE_NACIONAL" | "NFE"; numero: string | null; chave: string | null;
       data: ISODate; contraparte: { nome: string; doc: string | null }; descricao: string; valor: Cents; textoCopiavel: string };
+
+/** Ação que o botão do chat executa (mesmo formato de AcaoChat REGISTRAR_NOTA / REGISTRAR_DESPESA; valores em centavos). */
+export type AcaoNotaLida =
+  | { tipo: "REGISTRAR_NOTA"; chave: string; rotulo: string; permitirDuplicata?: true;
+      nota: { dataEmissao: ISODate; tomadorNome: string; tomadorDoc: string | null; descricao: string; valor: Cents } }
+  | { tipo: "REGISTRAR_DESPESA"; chave: string; rotulo: string; permitirDuplicata?: true;
+      despesa: { data: ISODate; fornecedorNome: string; fornecedorDoc: string | null; descricao: string; valor: Cents } };
+
+export interface NotaLida {
+  papel: PapelNota;
+  caso: CasoTipo;
+  nota: NotaLidaDados;
+  /** Valor que vale para o registro (líquido, ou do serviço, ou o total lido). */
+  valor: Cents | null;
+  confiancaLeitura: number;
+  /** Campos importantes que não foram lidos (nomes legíveis). */
+  camposNaoLidos: string[];
+  avisos: string[];
+  acoes: AcaoNotaLida[];
+  /** Perfil sem CNPJ: o papel precisa ser informado pela pessoa. */
+  perfilSemCnpj: boolean;
+  /** CNPJ do perfil (só dígitos), para explicar "não é do seu CNPJ". null = perfil sem CNPJ. */
+  perfilCnpj: string | null;
+}
 
 export interface LedgerDelta {
   runId: string;
@@ -274,7 +382,9 @@ export interface LedgerDelta {
 // ───────── Audit Trail ─────────
 export type AuditEventType =
   | "AGENT_PLAN" | "TOOL_CALL" | "FAULT_INJECTED" | "HARNESS_PASS" | "HARNESS_BLOCK"
-  | "SELF_CORRECTION" | "HARD_STOP" | "LIMIT_CHECK" | "FINAL" | "ERROR";
+  | "SELF_CORRECTION" | "MODEL_ESCALATION" | "HARD_STOP" | "LIMIT_CHECK" | "FINAL" | "ERROR"
+  /** Resposta do chat montada só pelo código, sem chamar o modelo. */
+  | "DIRECT_ANSWER";
 export type AuditStatus = "PASS" | "BLOCKED" | "RETRIED" | "INFO";
 
 export interface AuditEvent {

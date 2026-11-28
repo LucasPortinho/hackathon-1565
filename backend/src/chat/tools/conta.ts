@@ -15,7 +15,7 @@ const docsSrc = (now: string) => motor("DOCUMENTOS", "Documentos já analisados 
 
 export const verPendencias: ChatTool<Record<string, never>> = {
   name: "ver_pendencias",
-  description: "Lista as pendências e alertas da conta hoje: DAS vencido ou a vencer, teto, clientes atrasados, prazos de defesa e declaração anual. Cada item vem como trecho pronto ({{k:ID}}).",
+  description: "Pendências e alertas da conta hoje (DAS, teto, clientes atrasados, prazos de defesa, declaração anual), cada uma como trecho pronto ({{k:ID}}).",
   schema: z.object({}).strict(),
   async run(_i, ctx): Promise<ChatToolResult> {
     if (!ctx.conta) return fail(SEM_CONTA);
@@ -42,7 +42,7 @@ const registrosSchema = z.object({
 
 export const consultarRegistros: ChatTool<z.infer<typeof registrosSchema>> = {
   name: "consultar_registros",
-  description: "Consulta notas (receitas) e despesas registradas, com filtro por cliente ou fornecedor, mês (AAAA-MM) e em aberto. Devolve o id de cada registro, para usar em preparar_acao.",
+  description: "Notas (receitas) e despesas registradas, com filtro por cliente ou fornecedor, mês (AAAA-MM) e em aberto. Devolve o id de cada registro.",
   schema: registrosSchema,
   async run(i, ctx): Promise<ChatToolResult> {
     const q = i.cliente ? normalizeName(i.cliente) : null;
@@ -74,7 +74,7 @@ export const consultarRegistros: ChatTool<z.infer<typeof registrosSchema>> = {
 
 export const buscarDocumentos: ChatTool<{ consulta?: string }> = {
   name: "buscar_documentos",
-  description: "Procura documentos que a pessoa já mandou e o Emprio analisou (notas, recibos, notificações, minutas), do mais recente ao mais antigo. Cada um vem como trecho pronto ({{k:ID}}).",
+  description: "Documentos que a pessoa já mandou e o Emprio analisou (notas, recibos, notificações, minutas), do mais recente ao mais antigo, cada um como trecho pronto ({{k:ID}}).",
   schema: z.object({ consulta: z.string().trim().max(120).optional() }).strict(),
   async run({ consulta }, ctx): Promise<ChatToolResult> {
     if (!ctx.conta) return fail(SEM_CONTA);
@@ -99,7 +99,7 @@ const acaoSchema = z.object({
 
 export const prepararAcao: ChatTool<z.infer<typeof acaoSchema>> = {
   name: "preparar_acao",
-  description: "Prepara um botão para a pessoa confirmar uma ação: marcar nota como paga ou voltar para em aberto (id da nota), marcar DAS como pago (competencia AAAA-MM) ou excluir nota ou despesa (id). Não executa nada. Use os ids de consultar_registros.",
+  description: "Cria um botão para confirmar: marcar nota paga ou em aberto (id), DAS pago (competencia AAAA-MM) ou excluir nota ou despesa (id). Não executa. Use ids de consultar_registros.",
   schema: acaoSchema,
   async run(i, ctx): Promise<ChatToolResult> {
     const aviso = "A ação NÃO foi feita. Um botão aparece abaixo da resposta: diga que a pessoa precisa confirmar nele.";

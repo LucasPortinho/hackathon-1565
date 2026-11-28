@@ -8,6 +8,7 @@ import type { RunContext } from "../harness/context.js";
 import { handleToolCall, initialRunState, isRunComplete, finalizeRun } from "../harness/index.js";
 import { decisionToEvents, finalEvents } from "../harness/trace.js";
 import { buildTools } from "./tools.js";
+import { comRotacao, flagRotacionado, motivosDeEscalonamento, NUDGE_ESCALONAMENTO, pendenciasDaLeitura, proximoPasse } from "./escalation.js";
 import { modelOptions, type AnthropicMessageLike, type ContentBlock, type ModelClient } from "./model.js";
 
 type Message = { role: "user" | "assistant"; content: unknown };
@@ -26,6 +27,15 @@ const GraphState = Annotation.Root({
   trace: Annotation<AuditEvent[]>({ reducer: (a, b) => [...a, ...b], default: () => [] }),
   step: Annotation<number>({ reducer: (_a, b) => b, default: () => 0 }),
   pendingToolUses: Annotation<ToolUse[]>({ reducer: (_a, b) => b, default: () => [] }),
+  /** 0 = leitura do modelo padrão; 1 e 2 = releitura com o modelo de visão (escalonamento). */
+  passe: Annotation<number>({ reducer: (_a, b) => b, default: () => 0 }),
+  rotacao: Annotation<number>({ reducer: (_a, b) => b, default: () => 0 }),
+  /** O modelo disse, na 1ª leitura, que o documento está girado. */
+  rotFlag: Annotation<boolean>({ reducer: (_a, b) => b, default: () => false }),
+  /** Melhor leitura aceita até agora (menos pendências nas conferências). */
+  melhorN: Annotation<number>({ reducer: (_a, b) => b, default: () => Infinity }),
+  melhorState: Annotation<RunContext["state"] | null>({ reducer: (_a, b) => b, default: () => null }),
+  escalating: Annotation<boolean>({ reducer: (_a, b) => b, default: () => false }),
   faultPending: Annotation<boolean>({ reducer: (_a, b) => b, default: () => false }),
   stepLimitHit: Annotation<boolean>({ reducer: (_a, b) => b, default: () => false }),
   final: Annotation<Final | null>({ reducer: (_a, b) => b, default: () => null }),
@@ -49,8 +59,9 @@ export function profileForModel(p: MeiProfile) {
   return { nomeEmpresarial: p.nomeEmpresarial, cnpj: p.cnpj, cnaePrincipal: p.cnaePrincipal, tipoAtividade: p.tipoAtividade, bairro: p.bairro, municipio: p.municipio, uf: p.uf };
 }
 
+/** Perfil para o modelo. */
 export function buildUserContent(input: AgentRunRequest["input"], profile: MeiProfile): Message {
-  const perfil = `PERFIL DO MEI:\n${JSON.stringify(profileForModel(profile))}`;
+  const perfil = `PERFIL DO MEI (só contexto sobre quem usa o app; NÃO copie dados dele para a nota, leia emitente e tomador do documento):\n${JSON.stringify(profileForModel(profile))}`;
   if (input.kind === "text") {
     return { role: "user", content: [{ type: "text", text: `${input.text}\n\n${perfil}` }] };
   }
@@ -58,7 +69,7 @@ export function buildUserContent(input: AgentRunRequest["input"], profile: MeiPr
   const file = input.kind === "pdf"
     ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: input.base64 } }
     : { type: "image", source: { type: "base64", media_type: input.mediaType, data: input.base64 } };
-  const pedido = input.caption ?? (input.kind === "pdf" ? "Analise o documento em PDF." : "Analise o documento da imagem.");
+  const pedido = input.caption ?? (input.kind === "pdf" ? "Analise o documento em PDF." : "Analise o documento da imagem. Leia todos os campos impressos, com atenção ao emitente e ao tomador.");
   return { role: "user", content: [file, { type: "text", text: `${pedido}\n\n${perfil}` }] };
 }
 
@@ -80,12 +91,15 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
     const step = s.step + 1;
     if (step > rules.params.maxSteps) return { step, pendingToolUses: [], stepLimitHit: true };
 
+    // Releitura (passe > 0): modelo de visão maior, tool_choice automático (o maior recusa o forçado) e um lembrete.
+    const reread = s.passe > 0;
+    const modelId = reread ? rules.params.modelIdVisao : rules.params.modelId;
     const resp: AnthropicMessageLike = await deps.model.createMessage({
-      model: rules.params.modelId,
-      ...modelOptions(rules.params.modelId, rules.params.maxTokens),
-      system: rules.prompts.system,
+      model: modelId,
+      ...modelOptions(modelId, rules.params.maxTokens),
+      system: reread ? `${rules.prompts.system}\n${NUDGE_ESCALONAMENTO}` : rules.prompts.system,
       tools,
-      tool_choice: step === 1 ? { type: "tool", name: "classify_and_extract_document" } : { type: "auto" },
+      tool_choice: !reread && step === 1 ? { type: "tool", name: "classify_and_extract_document" } : { type: "auto" },
       messages: s.messages,
     });
     usage.modelCalls += 1;
@@ -98,10 +112,11 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
     if (planText) {
       const firstLine = planText.split("\n")[0];
       events.push(makeEvent(runId, s.trace.length, step, tsMs(), {
-        type: "AGENT_PLAN", status: "INFO", title: clip60(firstLine), message: planText,
+        type: "AGENT_PLAN", status: "INFO", title: clip60(firstLine), message: planText, details: { modelo: modelId },
       }));
     }
     return {
+      escalating: false,
       step,
       messages: [...s.messages, { role: "assistant", content: resp.content }],
       pendingToolUses: toolUses,
@@ -117,6 +132,7 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
     const results: ContentBlock[] = [];
     const baseSeq = s.trace.length;
     let blockedThisTurn = false;
+    let rotFlag = s.rotFlag, melhorN = s.melhorN, melhorState = s.melhorState;
 
     for (const tu of s.pendingToolUses) {
       const toolName = tu.name as ToolName;
@@ -126,7 +142,7 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
       }
       events.push(makeEvent(runId, baseSeq + events.length, s.step, tsMs(), {
         type: "TOOL_CALL", status: "INFO", tool: toolName, title: TOOL_CALL_TITLE[toolName] ?? tu.name,
-        message: `Chamada ${tu.name}`,
+        message: `Chamada ${tu.name}`, details: { modelo: s.passe > 0 ? rules.params.modelIdVisao : rules.params.modelId, passe: s.passe },
       }));
 
       let input = tu.input;
@@ -151,6 +167,34 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
       ctx = { ...ctx, state: decision.nextState };
       results.push({ type: "tool_result", tool_use_id: tu.id, content: decision.toolResultContent, is_error: decision.isError } as unknown as ContentBlock);
 
+      // Conferências do código sobre a leitura da imagem: se falharem, uma releitura com o modelo de visão (no máx. 2).
+      if (toolName === "classify_and_extract_document" && decision.status !== "HARD_STOP") {
+        const motivos = motivosDeEscalonamento(input, decision);
+        // Girada 90° e o modelo ainda vê o documento deitado: era para o outro lado.
+        if (s.passe === 1 && s.rotacao === 90 && flagRotacionado(input)) motivos.push("documento ainda rotacionado");
+        if (s.passe === 0) rotFlag = flagRotacionado(input);
+        // Fica com a leitura que passou e tem menos pendências: uma releitura pior não substitui a boa.
+        if (decision.status === "PASS") {
+          const pend = pendenciasDaLeitura(motivos, decision);
+          if (pend <= melhorN) { melhorN = pend; melhorState = decision.nextState; }
+          else if (melhorState) ctx = { ...ctx, state: { ...melhorState, blockedAttempts: decision.nextState.blockedAttempts } };
+        }
+        const proximo = proximoPasse({ kind: req.input.kind, passe: s.passe, rotacionado: rotFlag, rotacaoAtual: s.rotacao as 0 | 90 | 270, motivos });
+        if (proximo) {
+          const girada = await comRotacao(req.input, proximo.rotacao);
+          const rotacao = girada ? proximo.rotacao : 0;
+          events.push(makeEvent(runId, baseSeq + events.length, s.step, tsMs(), {
+            type: "MODEL_ESCALATION", status: "INFO", tool: toolName, title: `Releitura com ${rules.params.modelIdVisao}`,
+            message: `A leitura de ${rules.params.modelId} não passou nas conferências (${motivos.join("; ")}). Relendo com ${rules.params.modelIdVisao}${rotacao ? `, imagem girada ${rotacao}°` : ""}.`,
+            details: { de: s.passe > 0 ? rules.params.modelIdVisao : rules.params.modelId, para: rules.params.modelIdVisao, motivos, rotacao },
+          }));
+          return {
+            ctx, trace: events, faultPending, pendingToolUses: [], escalating: true, passe: s.passe + 1, rotacao, rotFlag, melhorN, melhorState,
+            messages: [buildUserContent(girada ?? req.input, req.profile)],
+          };
+        }
+      }
+
       if (decision.status === "BLOCKED") blockedThisTurn = true;
       if (decision.status === "HARD_STOP") break;
     }
@@ -159,6 +203,7 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
       ctx,
       messages: results.length ? [...messages, { role: "user", content: results }] : messages,
       trace: events,
+      rotFlag, melhorN, melhorState,
       faultPending,
       pendingToolUses: [],
     };
@@ -176,6 +221,7 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
     s.stepLimitHit || s.pendingToolUses.length === 0 ? "finalize" : "tools";
 
   const afterTools = (s: typeof GraphState.State) => {
+    if (s.escalating) return "model";
     const st = s.ctx.state;
     const exceeded = (Object.keys(st.blockedAttempts) as ToolName[]).some(
       (t) => st.blockedAttempts[t] > rules.params.maxBlockedAttemptsPerTool,

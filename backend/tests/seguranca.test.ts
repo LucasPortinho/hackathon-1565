@@ -114,8 +114,8 @@ describe("chat pela API", () => {
     expect(body.resposta.texto).toContain("Nada foi registrado");
     expect(body.resposta.avisos.join(" ")).not.toMatch(/gravada/);
   });
-  it("sem chave, pergunta livre → 503", async () => {
-    const r = await app.inject({ method: "POST", url: "/api/chat", headers: { cookie }, payload: { mensagem: "quanto falta pro teto?" }, remoteAddress: "10.1.0.2" });
+  it("sem chave, pergunta livre → 503 (a direta, de código, responde sem chave)", async () => {
+    const r = await app.inject({ method: "POST", url: "/api/chat", headers: { cookie }, payload: { mensagem: "posso contratar um funcionário?" }, remoteAddress: "10.1.0.2" });
     expect(r.statusCode).toBe(503);
   });
   it("limite por minuto → 429", async () => {

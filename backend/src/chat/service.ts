@@ -11,6 +11,7 @@ import type { RunService } from "../services/run.service.js";
 import type { SettingsService } from "../services/settings.service.js";
 import type { PendenciasService } from "../services/pendencias.service.js";
 import type { CrmService } from "../services/crm.service.js";
+import type { UsoIaService } from "../services/uso-ia.service.js";
 import { mensagemRecurso, redactRun, type PlanService } from "../services/plan.service.js";
 import type { ContaContexto, DocResumo } from "./types.js";
 import { resolveNow } from "../services/clock.js";
@@ -18,11 +19,16 @@ import { HttpError } from "../services/errors.js";
 import type { ChatRequest, ChatResponse } from "./contract.js";
 import { runChatTurn } from "./loop.js";
 import { isDocumentRequest } from "./router.js";
+import { answerDirect, matchDirect } from "./direct.js";
 import { looksLikeNotaXml } from "../engines/nota-xml.js";
 import { validarArquivo } from "../engines/arquivos.js";
 import { lerArquivo, pareceDocumentoFiscal, perguntaSobreArquivo } from "./files.js";
 import type { ArquivoChat } from "./types.js";
+import { resumoNotaLida } from "../harness/nota-lida.js";
 import { CHAT_TOOLS } from "./tools/index.js";
+
+/** Pergunta já contada neste pedido (para devolver se o turno falhar). */
+interface Contagem { pergunta?: import("../services/uso-ia.service.js").ReservaPergunta }
 
 const CALL_TIMEOUT_MS = 12_000;
 const TURN_TIMEOUT_MS = 30_000;
@@ -37,6 +43,8 @@ export class ChatService {
     crm?: CrmService;
     /** Plano da conta: recursos e cota de arquivos. Sem ele, nada é limitado. */
     plans?: PlanService;
+    /** Mede o uso de IA da conta. Sem ele, nada é medido. */
+    usoIa?: UsoIaService;
     /** Injetável nos testes. Sem ele, usa a API da Anthropic. */
     chatModel?: () => ModelClient; http?: HttpClient;
   }) {
@@ -46,26 +54,49 @@ export class ChatService {
   async handle(req: ChatRequest, userId: string): Promise<ChatResponse> {
     // Arquivo lido no chat (foto, PDF, planilha…) conta na cota mensal do plano. Texto colado e XML de nota, não.
     // A cota é reservada antes da chamada ao modelo (sem corrida) e devolvida se o turno falhar.
+    // Pergunta ao assistente conta na cota de perguntas só quando o modelo vai responder (ver `pergunta`).
+    if (isArquivoLido(req)) await this.deps.usoIa?.assertCap(userId);
     const mes = isArquivoLido(req) ? await this.deps.plans?.reserveFile(userId) : undefined;
+    const st: Contagem = {};
     try {
-      return await this.route(req, userId);
+      return await this.route(req, userId, st);
     } catch (err) {
       if (mes) await this.deps.plans?.releaseFile(userId, mes).catch(() => undefined);
+      await this.deps.usoIa?.desfazer(st.pergunta).catch(() => undefined);
       throw err;
     }
   }
 
-  private async route(req: ChatRequest, userId: string): Promise<ChatResponse> {
+  /**
+   * Conta UMA pergunta na cota do plano, só quando o modelo vai de fato ser chamado. Respostas só de código (consultas
+   * de DAS, teto, alertas...) e a leitura de XML não chamam isto. Leitura de arquivo conta na cota de arquivos, não aqui.
+   * 402 PLAN_LIMIT se a cota, a janela semanal ou o teto diário acabou.
+   */
+  private async pergunta(req: ChatRequest, userId: string, fonte: "chat" | "documento", st: Contagem): Promise<void> {
+    if (isArquivoLido(req) || st.pergunta) return;
+    st.pergunta = (await this.deps.usoIa?.countQuestion(userId, fonte)) ?? undefined;
+  }
+
+  private async route(req: ChatRequest, userId: string, st: Contagem): Promise<ChatResponse> {
     const rota = routeAttachment(req);
-    if (rota.tipo === "DOCUMENTO") return this.document(rota.req, userId);
-    if (rota.tipo === "PERGUNTA_SEM_ARQUIVO" && isDocumentRequest(req)) return this.document(req, userId);
+    if (rota.tipo === "DOCUMENTO") return this.document(rota.req, userId, st);
+    if (rota.tipo === "PERGUNTA_SEM_ARQUIVO" && isDocumentRequest(req)) return this.document(req, userId, st);
     const arquivo = rota.tipo === "PERGUNTA_COM_ARQUIVO" ? rota.arquivo : undefined;
+    // Pergunta direta (DAS, teto, quem deve, Selic, pendências): o código responde, sem modelo e SEM contar na cota.
+    // Fica antes de `this.pergunta` (a contagem) e da chave da API: nada aqui chama o ModelClient.
+    if (!arquivo && !req.anexo) {
+      const direta = await this.direta(req, userId);
+      if (direta) return direta;
+    }
     const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
     if (!this.deps.chatModel && !apiKey) throw new HttpError(503, "CHAT_UNAVAILABLE", "ANTHROPIC_API_KEY ausente");
+    await this.pergunta(req, userId, "chat", st);
     const rules = await this.deps.config.loadRules();
     const now = await resolveNow(req.now, this.deps.settings);
+    const turnId = "c_" + randomBytes(4).toString("hex");
+    const base = this.deps.chatModel?.() ?? new AnthropicModelClient(apiKey!, { timeoutMs: CALL_TIMEOUT_MS });
     const turn = runChatTurn(req, {
-      model: this.deps.chatModel?.() ?? new AnthropicModelClient(apiKey!, { timeoutMs: CALL_TIMEOUT_MS }),
+      model: this.deps.usoIa ? this.deps.usoIa.wrap(base, { userId, fonte: "chat", refId: turnId }) : base,
       rules, tools: CHAT_TOOLS, now, http: this.http,
       profile: await this.deps.profile.get(userId),
       ledger: await this.deps.ledger.snapshot(userId, Number(now.slice(0, 4))),
@@ -73,7 +104,7 @@ export class ChatService {
       plano: await this.deps.plans?.features(userId),
       clientes: await this.deps.crm?.cadastros(userId).catch((err) => { console.error("chat clientes:", err instanceof Error ? err.message : err); return undefined; }),
       arquivo,
-      turnId: "c_" + randomBytes(4).toString("hex"),
+      turnId,
     });
     let timer: NodeJS.Timeout | undefined;
     try {
@@ -84,6 +115,26 @@ export class ChatService {
       throw new HttpError(502, "LIVE_FAILED", "Não consegui falar com o assistente agora. Tente de novo.");
     } finally {
       clearTimeout(timer);
+    }
+  }
+
+  /** Resposta montada só pelo código (chat/direct.ts), ou null se a pergunta não é direta ou o código não dá conta. */
+  private async direta(req: ChatRequest, userId: string): Promise<ChatResponse | null> {
+    const intent = matchDirect(req.mensagem);
+    if (!intent) return null;
+    try {
+      const now = await resolveNow(req.now, this.deps.settings);
+      return await answerDirect(intent, req.mensagem, {
+        rules: await this.deps.config.loadRules(), now, http: this.http, turnId: "c_" + randomBytes(4).toString("hex"),
+        profile: await this.deps.profile.get(userId),
+        ledger: await this.deps.ledger.snapshot(userId, Number(now.slice(0, 4))),
+        conta: await this.conta(userId, now),
+        plano: await this.deps.plans?.features(userId),
+        clientes: await this.deps.crm?.cadastros(userId).catch(() => undefined),
+      });
+    } catch (err) {
+      console.error("chat direto:", err instanceof Error ? err.message : err);
+      return null; // qualquer falha: o modelo responde, como antes
     }
   }
 
@@ -101,10 +152,11 @@ export class ChatService {
   }
 
   /** Documento: o modelo não decide o caminho, e o texto da resposta é montado pelo código. */
-  private async document(req: ChatRequest, userId: string): Promise<ChatResponse> {
+  private async document(req: ChatRequest, userId: string, st: Contagem): Promise<ChatResponse> {
     const a = req.anexo;
     const xml = a?.kind === "xml" ? a.texto : a?.kind === "text" && looksLikeNotaXml(a.texto) ? a.texto : null;
     const texto = a?.kind === "text" ? `${req.mensagem}\n\n${a.texto}` : req.mensagem;
+    if (xml === null) await this.pergunta(req, userId, "documento", st); // XML é lido por código: não conta
     const run = xml !== null
       ? await this.deps.runs.importXml(userId, xml, { now: req.now })
       : await this.deps.runs.execute({
@@ -148,6 +200,9 @@ export function describeRun(run: AgentRunResponse, plano?: { minutas: boolean })
   } else if (d?.kind === "REGISTRO_DESPESA") {
     text = `Entendi como despesa de ${formatBrl(d.despesa.valor)} com ${d.despesa.fornecedorNome}. Nada foi registrado ainda.`;
     acoes.push({ tipo: "CONFIRMAR_REGISTRO", runId: run.runId, rotulo: "Registrar a despesa" });
+  } else if (d?.kind === "NOTA_LIDA") {
+    text = resumoNotaLida(d.lida);
+    acoes.push(...d.lida.acoes); // os avisos aparecem no cartão da nota
   } else if (d?.kind === "NOTA_IMPORTADA") {
     const delta = run.ledgerDelta!;
     const nota = `a nota${d.numero ? ` nº ${d.numero}` : ""} de ${formatBrl(d.valor)} ${d.papel === "RECEITA" ? "para" : "de"} ${d.contraparte.nome}`;
@@ -161,7 +216,9 @@ export function describeRun(run: AgentRunResponse, plano?: { minutas: boolean })
   } else if (run.status === "ERROR") {
     text = "Não consegui analisar agora. Tente de novo.";
   } else {
-    text = "Não consegui concluir com segurança. Descreva o serviço, o valor e o cliente, ou fale com um contador.";
+    // O modelo costuma explicar o motivo no plano: melhor que a frase genérica.
+    const plano = [...run.trace].reverse().find((e) => e.type === "AGENT_PLAN" && e.message.length > 40 && e.message.length <= 700)?.message;
+    text = plano ?? "Não consegui concluir com segurança. Descreva o serviço, o valor e o cliente, ou fale com um contador.";
     if (run.errorMessage && run.errorMessage !== "Revisão humana necessária.") avisos.push(run.errorMessage);
   }
   if (run.possivelDuplicata) avisos.push("Parece que já existe um registro igual (mesmo cliente, valor e data).");
@@ -181,6 +238,7 @@ export function docResumo(r: { id: string; createdAt: Date; status: string; conf
     : d.kind === "REGISTRO_DESPESA" ? `Despesa de ${formatBrl(d.despesa.valor)} com ${d.despesa.fornecedorNome}, enviada em ${quando} (${reg}).`
     : d.kind === "PETICAO_ADMINISTRATIVA" ? `Notificação ${d.peticao.numeroAuto ?? "sem número"}${d.peticao.valorContestado ? ` de ${formatBrl(d.peticao.valorContestado)}` : ""}, enviada em ${quando}. Minuta de contestação pronta${d.peticao.prazo.dataLimite ? `, prazo até ${d.peticao.prazo.dataLimite.split("-").reverse().join("/")}` : ""}.`
     : d.kind === "PLANO_REGULARIZACAO_DAS" ? `Cobrança de DAS em atraso, enviada em ${quando}. Estimativa de ${formatBrl(d.plano.totalEstimado)}.`
+    : d.kind === "NOTA_LIDA" ? `Nota lida de ${d.lida.valor !== null ? formatBrl(d.lida.valor) : "valor não lido"}, de ${d.lida.nota.emitente.nome ?? "emitente não lido"} para ${d.lida.nota.tomador.nome ?? "tomador não lido"}, enviada em ${quando} (${d.lida.papel === "DE_TERCEIROS" ? "nota de terceiros, " : ""}${reg}).`
     : d.kind === "ALERTA_VEDACAO" ? `Pedido de nota bloqueado por atividade vedada ao MEI, em ${quando}.`
     : null;
   return resumo ? { runId: r.id, data, tipo: d.kind, status: r.status, confirmado: !!r.confirmedAt, resumo } : null;
@@ -215,7 +273,8 @@ export function routeAttachment(req: ChatRequest): Rota {
   // Arquivo genérico: o texto sai aqui. XML de nota e texto fiscal sem pergunta vão ao pipeline.
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(a.base64)) throw new HttpError(400, "UNSUPPORTED_FILE", "Arquivo corrompido (base64 inválido).");
   const buf = Buffer.from(a.base64, "base64");
-  if (buf.length > 3_500_000) throw new HttpError(400, "UNSUPPORTED_FILE", "Arquivo grande demais: o limite é 3,5 MB.");
+  // 3 MB: em base64 ~4 MB, abaixo do limite de ~4,5 MB por pedido da Vercel.
+  if (buf.length > 3_000_000) throw new HttpError(400, "UNSUPPORTED_FILE", "Arquivo grande demais: o limite é 3 MB.");
   if (/\.pdf$/i.test(a.nome)) return routeAttachment({ ...req, anexo: { kind: "pdf", base64: a.base64, nome: a.nome } });
   if (/\.(jpe?g|png)$/i.test(a.nome)) {
     const mediaType = /\.png$/i.test(a.nome) ? "image/png" : "image/jpeg";

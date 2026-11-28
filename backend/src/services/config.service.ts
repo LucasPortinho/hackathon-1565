@@ -1,7 +1,7 @@
 // Regras editáveis: parâmetros, prompts, CNAEs, termos vedados e fundamentos legais.
 // loadRules() monta o snapshot que cada execução usa (determinístico: mesmo banco, mesmo hash).
 import type { ToolName } from "../contracts/index.js";
-import { PARAM_NAMES, PARAM_SCHEMAS, type Params } from "../defaults/parameters.js";
+import { PARAM_DEFAULTS, PARAM_NAMES, PARAM_SCHEMAS, type Params } from "../defaults/parameters.js";
 import { buildRules } from "../rules/build.js";
 import type { LegalBasisEntry, Rules } from "../rules/types.js";
 import type { Repositories } from "../repositories/index.js";
@@ -28,6 +28,8 @@ export class ConfigService {
     const params = {} as Params;
     for (const name of PARAM_NAMES) {
       const raw = kv.get(`param.${name}`);
+      // Parâmetro novo em banco antigo: usa o padrão do código até o seed/PUT gravar a linha.
+      if (raw === undefined && name === "modelIdVisao") { (params as unknown as Record<string, unknown>)[name] = PARAM_DEFAULTS[name]; continue; }
       if (raw === undefined) throw new HttpError(500, "CONFIG_MISSING", `Parâmetro ausente no banco: ${name}. Rode o seed.`);
       const parsed = PARAM_SCHEMAS[name].safeParse(raw);
       if (!parsed.success) throw new HttpError(500, "CONFIG_INVALID", `Parâmetro inválido (${name}): ${parsed.error.message}`);
@@ -86,6 +88,8 @@ export class ConfigService {
     if (which !== "system" && !TOOL_NAMES.includes(which)) throw notFound(`Prompt desconhecido: ${which}`);
     const key = which === "system" ? "prompt.system" : `prompt.tool.${which}`;
     await this.repos.config.upsert(key, text);
+    // Editado à mão: o seed deixa de sobrescrever os prompts com os do código.
+    await this.repos.config.upsert("prompt.personalizado", true, "Prompts editados pelo admin: o seed não sobrescreve");
     return { key, value: text };
   }
 

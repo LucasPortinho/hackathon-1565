@@ -56,7 +56,7 @@ const clienteSchema = z.object({
 
 export const prepararCliente: ChatTool<z.infer<typeof clienteSchema>> = {
   name: "preparar_cliente",
-  description: "Prepara um botão para cadastrar um cliente novo (CRIAR, com nome e, se a pessoa disser, CPF ou CNPJ, telefone, e-mail e observação), editar o cadastro de um cliente (EDITAR: cliente = nome atual, mais só os campos que mudam) ou excluir o cadastro (EXCLUIR: cliente = nome). Não salva nada: a pessoa confirma no botão. Use só dados que a pessoa disse.",
+  description: "Cria um botão para cadastrar cliente (CRIAR: nome e, se ditos, documento, telefone, e-mail, observação), editar (EDITAR: cliente = nome atual e só os campos que mudam) ou excluir (EXCLUIR: cliente = nome). Não salva: a pessoa confirma. Use só o que ela disse.",
   schema: clienteSchema,
   async run(i, ctx): Promise<ChatToolResult> {
     const carteira = carteiraDe(ctx);
@@ -142,7 +142,7 @@ type RegistroInput = z.infer<typeof registroSchema>;
 
 export const prepararRegistro: ChatTool<RegistroInput> = {
   name: "preparar_registro",
-  description: "Prepara um botão para lançar uma nota que a pessoa JÁ emitiu (tipo NOTA) ou uma despesa (tipo DESPESA), com valor em reais, nome do cliente ou fornecedor, descrição e data; ou para corrigir um registro (EDITAR, com o id de consultar_registros e só os campos que mudam). Não salva nada: a pessoa confirma no botão. Use só dados que a pessoa disse; se faltar valor, nome ou descrição, pergunte.",
+  description: "Cria um botão para lançar uma nota JÁ emitida (NOTA) ou uma despesa (DESPESA), ou corrigir um registro (EDITAR, com o id de consultar_registros e só os campos que mudam). Não salva: a pessoa confirma. Use só o que ela disse; se faltar valor, nome ou descrição, pergunte.",
   schema: registroSchema,
   async run(i, ctx): Promise<ChatToolResult> {
     const sources = [SRC.ledger(ctx.now), proposta(ctx.now)];

@@ -204,7 +204,7 @@ function diff(original, next) {
  * Confirma uma exclusão. onConfirm é assíncrono; o erro aparece aqui e a janela continua aberta.
  * Uso típico: <ConfirmDelete open title="Excluir a nota?" message="…" onConfirm={() => deleteRecord("nota", id)} onDone={reload} onClose={…} />
  */
-export function ConfirmDelete({ open, onClose, title, message, confirmLabel = "Apagar", onConfirm, onDone }) {
+export function ConfirmDelete({ open, onClose, title, message, confirmLabel = "Apagar", onConfirm, onDone, children, confirmDisabled = false }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => { if (open) { setBusy(false); setError(""); } }, [open]);
@@ -216,9 +216,10 @@ export function ConfirmDelete({ open, onClose, title, message, confirmLabel = "A
     <Modal open={open} onClose={onClose} title={title} busy={busy} size="sm" initialFocus=".e-button--quiet"
       footer={<>
         <button type="button" className="e-button e-button--quiet" onClick={onClose} disabled={busy}>Cancelar</button>
-        <button type="button" className="e-button rec-danger" onClick={go} disabled={busy}><TrashIcon size={16} />{busy ? "Apagando…" : confirmLabel}</button>
+        <button type="button" className="e-button rec-danger" onClick={go} disabled={busy || confirmDisabled}><TrashIcon size={16} />{busy ? "Apagando…" : confirmLabel}</button>
       </>}>
       {message ? <p className="rec-text">{message}</p> : null}
+      {children}
       <FormError>{error}</FormError>
     </Modal>
   );

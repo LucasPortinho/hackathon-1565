@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "01",
+    "layout": "danfse",
+    "degradation": "clean",
+    "papel": "rafael_emitente",
+    "ocupacao": "eletricista",
+    "image": "01-danfse-clean.png"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+      "doc": "48173629000160",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "CONDOMINIO DO EDIFICIO MAR AZUL",
+      "doc": "63890551000198",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "158",
+    "chave_acesso": "33045571248173629000160000000000015826102894580820",
+    "competencia": "2026-10",
+    "data_emissao": "2026-10-07",
+    "codigo_servico": "07.02.01",
+    "descricao": "Troca do quadro de distribuição das áreas comuns, substituição de 12 disjuntores e revisão do aterramento do bloco B.",
+    "municipio_incidencia": "Rio de Janeiro",
+    "iss_retido": false,
+    "aliquota": 0.02,
+    "valor_servico": 5600,
+    "descontos": 0,
+    "valor_liquido": 5600
+  }
+}

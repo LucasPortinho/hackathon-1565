@@ -11,9 +11,9 @@ async function request(url, options) {
     window.location.assign("/entrar");
   }
   if (!res.ok || !body) {
-    const message = body?.error === "CHAT_UNAVAILABLE" ? "O assistente está sem a chave da IA no servidor."
-      : body?.message ?? "A API não respondeu. O backend está rodando?";
-    throw Object.assign(new Error(message), { code: body?.error ?? "HTTP_" + res.status });
+    const message = body?.error === "CHAT_UNAVAILABLE" ? "O assistente está indisponível no momento. Tente de novo em instantes."
+      : body?.message ?? "Não foi possível conectar. Confira sua internet e tente de novo.";
+    throw Object.assign(new Error(message), { code: body?.error ?? "HTTP_" + res.status, info: body });
   }
   return body;
 }
@@ -49,23 +49,58 @@ export const updateProfile = (data) => put("/api/profile", data);
 export const getSettings = () => request("/api/settings");
 export const updateSettings = (data) => put("/api/settings", data);
 
-/** Reduz a foto antes de enviar: lado maior de até 1000 px, JPEG. */
-export function compressImage(file) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      const scale = Math.min(1, 1000 / Math.max(img.width, img.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      resolve({ base64: canvas.toDataURL("image/jpeg", 0.72).split(",")[1], preview: canvas.toDataURL("image/jpeg", 0.5) });
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Não consegui abrir essa imagem. Envie JPG ou PNG.")); };
-    img.src = url;
-  });
+const MAX_IMAGE_BYTES = 2_900_000;   // folga sob o limite de 3 MB: em base64 vira ~3,9 MB, abaixo dos ~4,5 MB por pedido da Vercel
+// Tentativas em ordem: primeiro a qualidade, depois o lado (nunca abaixo de 1600 px: nota A4 precisa continuar legível).
+const IMAGE_STEPS = [[2000, 0.88], [2000, 0.8], [2000, 0.72], [1800, 0.78], [1800, 0.66], [1600, 0.72], [1600, 0.6]];
+
+/** Abre a imagem já na orientação certa (EXIF). JPG, PNG, WebP e, onde o navegador decodifica, HEIC. */
+async function decodeImage(file) {
+  if (typeof createImageBitmap === "function") {
+    try {
+      const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+      return { source: bmp, width: bmp.width, height: bmp.height, close: () => bmp.close?.() };
+    } catch { /* cai para <img>, que também respeita o EXIF nos navegadores atuais */ }
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Não consegui abrir essa imagem. Envie JPG, PNG ou WebP (ou o PDF da nota)."));
+      el.src = url;
+    });
+    return { source: img, width: img.naturalWidth, height: img.naturalHeight, close: () => {} };
+  } finally { URL.revokeObjectURL(url); }
+}
+
+const jpegAt = (img, longSide, quality) => {
+  const scale = Math.min(1, longSide / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(img.width * scale));
+  canvas.height = Math.max(1, Math.round(img.height * scale));
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";            // PNG com fundo transparente não vira preto
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img.source, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", quality);
+};
+
+/**
+ * Prepara a foto para o envio: gira conforme o EXIF, converte HEIC/WebP/PNG em JPEG e reduz só até caber em 3,3 MB,
+ * com lado maior de até 2000 px. A prévia na tela é pequena.
+ */
+export async function compressImage(file) {
+  const img = await decodeImage(file);
+  try {
+    let url = "";
+    for (const [side, q] of IMAGE_STEPS) {
+      url = jpegAt(img, side, q);
+      if ((url.length - url.indexOf(",") - 1) * 0.75 <= MAX_IMAGE_BYTES) break;
+    }
+    const base64 = url.split(",")[1] ?? "";
+    if (base64.length * 0.75 > MAX_IMAGE_BYTES) throw new Error("A foto é pesada demais para enviar com boa leitura. Envie o PDF da nota.");
+    return { base64, preview: jpegAt(img, 480, 0.5) };
+  } finally { img.close(); }
 }
 
 // ───── Privacidade e conta (LGPD) ─────
@@ -84,8 +119,8 @@ export function downloadJson(data, filename) {
 }
 
 // ───── Anexos: foto, PDF, XML da nota e outros arquivos ─────
-export const ACCEPT_FILES = "image/jpeg,image/png,application/pdf,.pdf,.xml,text/xml,application/xml,.docx,.xlsx,.csv,.txt,.md,.json";
-const MAX_FILE = 3_500_000;   // o servidor confere de novo (tipo real, tamanho, páginas, senha)
+export const ACCEPT_FILES = "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,.webp,application/pdf,.pdf,.xml,text/xml,application/xml,.docx,.xlsx,.csv,.txt,.md,.json";
+const MAX_FILE = 3_000_000;   // o servidor confere de novo (tipo real, tamanho, páginas, senha)
 const OTHER = /\.(docx|xlsx|csv|txt|md|json|xml)$/i;
 
 const readAs = (file) => new Promise((resolve, reject) => {
@@ -103,11 +138,13 @@ const short = (name) => (name.length > 40 ? name.slice(0, 28) + "…" + name.sli
  */
 export async function readAttachment(file) {
   const name = file.name || "arquivo";
-  if (file.size > MAX_FILE) throw new Error("Arquivo grande demais: o limite é 3,5 MB.");
+  const isImage = /^image\/(jpeg|png|webp|heic|heif)$/.test(file.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(name);
+  // Foto de celular passa de 3 MB: ela é reduzida abaixo. Os outros arquivos seguem o limite.
+  if (file.size > (isImage ? 30_000_000 : MAX_FILE)) throw new Error(isImage ? "Foto grande demais." : "Arquivo grande demais: o limite é 3 MB.");
   if (/\.pdf$/i.test(name) || file.type === "application/pdf") {
     return { anexo: { kind: "pdf", base64: await base64Of(file), nome: name }, label: `PDF · ${short(name)}` };
   }
-  if (/^image\/(jpeg|png)$/.test(file.type) || /\.(jpe?g|png)$/i.test(name)) {
+  if (isImage) {
     const { base64, preview } = await compressImage(file);
     return { anexo: { kind: "image", mediaType: "image/jpeg", base64, nome: name }, preview, label: "Foto" };
   }
@@ -116,7 +153,7 @@ export async function readAttachment(file) {
     return { anexo: { kind: "file", nome: name, base64: await base64Of(file) }, label: `${ext} · ${short(name)}` };
   }
   if (/\.(doc|xls)$/i.test(name)) throw new Error("Formato antigo. Salve como .docx ou .xlsx e envie de novo.");
-  throw new Error("Formato não aceito. Envie foto, PDF, DOCX, XLSX, CSV, TXT ou o XML da nota.");
+  throw new Error("Formato não aceito. Envie foto (JPG, PNG, WebP ou HEIC), PDF, DOCX, XLSX, CSV, TXT ou o XML da nota.");
 }
 
 // ───── Ações confirmadas pela pessoa, pendências e DAS ─────
@@ -167,7 +204,7 @@ export const actionKey = (a) => a.runId ?? `${a.tipo}:${a.notaId ?? a.competenci
 // ───── Planos e assinatura (checkout simulado, sem cobrança) ─────
 /** Catálogo público: [{ slug, name, price, per, priceCents, interval, lead, features[], limits }]. */
 export const getPlans = () => request("/api/plans");
-/** { plano, assinatura, uso: { mensagensHoje, mensagensPorDia, arquivosNoMes, arquivosPorMes } } */
+/** { plano, assinatura, uso: { arquivosNoMes, arquivosPorMes, ... } } */
 export const getSubscription = () => request("/api/subscription");
 /** Ativa o plano na hora (mock). Devolve o mesmo formato de getSubscription. */
 export const subscribe = (plan) => post("/api/subscription", { plan });
@@ -179,7 +216,8 @@ export const cancelSubscription = () => post("/api/subscription/cancel");
 async function send(url, data, method = "POST") {
   let res;
   try {
-    res = await fetch(url, { method, headers: { "content-type": "application/json" }, body: data ? JSON.stringify(data) : undefined });
+    // Sem corpo, sem content-type: o Fastify recusa JSON vazio (400).
+    res = await fetch(url, { method, ...(data ? { headers: { "content-type": "application/json" }, body: JSON.stringify(data) } : {}) });
   } catch {
     throw Object.assign(new Error("Sem conexão. Confira a internet e tente de novo."), { code: "OFFLINE" });
   }
@@ -189,7 +227,7 @@ async function send(url, data, method = "POST") {
   if (res.status === 401 && body?.error === "UNAUTHENTICATED" && !url.startsWith("/api/auth/")) {
     window.location.assign("/entrar?next=" + encodeURIComponent(window.location.pathname + window.location.search));
   }
-  if (!res.ok) throw Object.assign(new Error(body?.message ?? "A API não respondeu. Tente de novo."), { code: body?.error ?? "HTTP_" + res.status, data: body?.dados ?? null });
+  if (!res.ok) throw Object.assign(new Error(body?.message ?? "Não foi possível conectar. Confira sua internet e tente de novo."), { code: body?.error ?? "HTTP_" + res.status, data: body?.dados ?? null });
   return body;
 }
 export const signup = (name, email, password) => send("/api/auth/signup", { name, email, password });
@@ -198,3 +236,12 @@ export const resetPassword = (token, password) => send("/api/auth/reset", { toke
 export const lookupCnpj = (cnpj) => send(`/api/onboarding/cnpj/${encodeURIComponent(cnpj)}`, undefined, "GET");
 export const completeOnboarding = (data) => send("/api/onboarding", data);
 export const skipOnboarding = () => send("/api/onboarding/pular");
+
+/**
+ * Uso de IA: { perguntas: { mes: { usadas, limite, percentual, renovaTexto }, semana: { usadas, limite, percentual, renovaEm, renovaDia },
+ * dia, extras: { comprados, usados, disponiveis } }, arquivos: { usados, limite }, pacote: { quantidade, precoCents },
+ * mes: { creditos, tokens, turnos }, porFonte, semanas: [{ semana, perguntas, creditos }] (8, a atual por último) }
+ */
+export const getUso = () => request("/api/uso");
+/** Pacote avulso de perguntas extras (checkout simulado). Devolve o mesmo formato de getUso. */
+export const buyPack = () => post("/api/pacotes");

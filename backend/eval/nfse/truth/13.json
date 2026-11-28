@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "13",
+    "layout": "carioca",
+    "degradation": "lowres",
+    "papel": "terceiros",
+    "ocupacao": "eletricista",
+    "image": "13-carioca-lowres.jpg"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "ANDRE LUIZ TEIXEIRA INSTALACOES ELETRICAS",
+      "doc": "96558772000112",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "MERCADINHO SANTA CLARA LTDA",
+      "doc": "78471410000108",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "2026/000457",
+    "chave_acesso": null,
+    "competencia": "2026-06",
+    "data_emissao": "2026-06-12",
+    "codigo_servico": "07.02",
+    "descricao": "Troca de iluminação da loja por luminárias LED e instalação de 2 circuitos para balcões refrigerados.",
+    "municipio_incidencia": "Rio de Janeiro",
+    "iss_retido": false,
+    "aliquota": 0.02,
+    "valor_servico": 4985.4,
+    "descontos": 85.4,
+    "valor_liquido": 4900
+  }
+}

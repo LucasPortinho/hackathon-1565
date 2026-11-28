@@ -10,7 +10,7 @@ const MAX_CLIENTES = 10;
 
 export const listarClientes: ChatTool<Record<string, never>> = {
   name: "listar_clientes",
-  description: "Lista os clientes (cadastrados e os que aparecem nas notas), com valores em aberto, atrasados e situação de pagamento.",
+  description: "Clientes (cadastrados e das notas), com valores em aberto, atrasados e situação de pagamento.",
   schema: z.object({}).strict(),
   async run(_i, ctx): Promise<ChatToolResult> {
     const notas = ctx.ledger.notas;
@@ -42,7 +42,7 @@ export const listarClientes: ChatTool<Record<string, never>> = {
 
 export const prepararCobranca: ChatTool<{ cliente: string }> = {
   name: "preparar_cobranca",
-  description: "Prepara (não envia) uma mensagem de cobrança por WhatsApp para a nota em aberto mais antiga do cliente. A pessoa precisa abrir o link e enviar.",
+  description: "Prepara (não envia) a cobrança por WhatsApp da nota em aberto mais antiga do cliente. A pessoa abre o link e envia.",
   schema: z.object({ cliente: z.string().trim().min(2).max(120) }).strict(),
   async run({ cliente }, ctx): Promise<ChatToolResult> {
     const bloqueio = bloqueioPlano(ctx, "cobrancaWhatsapp");

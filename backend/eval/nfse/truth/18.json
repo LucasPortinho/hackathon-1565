@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "18",
+    "layout": "avulsa",
+    "degradation": "blur",
+    "papel": "terceiros",
+    "ocupacao": "eletricista",
+    "image": "18-avulsa-blur.png"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "Paulo Cesar Nunes (MEI)",
+      "doc": "93317414000120",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "Mariana Costa Albuquerque",
+      "doc": "94075600157",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "0012",
+    "chave_acesso": null,
+    "competencia": "2026-04",
+    "data_emissao": "2026-04-16",
+    "codigo_servico": null,
+    "descricao": "Instalação de ar-condicionado split 12.000 BTU, mão de obra",
+    "municipio_incidencia": null,
+    "iss_retido": false,
+    "aliquota": null,
+    "valor_servico": 650,
+    "descontos": 0,
+    "valor_liquido": 650
+  }
+}

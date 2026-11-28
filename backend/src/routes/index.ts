@@ -7,6 +7,7 @@ import { ledgerController } from "../controllers/ledger.controller.js";
 import { treasuryController } from "../controllers/treasury.controller.js";
 import { crmController } from "../controllers/crm.controller.js";
 import { configController } from "../controllers/config.controller.js";
+import { anexosController } from "../controllers/anexos.controller.js";
 import { chatController } from "../controllers/chat.controller.js";
 import { pendenciasController } from "../controllers/pendencias.controller.js";
 import { planController } from "../controllers/plan.controller.js";
@@ -48,6 +49,7 @@ export function registerRoutes(app: FastifyInstance, s: Services) {
   app.post("/api/conversations/:id/messages/:messageId/decision", conv.decide);
 
   app.post("/api/chat", chatController(s).send);
+  app.get("/api/anexos/:id", anexosController(s).get);
 
   const runs = runsController(s);
   app.get("/api/runs", runs.list);
@@ -78,6 +80,8 @@ export function registerRoutes(app: FastifyInstance, s: Services) {
   app.get("/api/subscription", plan.current);
   app.post("/api/subscription", plan.subscribe);
   app.post("/api/subscription/cancel", plan.cancel);
+  app.get("/api/uso", plan.uso);
+  app.post("/api/pacotes", plan.buyPack);
 
   const treasury = treasuryController(s);
   app.get("/api/treasury/limit", treasury.limit);

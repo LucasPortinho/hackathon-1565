@@ -10,12 +10,14 @@ import { checkResponder, maskCpf, responderSchema, type Responder, type Violatio
 import { PLACEHOLDER, emptyEvidence, renderFact, renderText, tidy, usedSources, type Evidence } from "./render.js";
 import { detectIntents, isSmallTalk } from "./router.js";
 import { chatSystem } from "./prompt.js";
-import { toStrictInputSchema } from "./schema.js";
+import { limitarMensagens, textoDoHistorico } from "./history.js";
+import { toStrictInputSchema, fitStrictBudget } from "./schema.js";
 import type { ClienteCadastro } from "../engines/crm.js";
 import type { PlanFeatures } from "../db/schema.js";
 import type { AcaoChat, ArquivoChat, ChatTool, ChatToolResult, ContaContexto, Fact, SourceRef } from "./types.js";
 
-export const CHAT_LIMITS = { maxSteps: 5, maxBlocked: 2, maxCallsPerTool: 2, maxTokens: 900, historyTurns: 8, maxTokenRetries: 1 };
+/** historyTurns: quantas mensagens o servidor busca no banco (o modelo vê só as últimas HISTORICO.mensagens, mais um resumo). */
+export const CHAT_LIMITS = { maxSteps: 5, maxBlocked: 2, maxCallsPerTool: 2, maxTokens: 900, historyTurns: 8, maxUserTurns: 6, maxTokenRetries: 1 };
 
 export interface ChatDeps {
   model: ModelClient;
@@ -40,11 +42,16 @@ export interface ChatDeps {
 
 const SCOPE_TEXT = "Eu só ajudo com o seu MEI: faturamento, DAS, notas, cobranças e regras. Sobre esse outro assunto, não consigo responder.";
 
-const RESPONDER_DESCRIPTION = "Entrega a resposta final à pessoa: é a única coisa que ela vê. Chame sozinha, ao fim do turno, depois de ler os resultados das consultas. Em vez de números e leis, use os ids {{f:ID}}, {{s:ID}} e {{k:ID}} devolvidos pelas ferramentas.";
+const RESPONDER_DESCRIPTION = "Entrega a resposta final: é a única coisa que a pessoa vê. Chame sozinha, ao fim do turno, depois de ler as consultas. Em vez de números e leis, use os ids {{f:ID}}, {{s:ID}} e {{k:ID}} das ferramentas.";
 
 /** Definição de ferramenta para a API: schema estrito (gerado do Zod) e "strict: true". */
 function apiTool(name: string, description: string, schema: z.ZodType) {
   return { name, description, input_schema: toStrictInputSchema(schema), strict: true };
+}
+
+/** Ferramentas como vão à API: ordem fixa (as do chat, depois "responder") e schemas estáveis, para o cache. */
+export function chatApiTools(tools: ChatTool[]) {
+  return fitStrictBudget([...tools.map((t) => apiTool(t.name, t.description, t.schema)), apiTool("responder", RESPONDER_DESCRIPTION, responderSchema.omit({ acoes_propostas: true }))]);
 }
 
 /** Lembrete no fim da mensagem de resultados: texto depois dos tool_result, sem editar o histórico (preserva o cache). */
@@ -86,18 +93,15 @@ function arquivoBlocks(a: ArquivoChat): unknown[] {
 }
 
 function buildMessages(req: ChatRequest, facts: Fact[], arquivo?: ArquivoChat) {
-  const historico = (req.historico ?? []).slice(-CHAT_LIMITS.historyTurns);
   const partes: string[] = [];
-  if (historico.length) {
-    partes.push("Para contexto, a conversa anterior (não vale como fonte; consulte as ferramentas de novo):\n" +
-      historico.map((h) => `${h.papel === "usuario" ? "Pessoa" : "Emprio"}: ${h.texto.slice(0, 600)}`).join("\n"));
-  }
+  const historico = textoDoHistorico(req.historico);
+  if (historico) partes.push(historico);
   partes.push(`Pergunta atual da pessoa:\n${req.mensagem}`);
   if (facts.length) partes.push("Valores ditos pela pessoa (não conferidos): " + facts.map((f) => `${f.id}`).join(", "));
   return [{ role: "user" as const, content: [...(arquivo ? arquivoBlocks(arquivo) : []), { type: "text", text: partes.join("\n\n") }] as unknown }];
 }
 
-function absorb(result: ChatToolResult, ev: Evidence) {
+export function absorb(result: ChatToolResult, ev: Evidence) {
   for (const s of result.sources) ev.sources.set(s.id, s);
   const added: Fact[] = [];
   for (const d of result.facts) {
@@ -108,13 +112,15 @@ function absorb(result: ChatToolResult, ev: Evidence) {
     added.push(fact);
   }
   for (const k of result.canonicos ?? []) ev.canonicos.set(k.id, { texto: k.texto, fonteId: k.fonteId, relevancia: k.relevancia });
+  // O que o modelo lê: sem campos vazios e sem repetir o mesmo texto em dois lugares (cada token se paga a cada passo).
+  const dados = result.dados && Object.values(result.dados).some((v) => v !== undefined) ? result.dados : undefined;
   return {
     ok: result.ok,
     ...(result.erroParaModelo ? { erro: result.erroParaModelo } : {}),
-    fatos: added.map((f) => ({ id: f.id, rotulo: f.rotulo, valor: f.render, ano: f.ano, fonte: f.fonteId })),
+    ...(added.length ? { fatos: added.map((f) => ({ id: f.id, rotulo: f.rotulo, valor: f.render, ano: f.ano, fonte: f.fonteId })) } : {}),
     fontes: result.sources.map((s) => ({ id: s.id, titulo: s.titulo, confianca: s.confianca })),
-    trechos: (result.canonicos ?? []).map((k) => ({ inserir_com: `{{k:${k.id}}}`, texto: k.texto, fonte: k.fonteId })),
-    dados: result.dados,
+    ...(result.canonicos?.length ? { trechos: result.canonicos.map((k) => ({ inserir_com: `{{k:${k.id}}}`, texto: k.resumo ?? k.texto, fonte: k.fonteId })) } : {}),
+    ...(dados ? { dados } : {}),
   };
 }
 
@@ -164,7 +170,8 @@ export async function runChatTurn(req: ChatRequest, deps: ChatDeps): Promise<Cha
   const smallTalk = isSmallTalk(req.mensagem);
   const byName = new Map(deps.tools.map((t) => [t.name, t]));
   // Ordem fixa e schemas estáveis: o prefixo (ferramentas + instruções) fica em cache entre os passos e os turnos.
-  const tools = [...deps.tools.map((t) => apiTool(t.name, t.description, t.schema)), apiTool("responder", RESPONDER_DESCRIPTION, responderSchema)];
+  // A API recusa ferramentas estritas com mais de 24 opcionais no total: as mais "opcionais" saem do modo estrito.
+  const tools = chatApiTools(deps.tools);
   const system = chatSystem(deps.now, deps.profile);
   const toolsCalled = new Set<string>();
   const callCount = new Map<string, number>();
@@ -197,7 +204,7 @@ export async function runChatTurn(req: ChatRequest, deps: ChatDeps): Promise<Cha
         tool_choice: { type: "auto" },
         // Cache automático do histórico: cada passo reaproveita o anterior.
         cache_control: { type: "ephemeral" },
-        messages,
+        messages: limitarMensagens(messages, CHAT_LIMITS.maxUserTurns),
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);

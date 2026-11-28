@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "08",
+    "layout": "avulsa",
+    "degradation": "blur",
+    "papel": "rafael_tomador",
+    "ocupacao": "pintor",
+    "image": "08-avulsa-blur.png"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "JOSE ROBERTO PINTURAS E REFORMAS",
+      "doc": "48001482000120",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+      "doc": "48173629000160",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "0212",
+    "chave_acesso": null,
+    "competencia": "2026-08",
+    "data_emissao": "2026-08-27",
+    "codigo_servico": null,
+    "descricao": "Pintura da fachada da sala comercial, duas demãos com tinta acrílica, mão de obra e material",
+    "municipio_incidencia": null,
+    "iss_retido": false,
+    "aliquota": null,
+    "valor_servico": 2890.75,
+    "descontos": 0,
+    "valor_liquido": 2890.75
+  }
+}

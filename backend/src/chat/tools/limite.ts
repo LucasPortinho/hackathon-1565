@@ -25,7 +25,7 @@ const canon = (ids: string[]) => ids.map(kbById).filter((e) => !!e).map((e) => (
 
 export const consultarTetoMei: ChatTool<{ ano?: number }> = {
   name: "consultar_teto_mei",
-  description: "Teto de faturamento do MEI no ano (padrão: ano atual), limite de empregados, e quanto do teto o MEI já usou pelas notas registradas.",
+  description: "Teto do MEI no ano (padrão: atual), limite de empregados e quanto do teto já foi usado pelas notas registradas.",
   schema: z.object({ ano: z.number().int().min(2024).max(2030).optional() }).strict(),
   async run({ ano: anoIn }, ctx): Promise<ChatToolResult> {
     const ano = anoIn ?? anoDe(ctx.now);
@@ -63,7 +63,7 @@ export const consultarTetoMei: ChatTool<{ ano?: number }> = {
 
 export const calcularDas: ChatTool<{ ano?: number; tipoAtividade?: TipoAtividadeMei }> = {
   name: "calcular_das",
-  description: "Valor mensal do DAS do MEI. Em 2026 dá o total; a partir de 2027 dá a parte fixa (ICMS/ISS/CBS/IBS) e avisa que o INSS depende do salário mínimo do ano.",
+  description: "Valor mensal do DAS. Em 2026 dá o total; de 2027 em diante, só a parte fixa (INSS depende do salário mínimo do ano).",
   schema: z.object({
     ano: z.number().int().min(2026).max(2033).optional(),
     tipoAtividade: z.enum(["SERVICOS", "COMERCIO_INDUSTRIA", "AMBOS"]).optional(),
@@ -102,7 +102,7 @@ export const calcularDas: ChatTool<{ ano?: number; tipoAtividade?: TipoAtividade
 
 export const simularFaturamento: ChatTool<{ valorAdicionalReais: number }> = {
   name: "simular_faturamento",
-  description: "Simula a situação do teto do MEI no ano atual se o MEI faturar mais esse valor (em reais). Nada é registrado.",
+  description: "Simula o teto do ano atual se o MEI faturar mais esse valor (em reais). Nada é registrado.",
   schema: z.object({ valorAdicionalReais: z.number().positive().max(10_000_000) }).strict(),
   async run({ valorAdicionalReais }, ctx): Promise<ChatToolResult> {
     const adicional = toCents(valorAdicionalReais);

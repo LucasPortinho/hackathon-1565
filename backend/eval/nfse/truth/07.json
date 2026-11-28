@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "07",
+    "layout": "carioca",
+    "degradation": "phone",
+    "papel": "rafael_tomador",
+    "ocupacao": "fotógrafo",
+    "image": "07-carioca-phone.jpg"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "LUCAS MENDONCA FOTOGRAFIA",
+      "doc": "39131900000103",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+      "doc": "48173629000160",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "2026/000311",
+    "chave_acesso": null,
+    "competencia": "2026-09",
+    "data_emissao": "2026-09-05",
+    "codigo_servico": "13.05",
+    "descricao": "Ensaio fotográfico institucional da empresa e tratamento de 30 imagens para o site.",
+    "municipio_incidencia": "Rio de Janeiro",
+    "iss_retido": true,
+    "aliquota": 0.05,
+    "valor_servico": 1450,
+    "descontos": 0,
+    "valor_liquido": 1377.5
+  }
+}

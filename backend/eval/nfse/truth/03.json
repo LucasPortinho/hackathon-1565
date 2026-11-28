@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "03",
+    "layout": "danfse",
+    "degradation": "lowres",
+    "papel": "rafael_emitente",
+    "ocupacao": "eletricista",
+    "image": "03-danfse-lowres.jpg"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+      "doc": "48173629000160",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "CLINICA BEM ESTAR HUMAITA LTDA",
+      "doc": "54830184000146",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "133",
+    "chave_acesso": "33045571248173629000160000000000013326087570129800",
+    "competencia": "2026-08",
+    "data_emissao": "2026-08-03",
+    "codigo_servico": "07.02.01",
+    "descricao": "Manutenção preventiva do sistema elétrico da clínica, incluindo teste de nobreak e substituição de reatores.",
+    "municipio_incidencia": "Rio de Janeiro",
+    "iss_retido": true,
+    "aliquota": 0.05,
+    "valor_servico": 8200,
+    "descontos": 200,
+    "valor_liquido": 7600
+  }
+}

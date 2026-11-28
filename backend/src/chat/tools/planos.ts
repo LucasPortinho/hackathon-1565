@@ -12,7 +12,7 @@ const palavras = (s: string) => new Set(normalizeText(s).split(/[^a-z0-9]+/).fil
 
 export const verificarAtividade: ChatTool<{ descricao: string }> = {
   name: "verificar_atividade",
-  description: "Verifica a descrição de uma atividade contra a lista de termos vedados ao MEI e a tabela local de ocupações. Coincidência de palavra é um alerta para conferir, não um parecer.",
+  description: "Confere uma atividade contra os termos vedados ao MEI e a tabela local de ocupações. Coincidência de palavra é alerta, não parecer.",
   schema: z.object({ descricao: z.string().trim().min(2).max(500) }).strict(),
   async run({ descricao }, ctx): Promise<ChatToolResult> {
     const { hard } = meiLegalBoundaryGuard({ cnae: null, rawText: descricao, cnaesVedados: ctx.rules.cnaesVedados, palavrasVedadas: ctx.rules.palavrasVedadas });
@@ -37,7 +37,7 @@ export const verificarAtividade: ChatTool<{ descricao: string }> = {
 
 export const simularReserva: ChatTool<{ aporteReais?: number; meses?: number }> = {
   name: "simular_reserva",
-  description: "Simula uma reserva mensal aplicada no Tesouro Selic (com IR regressivo). Sem aporte informado, usa o aporte sugerido pelo app (DAS + 10% do faturamento médio).",
+  description: "Simula reserva mensal no Tesouro Selic (IR regressivo). Sem aporte informado, usa o sugerido pelo app.",
   schema: z.object({
     aporteReais: z.number().positive().max(1_000_000).optional(),
     meses: z.number().int().min(1).max(60).optional(),
@@ -71,7 +71,7 @@ export const simularReserva: ChatTool<{ aporteReais?: number; meses?: number }> 
 
 export const planoDas: ChatTool<{ competencias: string[] }> = {
   name: "plano_das",
-  description: "Estima multa e juros de DAS em atraso das competências (AAAA-MM) e dá o passo a passo de regularização, com o aviso sobre a LC 238/2026.",
+  description: "Estima multa e juros do DAS em atraso (competências AAAA-MM) e o passo a passo de regularização, com o aviso da LC 238/2026.",
   schema: z.object({ competencias: z.array(z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)).min(1).max(36) }).strict(),
   async run({ competencias }, ctx): Promise<ChatToolResult> {
     const comps = [...new Set(competencias)].sort();

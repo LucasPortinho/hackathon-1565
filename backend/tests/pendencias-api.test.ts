@@ -119,7 +119,9 @@ describe("corrigir, excluir e desfazer (CA-ACT-3)", () => {
     expect((await api(cookie, "POST", `/api/runs/${someRun}/desfazer`)).statusCode).toBe(404);
     await api(cookie, "POST", "/api/das/2026-10/pago");
     expect((await api(demo, "GET", "/api/das")).json().find((d: { competencia: string }) => d.competencia === "2026-10").situacao).toBe("VENCIDO");
-    // A conta nova não tem DAS marcados: vários em atraso viram um alerta só.
-    expect((await api(cookie, "GET", "/api/alertas")).json().filter((a: { chave: string }) => a.chave.startsWith("DAS"))).toHaveLength(1);
+    // Conta nova: o atraso só conta a partir de quando o Emprio passou a acompanhar (o 1º DAS registrado ou a criação
+    // da conta). Os meses anteriores ficam "sem registro" e não viram alerta de atraso.
+    expect((await api(cookie, "GET", "/api/alertas")).json().filter((a: { chave: string }) => a.chave.startsWith("DAS_VENCIDOS"))).toHaveLength(0);
+    expect((await api(cookie, "GET", "/api/das")).json().find((d: { competencia: string }) => d.competencia === "2026-01").situacao).toBe("SEM_REGISTRO");
   });
 });

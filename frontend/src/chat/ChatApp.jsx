@@ -4,8 +4,9 @@ import "./chat.css";
 import Answer from "./Answer";
 import Logo from "../landing/sections/Logo";
 import { Painel, Financas, Conta, invalidatePanels, prefetchPanels } from "./Panels";
-import { ACCEPT_FILES, deleteConversation, getConversation, getMe, getPrivacy, listConversations, readAttachment, saveDecision, sendMessage } from "./api";
+import { ACCEPT_FILES, deleteConversation, getConversation, getMe, getPrivacy, listConversations, getUso, readAttachment, saveDecision, sendMessage } from "./api";
 import Privacy from "./Privacy";
+import { ConfirmDelete } from "./Records";
 
 const SUGGESTIONS = [
   ["Quanto falta pro teto?", "Meu faturamento do ano", "M3 3v18h18M7 15l4-4 3 3 5-6"],
@@ -23,8 +24,30 @@ const Icon = ({ d, size = 18 }) => <svg viewBox="0 0 24 24" width={size} height=
 const PLUS = "M12 5v14M5 12h14";
 export const initials = (nome = "") => nome.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
 const fromServer = (m) => (m.role === "user"
-  ? { id: m.id, role: "user", text: m.text, hasAttachment: m.hasAttachment }
+  ? { id: m.id, role: "user", text: m.text, hasAttachment: m.hasAttachment, anexo: m.anexo ?? undefined }
   : { id: m.id, role: "ai", data: m.data, decided: m.decided ?? {} });
+
+const fileSize = (n) => (n >= 1_048_576 ? `${(n / 1_048_576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+const anexoUrl = (id) => `/api/anexos/${encodeURIComponent(id)}`;
+
+/** Arquivo de uma mensagem enviada: miniatura (foto) ou cartão com ícone, nome e tamanho. Abre em outra aba. */
+function MessageFile({ m }) {
+  const a = m.anexo;
+  if (a) {
+    if (/^image\//.test(a.mime)) {
+      return <a className="att-link att-thumb" href={anexoUrl(a.id)} target="_blank" rel="noreferrer" aria-label={`Abrir ${a.nome}`}><img src={m.preview ?? anexoUrl(a.id)} alt={a.nome} loading="lazy" /></a>;
+    }
+    return (
+      <a className="att-chip att-link" href={anexoUrl(a.id)} target="_blank" rel="noreferrer" title={a.nome}>
+        <span className="att-icon" aria-hidden="true"><Icon d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M9 13h6M9 17h4" size={20} /></span>
+        <span className="att-text"><b>{a.nome}</b><small>{fileSize(a.tamanho)}</small></span>
+      </a>
+    );
+  }
+  if (m.preview) return <img src={m.preview} alt="Documento enviado" />;
+  if (m.fileLabel) return <span className="attached">{m.fileLabel}</span>;
+  return m.hasAttachment ? <span className="attached">Documento enviado</span> : null;
+}
 
 /** Anexo pronto para enviar: miniatura (foto) ou cartão com ícone, nome e tipo (documento), com um X no canto. */
 function Attachment({ file, onRemove }) {
@@ -45,6 +68,22 @@ function Attachment({ file, onRemove }) {
   );
 }
 
+/** Limite do plano (402): diz qual limite e quando renova, e oferece o Pro (Grátis) ou o pacote de perguntas. */
+function LimitNotice({ m, onPro, onPack }) {
+  const l = m.limite ?? {};
+  const renova = l.renovaEm ? new Date(l.renovaEm).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }) : "";
+  return (
+    <div className="limit" role="alert">
+      <p>{m.text}</p>
+      <div className="limit-actions">
+        {l.plano === "pro" ? <button type="button" className="btn" onClick={onPro}>Conhecer o Pro</button> : null}
+        {l.pacote ? <button type="button" className={"btn" + (l.plano === "pro" ? " ghost" : "")} onClick={onPack}>Pacote de 200 perguntas</button> : null}
+        {renova ? <span className="limit-when">Renova {renova.replace(/\.$/, "")}</span> : null}
+      </div>
+    </div>
+  );
+}
+
 export default function ChatApp() {
   const [me, setMe] = useState(null);
   const [view, setView] = useState("chat");
@@ -57,12 +96,14 @@ export default function ChatApp() {
   const [privacy, setPrivacy] = useState(null); // aviso a aceitar (LGPD), ou null
   const [busy, setBusy] = useState(null); // { gen, label }
   const [notice, setNotice] = useState("");
+  const [quota, setQuota] = useState(null); // GET /api/uso: para o aviso suave perto do limite
   const [drawer, setDrawer] = useState(false);
   const scroller = useRef(null);
   const file = useRef(null);
   const tempId = useRef(0);
   const gen = useRef(0); // muda a cada troca de conversa: resposta atrasada não cai na conversa errada
 
+  const refreshQuota = useCallback(() => getUso().then(setQuota).catch(() => {}), []);
   const refreshList = useCallback(() => listConversations().then(setConvs).catch((e) => setNotice(e.message)), []);
   // Pessoa logada, conversas do banco e tela inicial (?tela=painel abre direto um painel).
   useEffect(() => {
@@ -75,10 +116,10 @@ export default function ChatApp() {
       // Com a sessão confirmada, aquece Painel, Finanças e Conta em segundo plano.
       prefetchPanels();
     }).catch(() => {});
-    refreshList();
+    refreshList(); refreshQuota();
     const tela = new URLSearchParams(window.location.search).get("tela");
     if (VIEWS[tela]) setView(tela);
-  }, [refreshList]);
+  }, [refreshList, refreshQuota]);
 
   const busyHere = busy && busy.gen === gen.current ? busy.label : "";
   useEffect(() => {
@@ -101,10 +142,9 @@ export default function ChatApp() {
       .catch((e) => setNotice(e.message))
       .finally(() => { if (mine === gen.current) setLoadingConv(false); });
   };
-  const removeConv = async (id) => {
-    if (!window.confirm("Apagar esta conversa?")) return;
-    try { await deleteConversation(id); if (current === id) newChat(); refreshList(); } catch (e) { setNotice(e.message); }
-  };
+  // Apagar conversa: modal próprio (ConfirmDelete), nunca o confirm nativo do navegador.
+  const [delConv, setDelConv] = useState(null);
+  const removeConv = (id) => setDelConv(convs.find((c) => c.id === id) ?? { id, title: "" });
 
   const send = async (raw, anexo, fresh = false) => {
     const mensagem = raw.trim() || (anexo ? "Analise este documento." : "");
@@ -121,12 +161,15 @@ export default function ChatApp() {
       const res = await sendMessage({ mensagem, ...(convId ? { conversationId: convId } : {}), ...(anexo ? { anexo: anexo.anexo } : {}) });
       if (mine === gen.current) {
         setCurrent(res.conversationId);
-        setMessages((all) => [...all.map((m) => (m.id === tmp ? { ...m, id: res.userMessageId } : m)), { id: res.messageId, role: "ai", data: res, decided: {} }]);
+        setMessages((all) => [...all.map((m) => (m.id === tmp ? { ...m, id: res.userMessageId, anexo: res.anexo } : m)), { id: res.messageId, role: "ai", data: res, decided: {} }]);
       }
-      refreshList();
+      refreshList(); refreshQuota();
     } catch (e) {
       if (e.code === "PRIVACY_REQUIRED") getPrivacy().then(setPrivacy).catch(() => {});
-      if (mine === gen.current) setMessages((all) => [...all, { id: "err" + tmp, role: "error", text: e.message, retryText: raw, tmp }]);
+      // Limite do plano (402): aviso com a renovação e o caminho para o Pro ou o pacote, sem "tentar de novo".
+      const limite = e.code === "PLAN_LIMIT" ? e.info : null;
+      if (limite) refreshQuota();
+      if (mine === gen.current) setMessages((all) => [...all, limite ? { id: "lim" + tmp, role: "limit", text: e.message, limite } : { id: "err" + tmp, role: "error", text: e.message, retryText: raw, tmp }]);
     } finally {
       setBusy(null);
     }
@@ -138,6 +181,8 @@ export default function ChatApp() {
   };
 
   const go = (v) => { setView(v); setDrawer(false); };
+  // Do aviso de limite para Conta › Plano, já no checkout do Pro ou do pacote.
+  const goPlan = (param) => { window.history.replaceState(null, "", `${window.location.pathname}?${param}`); go("conta"); };
   const ask = (q) => send(q, null, true);
   const pickPhoto = async (e) => {
     const f = e.target.files?.[0]; e.target.value = "";
@@ -158,6 +203,16 @@ export default function ChatApp() {
   const isHome = !messages.length && !busyHere && !loadingConv;
   const firstName = me?.nome?.split(" ")[0];
 
+  // Aviso suave perto do limite: cota do mês ou janela da semana acima de 80%.
+  const aviso = (() => {
+    const q = quota?.perguntas;
+    if (!q) return "";
+    if ((q.mes.percentual ?? 0) >= 80) return `Você usou ${q.mes.usadas} de ${q.mes.limite} perguntas deste mês.`;
+    if ((q.semana.percentual ?? 0) >= 80) return `Você usou ${q.semana.usadas} de ${q.semana.limite} perguntas desta semana.`;
+    return "";
+  })();
+  const quotaLine = aviso ? <p className="quota" role="status">{aviso} <button type="button" onClick={() => go("conta")}>Ver plano</button></p> : null;
+
   const composer = (
     <form onSubmit={submit} className="composer" data-size={isHome ? "lg" : undefined}>
       {photo ? <Attachment file={photo} onRemove={() => setPhoto(null)} /> : null}
@@ -176,6 +231,10 @@ export default function ChatApp() {
 
   return (
     <div className="chat e-app">
+      <ConfirmDelete open={!!delConv} onClose={() => setDelConv(null)} title="Apagar esta conversa?"
+        message={delConv?.title ? `"${delConv.title}" sai do seu histórico. Isso não pode ser desfeito.` : "A conversa sai do seu histórico. Isso não pode ser desfeito."}
+        onConfirm={() => deleteConversation(delConv.id)}
+        onDone={() => { if (current === delConv?.id) newChat(); refreshList(); }} />
       {privacy ? <Privacy notice={privacy} onAccepted={(versao) => { setPrivacy(null); setMe((m) => (m ? { ...m, privacyVersion: versao } : m)); }} /> : null}
       {drawer ? <button type="button" className="backdrop" aria-label="Fechar menu" onClick={() => setDrawer(false)} /> : null}
       <aside data-open={drawer}>
@@ -219,6 +278,7 @@ export default function ChatApp() {
             <div className="home-inner">
               <h1>{greeting()}{firstName ? `, ${firstName}` : ""}</h1>
               {composer}
+              {quotaLine}
               <div className="chips">
                 {SUGGESTIONS.map(([t, sub]) => <button key={t} type="button" disabled={!!busy} onClick={() => send(t)}><span className="chip-text"><span>{t}</span><small>{sub}</small></span><Icon d="M5 12h14M13 6l6 6-6 6" size={16} /></button>)}
               </div>
@@ -234,9 +294,11 @@ export default function ChatApp() {
                 {messages.map((m) => (
                   <div key={m.id} data-message={m.role === "ai" ? "" : undefined} className={`row ${m.role}`}>
                     {m.role === "user" ? (
-                      <div className="bubble">{m.preview ? <img src={m.preview} alt="Documento enviado" /> : m.fileLabel ? <span className="attached">{m.fileLabel}</span> : m.hasAttachment ? <span className="attached">Documento enviado</span> : null}{m.text}</div>
+                      <div className="bubble"><MessageFile m={m} />{m.text}</div>
                     ) : m.role === "ai" ? (
                       <Answer data={m.data} decided={m.decided} onDecided={decide(m.id)} onConfirmed={invalidatePanels} />
+                    ) : m.role === "limit" ? (
+                      <LimitNotice m={m} onPro={() => goPlan("plano=pro")} onPack={() => goPlan("pacote=1")} />
                     ) : (
                       <div className="failure" role="alert"><span>{m.text}</span>{m.retryText ? <button type="button" className="btn" onClick={() => retry(m)} disabled={!!busy}>Tentar de novo</button> : null}</div>
                     )}
@@ -247,6 +309,7 @@ export default function ChatApp() {
             </div>
             <div className="dock">
               {composer}
+              {quotaLine}
               <p>Nada é registrado sem a sua confirmação. O assistente pode errar: confira as fontes.</p>
             </div>
           </>

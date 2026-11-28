@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "02",
+    "layout": "danfse",
+    "degradation": "phone",
+    "papel": "rafael_emitente",
+    "ocupacao": "eletricista",
+    "image": "02-danfse-phone.jpg"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+      "doc": "48173629000160",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "Mariana Costa Albuquerque",
+      "doc": "94075600157",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "171",
+    "chave_acesso": "33045571248173629000160000000000017126110000594009",
+    "competencia": "2026-11",
+    "data_emissao": "2026-11-11",
+    "codigo_servico": "07.02.01",
+    "descricao": "Instalação de 6 pontos de tomada e 3 luminárias de embutir na sala e cozinha, com material fornecido pelo prestador.",
+    "municipio_incidencia": "Rio de Janeiro",
+    "iss_retido": false,
+    "aliquota": 0.02,
+    "valor_servico": 3280.5,
+    "descontos": 180.5,
+    "valor_liquido": 3100
+  }
+}

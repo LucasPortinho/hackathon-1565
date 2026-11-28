@@ -36,7 +36,7 @@ export async function lookupCnpj(cnpj: string, ctx: Pick<ChatToolContext, "http"
 
 export const consultarCnpj: ChatTool<{ cnpj: string }> = {
   name: "consultar_cnpj",
-  description: "Consulta dados cadastrais públicos de um CNPJ (situação, CNAE principal, município, opção pelo MEI). O CNPJ informado é enviado a uma base pública externa.",
+  description: "Dados públicos de um CNPJ (situação, CNAE principal, município, opção pelo MEI). O CNPJ vai a uma base pública externa.",
   schema: z.object({ cnpj: z.string().trim().min(14).max(18) }).strict(),
   async run({ cnpj: raw }, ctx): Promise<ChatToolResult> {
     const cnpj = normalizeDoc(raw);
@@ -75,7 +75,7 @@ export const consultarCnpj: ChatTool<{ cnpj: string }> = {
 
 export const consultarCnae: ChatTool<{ codigo: string }> = {
   name: "consultar_cnae",
-  description: "Descrição oficial (IBGE) de um CNAE de 7 dígitos e se ele consta na tabela local de ocupações MEI do app. O IBGE não diz se a atividade é permitida ao MEI.",
+  description: "Descrição oficial (IBGE) de um CNAE de 7 dígitos e se consta na tabela local de ocupações MEI. O IBGE não diz se a atividade é permitida.",
   schema: z.object({ codigo: z.string().trim().regex(/^\d{4}-?\d\/?\d{2}$/) }).strict(),
   async run({ codigo }, ctx): Promise<ChatToolResult> {
     const d7 = digits(codigo);
@@ -115,7 +115,7 @@ export const consultarCnae: ChatTool<{ codigo: string }> = {
 
 export const consultarSelic: ChatTool<Record<string, never>> = {
   name: "consultar_selic",
-  description: "Meta atual da taxa Selic (Banco Central, série 432), com reservas se a fonte não responder.",
+  description: "Meta atual da Selic (Banco Central, série 432), com reserva se a fonte não responder.",
   schema: z.object({}).strict(),
   async run(_i, ctx): Promise<ChatToolResult> {
     const s = await obterSelic(ctx);

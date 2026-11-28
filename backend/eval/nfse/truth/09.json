@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "09",
+    "layout": "danfse",
+    "degradation": "clean",
+    "papel": "terceiros",
+    "ocupacao": "padeiro",
+    "image": "09-danfse-clean.png"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "PADARIA E CONFEITARIA DOCE ALVORADA EIRELI",
+      "doc": "53327187000107",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "Fernanda Lima Rocha",
+      "doc": "10315718250",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "9087",
+    "chave_acesso": "33045571253327187000107000000000908726102648747937",
+    "competencia": "2026-10",
+    "data_emissao": "2026-10-30",
+    "codigo_servico": "17.12.01",
+    "descricao": "Fornecimento de bolo de casamento de 3 andares e 120 docinhos finos para recepção, com entrega e montagem no local.",
+    "municipio_incidencia": "Rio de Janeiro",
+    "iss_retido": false,
+    "aliquota": 0.05,
+    "valor_servico": 1865.9,
+    "descontos": 65.9,
+    "valor_liquido": 1800
+  }
+}

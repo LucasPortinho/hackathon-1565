@@ -21,12 +21,17 @@ export const agentController = (s: Services) => ({
     const userId = uid(req);
     await req.countMessage?.();
     // Cota de arquivos reservada antes da chamada ao modelo e devolvida se a análise falhar.
-    const mes = body.input.kind !== "text" && !req.isAdmin ? await s.plans.reserveFile(userId) : undefined;
+    // Texto vai ao modelo: conta como pergunta. Arquivo: conta na cota de arquivos (não também como pergunta).
+    const arquivo = body.input.kind !== "text";
+    if (!req.isAdmin && arquivo) await s.usoIa.assertCap(userId);
+    const pergunta = !req.isAdmin && !arquivo ? await s.usoIa.countQuestion(userId, "documento") : null;
+    const mes = arquivo && !req.isAdmin ? await s.plans.reserveFile(userId) : undefined;
     let res;
     try {
       res = await s.runs.execute({ input: body.input, userId, now: nowOverride(req, body.now) });
     } catch (err) {
       if (mes) await s.plans.releaseFile(userId, mes).catch(() => undefined);
+      await s.usoIa.desfazer(pergunta).catch(() => undefined);
       throw err;
     }
     return reply.send(redactRun(res, await s.plans.features(userId)));

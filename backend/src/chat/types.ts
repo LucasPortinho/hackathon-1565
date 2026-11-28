@@ -87,7 +87,7 @@ export interface ChatToolResult {
   dados: Record<string, unknown>;               // contexto extra para o modelo
   erroParaModelo?: string;
   /** Textos canônicos por id de fonte/trecho, inseridos com {{k:ID}}. */
-  canonicos?: { id: string; texto: string; fonteId: string; relevancia?: number }[];
+  canonicos?: { id: string; texto: string; fonteId: string; relevancia?: number; /** Versão curta que o modelo lê (o texto inteiro vai à pessoa). */ resumo?: string }[];
   /** Ação proposta pela ferramenta (validada pelo código). Vira botão; nunca é executada pelo chat. */
   acao?: AcaoChat;
 }

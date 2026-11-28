@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "06",
+    "layout": "danfse",
+    "degradation": "clean",
+    "papel": "rafael_tomador",
+    "ocupacao": "cabeleireiro",
+    "image": "06-danfse-clean.png"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "SALAO ESPACO CARLA FERREIRA ME",
+      "doc": "66559968000160",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+      "doc": "48173629000160",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "2203",
+    "chave_acesso": "33045571266559968000160000000000220326100373959013",
+    "competencia": "2026-10",
+    "data_emissao": "2026-10-19",
+    "codigo_servico": "06.01.01",
+    "descricao": "Serviços de corte e escova realizados na equipe do contratante para ensaio de divulgação.",
+    "municipio_incidencia": "Rio de Janeiro",
+    "iss_retido": false,
+    "aliquota": 0.03,
+    "valor_servico": 780,
+    "descontos": 30,
+    "valor_liquido": 750
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "05",
+    "layout": "avulsa",
+    "degradation": "crop",
+    "papel": "rafael_emitente",
+    "ocupacao": "eletricista",
+    "image": "05-avulsa-crop.png"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+      "doc": "48173629000160",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "Carlos Eduardo Pereira",
+      "doc": "70520056205",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "0047",
+    "chave_acesso": null,
+    "competencia": "2026-09",
+    "data_emissao": "2026-09-22",
+    "codigo_servico": null,
+    "descricao": "Conserto de curto-circuito e troca de fiação do chuveiro elétrico",
+    "municipio_incidencia": null,
+    "iss_retido": false,
+    "aliquota": null,
+    "valor_servico": 435,
+    "descontos": 0,
+    "valor_liquido": 435
+  }
+}

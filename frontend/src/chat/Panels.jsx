@@ -334,7 +334,7 @@ const loadFinancas = () => Promise.all([getLimit(), getLedger(), getClients(), g
 
 // [rótulo, tom do .d-month]
 const DAS_SIT = { PAGO: ["Pago", "ok"], VENCIDO: ["Em atraso", "danger"], A_VENCER: ["Vence já", "warn"],
-  EM_ABERTO: ["A pagar", "open"], FUTURO: ["Futuro", "off"], NAO_SE_APLICA: ["—", "off"] };
+  EM_ABERTO: ["A pagar", "open"], FUTURO: ["Futuro", "off"], NAO_SE_APLICA: ["—", "off"], SEM_REGISTRO: ["Sem registro", "off"] };
 
 /** DAS de cada mês: tocar marca ou desmarca como pago (o alerta de atraso sai junto). */
 function DasMeses({ das, reload }) {
@@ -552,6 +552,8 @@ export function Conta({ me, onConversationsCleared }) {
   const [prefs, setPrefs] = useState(null);
   const [saving, setSaving] = useState("");
   const [msg, setMsg] = useState({});
+  const [ask, setAsk] = useState(null); // modal de confirmação: "conv" | "account" | null
+  const [pwd, setPwd] = useState("");
   useEffect(() => { if (data) { setSaved(data[0]); setForm(data[0]); setPrefs(data[1]); } }, [data]);
 
   if (!data || !form || !prefs) {
@@ -585,23 +587,14 @@ export function Conta({ me, onConversationsCleared }) {
     setSaving("prefs"); say("prefs", "", "");
     try { setPrefs(await updateSettings(patch)); say("prefs", "ok", "Salvo."); } catch (err) { say("prefs", "bad", err.message); } finally { setSaving(""); }
   };
-  const clearAll = async () => {
-    if (!window.confirm("Apagar todas as conversas? Isso não pode ser desfeito.")) return;
-    setSaving("conv"); say("conv", "", "");
-    try { await deleteAllConversations(); say("conv", "ok", "Conversas apagadas."); onConversationsCleared?.(); } catch (err) { say("conv", "bad", err.message); } finally { setSaving(""); }
-  };
+  // Confirmações destrutivas em modal próprio (ConfirmDelete), nunca confirm/prompt nativos.
+  const clearAll = () => setAsk("conv");
   // LGPD: baixar todos os dados e apagar a conta (pede a senha e é irreversível).
   const exportData = async () => {
     setSaving("export"); say("account", "", "");
     try { downloadJson(await exportAccount(), `emprio-meus-dados-${today()}.json`); say("account", "ok", "Arquivo baixado."); } catch (err) { say("account", "bad", err.message); } finally { setSaving(""); }
   };
-  const removeAccount = async () => {
-    if (!window.confirm("Apagar a conta e todos os dados: notas, despesas, análises e conversas? Isso não pode ser desfeito.")) return;
-    const password = window.prompt("Para confirmar, digite a sua senha:");
-    if (!password) return;
-    setSaving("delete"); say("account", "", "");
-    try { await deleteAccount(password); window.location.assign("/"); } catch (err) { say("account", "bad", err.message); setSaving(""); }
-  };
+  const removeAccount = () => { setPwd(""); setAsk("account"); };
   const signOut = async () => {
     setSaving("out"); say("out", "", "");
     try { await logout(); window.location.assign("/entrar"); } catch (err) { say("out", "bad", err.message); setSaving(""); }
@@ -686,7 +679,7 @@ export function Conta({ me, onConversationsCleared }) {
       </AcSection>
       <Msg k="conv" />
 
-      <AcSection title="Seus dados" note="O arquivo enviado ao chat não fica guardado: só o que foi lido dele. Análises não confirmadas saem em 90 dias.">
+      <AcSection title="Seus dados" note="Os arquivos enviados ao chat ficam guardados na conversa e só você os vê; apagar a conversa apaga os arquivos. Análises não confirmadas saem em 90 dias.">
         <button type="button" className="ac-row ac-row-btn" disabled={saving === "export"} onClick={exportData}>{saving === "export" ? "Preparando…" : "Baixar todos os meus dados"}</button>
         <button type="button" className="ac-row ac-row-btn" data-tone="danger" disabled={saving === "delete"} onClick={removeAccount}>{saving === "delete" ? "Apagando…" : "Apagar minha conta"}</button>
       </AcSection>
@@ -696,6 +689,20 @@ export function Conta({ me, onConversationsCleared }) {
         <button type="button" className="ac-row ac-row-btn" data-tone="danger" disabled={saving === "out"} onClick={signOut}>{saving === "out" ? "Saindo…" : "Sair da conta"}</button>
       </AcSection>
       <Msg k="out" />
+
+      <ConfirmDelete open={ask === "conv"} onClose={() => setAsk(null)} title="Apagar todas as conversas?"
+        message="Todo o histórico do assistente sai da sua conta. Notas, despesas e clientes continuam. Isso não pode ser desfeito."
+        confirmLabel="Apagar conversas" onConfirm={() => deleteAllConversations()}
+        onDone={() => { say("conv", "ok", "Conversas apagadas."); onConversationsCleared?.(); }} />
+      <ConfirmDelete open={ask === "account"} onClose={() => setAsk(null)} title="Apagar sua conta?"
+        message="Notas, despesas, clientes, análises e conversas são apagados para sempre. Antes, se quiser, baixe seus dados."
+        confirmLabel="Apagar minha conta" confirmDisabled={!pwd} onConfirm={() => deleteAccount(pwd)}
+        onDone={() => window.location.assign("/")}>
+        <label className="ac-confirm-pwd">
+          <span>Digite sua senha para confirmar</span>
+          <input className="e-input" type="password" autoComplete="current-password" value={pwd} onChange={(e) => setPwd(e.target.value)} />
+        </label>
+      </ConfirmDelete>
     </AcPage>
   );
 }

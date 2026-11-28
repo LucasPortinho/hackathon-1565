@@ -111,15 +111,26 @@ npm run eval -- --modo=emprio --ids=P1,A1
 - Com a sessão, a pessoa edita o próprio perfil e `pctPoupanca`/`selicAnual` em `PUT /api/settings`.
 - Exigem `x-admin-token` igual a `ADMIN_TOKEN` (sem a variável, ficam desligadas): escritas de regras (`/api/config`), `POST /api/demo/reset` e, em `PUT /api/settings`, `demoNow` (data de referência para scripts e testes; o padrão é null, a data real de São Paulo). O parâmetro `?now=` das rotas também só vale com o token. Um pedido só com o token age como a conta da demonstração.
 - Conta da demonstração: criada pelo seed com `DEMO_USER_EMAIL` e `DEMO_USER_PASSWORD` (padrão `rafael@emprio.demo` / `emprio-demo`; troque a senha fora do ambiente local). Dados de antes das contas passam a ser dela.
-- `CORS_ORIGINS` lista as origens aceitas. `/api/chat` e `/api/agent` têm três limites: por IP e por minuto (`LIMIT_PER_MINUTE`, em memória), **por conta e por dia no banco** (o limite do plano da conta, 20 no Grátis e 300 no Pro, nunca acima de `LIMIT_PER_DAY`, padrão 1000; vale entre instâncias) e uma trava global por instância (`LIMIT_GLOBAL_PER_DAY`, padrão 5000). Configure também o limite de gasto no console da Anthropic.
+- `CORS_ORIGINS` lista as origens aceitas. `/api/chat` e `/api/agent` têm três limites: por IP e por minuto (`LIMIT_PER_MINUTE`, em memória), **por conta e por dia no banco** (teto anti-abuso de pedidos, `LIMIT_PER_DAY`, padrão 1000; vale entre instâncias; os limites do plano são em perguntas por mês, semana e dia, e o gasto de IA tem teto diário em créditos, `DAILY_CREDIT_CAP`, padrão 300) e uma trava global por instância (`LIMIT_GLOBAL_PER_DAY`, padrão 5000). Configure também o limite de gasto no console da Anthropic.
 - Arquivos são validados antes do modelo: tipo real pelos primeiros bytes, até 3,5 MB, PDF com até 10 páginas e sem senha, XML sem DOCTYPE/ENTITY.
 - A fila de confirmação também vale por instância.
 
 ## LGPD
 - Aviso de privacidade versionado (`src/defaults/privacidade.ts`): mudar o texto exige mudar a versão, e todos aceitam de novo.
-- O arquivo enviado **não é guardado**: ficam o tipo, o hash (para avisar duplicata) e o que foi lido dele. Ao modelo vão a mensagem, o arquivo e um perfil resumido (sem chave Pix nem nome da pessoa).
+- O arquivo enviado no chat (foto, PDF, DOCX, XLSX, CSV, TXT, XML) **fica guardado**, ligado à conversa (ver "Arquivos do chat"), e só a dona o abre. Apagar a conversa ou a conta apaga os arquivos; a exportação lista os metadados deles. Ficam também o tipo, o hash e o que foi lido dele. Ao modelo vão a mensagem, o arquivo e um perfil resumido (sem chave Pix nem nome da pessoa).
 - Retenção: análises não confirmadas saem em 90 dias; conversas sem atividade, em 1 ano; sessões vencidas e contadores de uso antigos também. Roda no boot e a cada 24 h (`server.ts`); no Vercel, agende `POST /api/admin/retencao`.
 - Apagar uma conversa apaga as análises não confirmadas dela. Apagar a conta apaga tudo (perfil, notas, despesas, análises, DAS, alertas, preferências, conversas e sessões).
+
+## Arquivos do chat
+Cada anexo é guardado fora do banco (`src/storage/`), na chave `u/<conta>/c/<conversa>/<id>`, com uma linha em `anexos` (nome, tipo, tamanho, SHA-256). `GET /api/anexos/:id` entrega o arquivo só à dona (outra conta recebe 404), com `Cache-Control: private` e `inline` para foto e PDF. Limites: 3,5 MB por arquivo e 200 MB por conta (413 `STORAGE_FULL`).
+
+| Variável | Para quê |
+|---|---|
+| `STORAGE_DRIVER` | `local` ou `vercel-blob`. Sem ela: `vercel-blob` se houver `BLOB_READ_WRITE_TOKEN`, senão `local`. |
+| `BLOB_READ_WRITE_TOKEN` | Token da loja do Vercel Blob (produção). |
+| `UPLOADS_DIR` | Pasta do driver local. Padrão `./.data-uploads` (ignorada pelo git). |
+
+Em produção (grátis, plano Hobby da Vercel): no painel da Vercel, **Storage → Create → Blob**, escolha acesso **Private**, e conecte a loja ao projeto do backend (*Connect Project*). A Vercel cria `BLOB_READ_WRITE_TOKEN` nas variáveis do projeto; faça um novo deploy. Para testar a loja de fora da Vercel, copie o token para o `.env` (`vercel env pull`). A loja precisa ser **privada**: o servidor lê com o token e nunca expõe a URL do blob.
 
 ## Deploy (Vercel, não testado)
 Projeto com *Root Directory* `backend` (`api/index.ts`, `vercel.json`). Variáveis: `DATABASE_URL` (Postgres; PGlite não roda lá), `ANTHROPIC_API_KEY`, `ADMIN_TOKEN`, `CORS_ORIGINS` (URL do frontend), `TRUST_PROXY=1` (número de proxies confiáveis na frente da API; vazio = não confia em x-forwarded-for), `BILLING_MODE=mock` (libera o checkout simulado dos planos pagos em produção; sem ele, 501 BILLING_UNAVAILABLE), `DEMO_USER_PASSWORD` (em produção, sem ela a conta de demonstração não é criada). Rode `npm run db:setup` uma vez contra o banco antes. Em outro host Node: `npm ci --omit=dev && npm start`.

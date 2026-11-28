@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "12",
+    "layout": "carioca",
+    "degradation": "clean",
+    "papel": "terceiros",
+    "ocupacao": "pintor",
+    "image": "12-carioca-clean.png"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "JOSE ROBERTO PINTURAS E REFORMAS",
+      "doc": "48001482000120",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "ESCOLA MUNICIPAL BARAO DO RIO LTDA",
+      "doc": "30427228000123",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "2026/000089",
+    "chave_acesso": null,
+    "competencia": "2026-07",
+    "data_emissao": "2026-07-21",
+    "codigo_servico": "07.02",
+    "descricao": "Pintura interna de 4 salas de aula e corredor, com lixamento, massa corrida e tinta lavável.",
+    "municipio_incidencia": "Rio de Janeiro",
+    "iss_retido": true,
+    "aliquota": 0.05,
+    "valor_servico": 7120,
+    "descontos": 0,
+    "valor_liquido": 6764
+  }
+}

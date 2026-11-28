@@ -9,6 +9,15 @@
 .pl-meter[data-tone="bad"] i { background: var(--e-danger); }
 .ac-row-btn.pl-row-btn { justify-content: space-between; }
 .ac-row-btn.pl-row-btn svg { color: var(--e-faint); flex: none; }
+.pl-note { color: var(--e-muted); }
+.pl-chart-row { align-items: flex-end; }
+.pl-chart { display: flex; align-items: flex-end; gap: 4px; height: 28px; }
+.pl-chart i { display: block; width: 8px; border-radius: 2px; background: var(--e-line-strong, var(--e-line)); }
+.pl-chart i[data-now] { background: var(--e-ink); }
+.pl-cycle { display: inline-flex; align-self: flex-start; padding: 3px; gap: 2px; border-radius: var(--e-r-pill); background: var(--e-paper-deep); }
+.pl-cycle button { border: 0; padding: 5px 12px; border-radius: var(--e-r-pill); background: transparent; font: inherit; font-size: 13px; font-weight: 500; color: var(--e-muted); cursor: pointer; text-decoration: none; }
+.pl-cycle button[aria-pressed="true"] { background: var(--e-surface); color: var(--e-ink); box-shadow: 0 0 0 1px var(--e-line); }
+.pl-save { margin-left: 4px; padding: 3px 8px; border-radius: var(--e-r-pill); background: var(--e-ok-tint); color: var(--e-ok); font-size: 12px; font-style: normal; font-weight: 500; }
 @media (max-width: 600px) { .pl-meter { width: 56px; } }
 
 /* Cartões dos planos */

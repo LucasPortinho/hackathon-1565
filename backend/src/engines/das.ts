@@ -3,7 +3,7 @@
 // a data certa está na guia do PGMEI: o app avisa isso em vez de calcular feriados.
 import type { Cents, ISODate } from "../contracts/index.js";
 
-export type DasSituacao = "PAGO" | "VENCIDO" | "A_VENCER" | "EM_ABERTO" | "FUTURO" | "NAO_SE_APLICA";
+export type DasSituacao = "PAGO" | "VENCIDO" | "A_VENCER" | "EM_ABERTO" | "FUTURO" | "NAO_SE_APLICA" | "SEM_REGISTRO";
 
 export interface DasCompetencia {
   competencia: string;          // "2026-10"

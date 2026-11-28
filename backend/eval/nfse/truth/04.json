@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "04",
+    "layout": "carioca",
+    "degradation": "clean",
+    "papel": "rafael_emitente",
+    "ocupacao": "eletricista",
+    "image": "04-carioca-clean.png"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "RAFAEL SOUZA INSTALACOES ELETRICAS",
+      "doc": "48173629000160",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "BAR E RESTAURANTE SABOR DE BOTAFOGO LTDA",
+      "doc": "58455912000138",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "2026/000122",
+    "chave_acesso": null,
+    "competencia": "2026-07",
+    "data_emissao": "2026-07-14",
+    "codigo_servico": "07.02",
+    "descricao": "Adequação da instalação elétrica da cozinha industrial: novo circuito para forno combinado e câmara fria.",
+    "municipio_incidencia": "Rio de Janeiro",
+    "iss_retido": false,
+    "aliquota": 0.02,
+    "valor_servico": 6347.9,
+    "descontos": 0,
+    "valor_liquido": 6347.9
+  }
+}

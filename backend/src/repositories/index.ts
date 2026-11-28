@@ -3,7 +3,8 @@ import { ConfigRepo } from "./config.repo.js";
 import { CnaeRepo, LegalRepo, TermRepo } from "./rules.repo.js";
 import { AlertaRepo, ClienteRepo, DasRepo, LedgerRepo, ProfileRepo, RunRepo } from "./data.repo.js";
 import { MonthlyUsageRepo, PlanRepo, SubscriptionRepo } from "./plan.repo.js";
-import { ConversationRepo, PasswordResetRepo, SessionRepo, UsageRepo, UserRepo } from "./account.repo.js";
+import { PacoteRepo, UsoIaRepo } from "./uso-ia.repo.js";
+import { AnexoRepo, ConversationRepo, PasswordResetRepo, SessionRepo, UsageRepo, UserRepo } from "./account.repo.js";
 
 export function createRepositories(db: AppDb) {
   return {
@@ -20,11 +21,14 @@ export function createRepositories(db: AppDb) {
     users: new UserRepo(db),
     sessions: new SessionRepo(db),
     conversations: new ConversationRepo(db),
+    anexos: new AnexoRepo(db),
     usage: new UsageRepo(db),
     passwordResets: new PasswordResetRepo(db),
     plans: new PlanRepo(db),
     subscriptions: new SubscriptionRepo(db),
     monthlyUsage: new MonthlyUsageRepo(db),
+    usoIa: new UsoIaRepo(db),
+    pacotes: new PacoteRepo(db),
   };
 }
 export type Repositories = ReturnType<typeof createRepositories>;

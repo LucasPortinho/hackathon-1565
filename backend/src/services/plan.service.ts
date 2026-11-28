@@ -6,7 +6,7 @@ import type { Repositories } from "../repositories/index.js";
 import type { PlanRow, SubscriptionRow } from "../repositories/plan.repo.js";
 import { FREE_PLAN_ID, LEGACY_FEATURES, PLAN_DEFAULTS } from "../defaults/plans.js";
 import { HttpError, isMissingTable, isUniqueViolation, notFound } from "./errors.js";
-import { todaySP } from "./clock.js";
+import { monthSP, renovaMesPt, todaySP } from "./clock.js";
 
 export type RecursoPlano = "cobrancaWhatsapp" | "minutas" | "reservaSelic";
 
@@ -19,11 +19,11 @@ export interface PlanView {
   /** "por mês", "para sempre" */
   per: string;
   priceCents: number;
-  interval: "month" | "forever";
+  interval: "month" | "year" | "forever";
   lead: string;
   features: string[];
   /** Limites e recursos aplicados pelo servidor. null = sem limite. */
-  limits: { mensagensPorDia: number | null; arquivosPorMes: number | null; cobrancaWhatsapp: boolean; minutas: boolean; reservaSelic: boolean };
+  limits: { perguntasMes: number | null; perguntasSemana: number | null; perguntasDia: number | null; arquivosPorMes: number | null; cobrancaWhatsapp: boolean; minutas: boolean; reservaSelic: boolean };
 }
 
 const RECURSO_PT: Record<RecursoPlano, string> = {
@@ -39,9 +39,9 @@ const finite = (n: number | null) => (n === null || !Number.isFinite(n) ? null :
 
 export function toPlanView(p: Pick<PlanRow, "id" | "name" | "priceCents" | "interval" | "lead" | "highlights" | "features">): PlanView {
   return {
-    slug: p.id, name: p.name, price: brl(p.priceCents), per: p.interval === "month" ? "por mês" : "para sempre",
+    slug: p.id, name: p.name, price: brl(p.priceCents), per: p.interval === "month" ? "por mês" : p.interval === "year" ? "por ano" : "para sempre",
     priceCents: p.priceCents, interval: p.interval, lead: p.lead, features: p.highlights,
-    limits: { ...p.features, mensagensPorDia: finite(p.features.mensagensPorDia), arquivosPorMes: finite(p.features.arquivosPorMes) },
+    limits: { ...p.features, perguntasMes: finite(p.features.perguntasMes), perguntasSemana: finite(p.features.perguntasSemana), perguntasDia: finite(p.features.perguntasDia), arquivosPorMes: finite(p.features.arquivosPorMes) },
   };
 }
 
@@ -59,11 +59,14 @@ export function redactRun<T extends { deliverable?: unknown }>(run: T, features:
 /** Catálogo do código, para quando o banco ainda não tem a tabela (e para a landing estática). */
 const FALLBACK_CATALOG = PLAN_DEFAULTS.map((p) => toPlanView({ ...p }));
 
-function addMonth(d: Date): Date {
+function addMonth(d: Date, meses = 1): Date {
   const n = new Date(d);
-  n.setUTCMonth(n.getUTCMonth() + 1);
+  n.setUTCMonth(n.getUTCMonth() + meses);
   return n;
 }
+/** Fim do primeiro período pago: um mês, ou doze no plano anual. */
+const periodEnd = (plan: Pick<PlanRow, "interval">, from: Date): Date | null =>
+  plan.interval === "month" ? addMonth(from) : plan.interval === "year" ? addMonth(from, 12) : null;
 
 /** Checkout simulado: em produção só com BILLING_MODE=mock (sem provedor de pagamento, não se cobra nada de verdade). */
 const mockBillingAllowed = () => process.env.BILLING_MODE?.trim() === "mock" || process.env.NODE_ENV !== "production";
@@ -95,19 +98,27 @@ export class PlanService {
       // Mock: sem cobrança, o período pago se renova sozinho ao vencer.
       if (sub?.currentPeriodEnd && sub.currentPeriodEnd <= this.clock()) {
         let end = sub.currentPeriodEnd;
-        while (end <= this.clock()) end = addMonth(end);
+        const passo = sub.planId === "pro_anual" ? 12 : 1;
+        while (end <= this.clock()) end = addMonth(end, passo);
         await this.repos.subscriptions.setPeriodEnd(sub.id, end);
         sub = { ...sub, currentPeriodEnd: end };
       }
       const plan = (sub && (await this.repos.plans.get(sub.planId))) || (await this.repos.plans.get(FREE_PLAN_ID)) || null;
-      const features = plan?.features ?? PLAN_DEFAULTS[0].features;
+      // Linha antiga no banco (antes das perguntas por plano): completa com o padrão do plano até o seed atualizar.
+      const padrao = PLAN_DEFAULTS.find((p) => p.id === plan?.id)?.features ?? PLAN_DEFAULTS[0].features;
+      const features: PlanFeatures = { ...padrao, ...plan?.features };
       return { plan, subscription: sub ?? null, features, legacy: false };
     }, () => ({ plan: null, subscription: null, features: LEGACY_FEATURES, legacy: true }));
   }
 
+  /** Arquivos lidos com IA no mês (YYYY-MM). */
+  async filesUsed(userId: string, mes: string): Promise<number> {
+    return this.guarded(() => this.repos.monthlyUsage.get(userId, mes, "arquivos"), () => 0);
+  }
+
   async features(userId: string): Promise<PlanFeatures> { return (await this.resolve(userId)).features; }
 
-  /** Plano atual, assinatura e uso de hoje e do mês. */
+  /** Plano atual, assinatura e uso de arquivos do mês (o uso de IA está em UsoIaService.resumo). */
   async summary(userId: string) {
     const r = await this.resolve(userId);
     const dia = todaySP();
@@ -121,7 +132,8 @@ export class PlanService {
         iniciadaEm: r.subscription.startedAt, renovaEm: r.subscription.currentPeriodEnd,
       },
       uso: {
-        dia, mensagensHoje: await this.repos.usage.get(userId, dia), mensagensPorDia: finite(r.features.mensagensPorDia),
+        // mensagensHoje: o contador anti-abuso do dia (todo pedido ao chat). Os limites do plano estão em GET /api/uso.
+        dia, mensagensHoje: await this.repos.usage.get(userId, dia),
         mes, arquivosNoMes: arquivos, arquivosPorMes: finite(r.features.arquivosPorMes),
       },
       ...(r.legacy ? { semLimites: true } : {}),
@@ -142,7 +154,7 @@ export class PlanService {
       await this.repos.subscriptions.cancelActive(userId, now);
       await this.repos.subscriptions.insert({
         id: "sub_" + randomBytes(8).toString("hex"), userId, planId, status: "ACTIVE", startedAt: now,
-        currentPeriodEnd: plan.interval === "month" ? addMonth(now) : null, provider: "mock",
+        currentPeriodEnd: periodEnd(plan, now), provider: "mock",
       });
     } catch (err) {
       // Duas assinaturas ao mesmo tempo: a outra venceu o índice único. Idempotente: devolve a assinatura atual.
@@ -161,8 +173,14 @@ export class PlanService {
     await this.repos.subscriptions.cancelActive(userId, now);
     await this.repos.subscriptions.insert({
       id: "sub_" + randomBytes(8).toString("hex"), userId, planId, status: "ACTIVE", startedAt: now,
-      currentPeriodEnd: plan.interval === "month" ? addMonth(now) : null, provider: "grant",
+      currentPeriodEnd: periodEnd(plan, now), provider: "grant",
     });
+  }
+
+  /** Pacote avulso de perguntas extras: mesmo checkout simulado e mesma trava de cobrança dos planos pagos. */
+  async buyPack(userId: string, uso: { comprarPacote(userId: string): Promise<unknown> }) {
+    if (!mockBillingAllowed()) throw new HttpError(501, "BILLING_UNAVAILABLE", "A cobrança ainda não está disponível.");
+    return uso.comprarPacote(userId);
   }
 
   /** Cancela na hora e volta ao Grátis (sem cobrança, não há período pago a respeitar). */
@@ -184,12 +202,13 @@ export class PlanService {
     throw new HttpError(402, "PLAN_REQUIRED", mensagemRecurso(recurso), { recurso, plano: "pro" });
   }
 
-  /** Limite diário de mensagens do plano (usado pelo hook de segurança). */
-  async dailyLimit(userId: string): Promise<{ limite: number; planoId: string; maiorPlano: boolean }> {
+  /** Plano e limites de perguntas da conta. maiorPlano: não há plano acima para oferecer. */
+  async limits(userId: string): Promise<{ planoId: string; features: PlanFeatures; maiorPlano: boolean }> {
     const r = await this.resolve(userId);
     const catalog = await this.catalog();
-    const maior = Math.max(...catalog.map((p) => p.limits.mensagensPorDia ?? Number.POSITIVE_INFINITY));
-    return { limite: r.features.mensagensPorDia, planoId: r.plan?.id ?? FREE_PLAN_ID, maiorPlano: r.legacy || r.features.mensagensPorDia >= maior };
+    const maior = Math.max(...catalog.map((p) => p.limits.perguntasMes ?? Number.POSITIVE_INFINITY));
+    const atual = r.features.perguntasMes ?? Number.POSITIVE_INFINITY;
+    return { planoId: r.plan?.id ?? FREE_PLAN_ID, features: r.features, maiorPlano: r.legacy || atual >= maior };
   }
 
   /**
@@ -203,8 +222,9 @@ export class PlanService {
     const usados = await this.guarded(() => this.repos.monthlyUsage.hit(userId, mes, "arquivos"), () => 0);
     if (f.arquivosPorMes !== null && usados > f.arquivosPorMes) {
       await this.releaseFile(userId, mes);
-      throw new HttpError(402, "PLAN_LIMIT", `Você já leu ${f.arquivosPorMes} arquivos este mês, o limite do plano Grátis. No Pro, a leitura de arquivos não tem limite. ${UPSELL}`,
-        { recurso: "arquivos", limite: f.arquivosPorMes, usados: usados - 1, plano: "pro" });
+      const { maiorPlano } = await this.limits(userId);
+      throw new HttpError(402, "PLAN_LIMIT", `Você já leu ${f.arquivosPorMes} arquivos com IA este mês, o limite do seu plano. Renova ${renovaMesPt(monthSP(this.clock()).renovaDia)}.${maiorPlano ? "" : ` No Pro são 50 por mês. ${UPSELL}`}`,
+        { recurso: "arquivos", limite: f.arquivosPorMes, usados: usados - 1, renovaEm: monthSP(this.clock()).fim.toISOString(), plano: maiorPlano ? null : "pro" });
     }
     return mes;
   }

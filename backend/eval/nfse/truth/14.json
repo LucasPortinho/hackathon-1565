@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "14",
+    "layout": "avulsa",
+    "degradation": "phone",
+    "papel": "terceiros",
+    "ocupacao": "cabeleireiro",
+    "image": "14-avulsa-phone.jpg"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "Carla Ferreira Santos (MEI)",
+      "doc": "97154830000105",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "BOUTIQUE LUA NOVA COMERCIO DE ROUPAS ME",
+      "doc": "71431552000100",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "0319",
+    "chave_acesso": null,
+    "competencia": "2026-10",
+    "data_emissao": "2026-10-09",
+    "codigo_servico": null,
+    "descricao": "Penteado e maquiagem para desfile da coleção (3 modelos)",
+    "municipio_incidencia": null,
+    "iss_retido": false,
+    "aliquota": null,
+    "valor_servico": 920,
+    "descontos": 0,
+    "valor_liquido": 920
+  }
+}

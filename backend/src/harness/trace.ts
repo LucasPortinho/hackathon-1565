@@ -72,6 +72,7 @@ export function finalEvents(
     : kind === "PLANO_REGULARIZACAO_DAS" ? "Plano DAS gerado"
     : kind === "ALERTA_VEDACAO" ? "Emissão bloqueada"
     : kind === "REGISTRO_DESPESA" ? "Despesa registrada"
+    : kind === "NOTA_LIDA" ? "Nota lida"
     : kind === "NOTA_IMPORTADA" ? "Nota lida do XML"
     : "Revisão humana necessária";
   const status = r.status === "COMPLETED" ? "PASS" : r.status === "HARD_STOP" ? "BLOCKED" : "INFO";

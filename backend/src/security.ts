@@ -9,7 +9,7 @@ import { todaySP } from "./services/clock.js";
 declare module "fastify" {
   interface FastifyRequest {
     user?: SessionUser; isAdmin?: boolean;
-    /** Conta o pedido na cota diária da conta (402/429 se passou). Chamado pelo handler depois de validar o corpo e a privacidade. */
+    /** Conta o pedido no teto diário da conta (429 se passou). Chamado pelo handler depois de validar o corpo e a privacidade. */
     countMessage?: () => Promise<void>;
   }
 }
@@ -81,10 +81,7 @@ function windowCounter(limit: () => number) {
 
 /** Conta uma chamada da conta no dia e devolve o total (UsageRepo.hit). */
 export type UsageCounter = (userId: string, dia: string) => Promise<number>;
-/** Limite diário de mensagens do plano da conta. maiorPlano: não há plano acima para oferecer. */
-export type PlanQuota = (userId: string) => Promise<{ limite: number; planoId: string; maiorPlano: boolean }>;
-
-export function securityHook(opts: Required<SecurityOptions>, auth: AuthService, usage?: UsageCounter, quota?: PlanQuota, refund?: UsageCounter) {
+export function securityHook(opts: Required<SecurityOptions>, auth: AuthService, usage?: UsageCounter, refund?: UsageCounter) {
   const spendMinute = windowCounter(() => opts.limits.perMinute);
   const loginMinute = windowCounter(() => opts.loginPerMinute);
   const cnpjMinute = windowCounter(() => opts.cnpjPerMinute);
@@ -118,22 +115,15 @@ export function securityHook(opts: Required<SecurityOptions>, auth: AuthService,
       if (day.count >= global || !spendMinute(req.ip)) {
         return reply.code(429).send({ error: "RATE_LIMITED", message: "Muitos pedidos. Espere um pouco e tente de novo." });
       }
-      // Cota por conta, no banco: uma pessoa não esgota a cota das outras, e várias instâncias somam juntas.
-      // O limite é o do plano da conta, nunca acima de LIMIT_PER_DAY (trava de quem opera a instância).
+      // Teto diário por conta, no banco: só contra abuso (LIMIT_PER_DAY, de quem opera a instância). O limite do plano
+      // é outro: créditos de IA por semana (UsoIaService.assertAllowed, chamado pelo handler).
       // A contagem acontece no handler (req.countMessage), depois de validar o corpo e o aviso de privacidade:
       // pedido inválido ou recusado não gasta a cota.
       if (usage && req.user && !req.isAdmin) {
         const userId = req.user.id;
         req.countMessage = async () => {
-          const plano = quota ? await quota(userId) : null;
-          const limite = Math.min(opts.limits.perDay, plano?.limite ?? Number.POSITIVE_INFINITY);
-          const usadas = await usage(userId, today);
-          if (usadas <= limite) return;
+          if ((await usage(userId, today)) <= opts.limits.perDay) return;
           await refund?.(userId, today); // a tentativa recusada não conta
-          if (plano && plano.limite <= opts.limits.perDay && !plano.maiorPlano) {
-            throw new HttpError(402, "PLAN_LIMIT", `Você usou as ${plano.limite} mensagens de hoje do plano Grátis. No Pro são 300 por dia; ou volte amanhã. Assine em Conta › Plano (nesta demonstração, sem cobrança).`,
-              { recurso: "mensagens", limite: plano.limite, plano: "pro" });
-          }
           throw new HttpError(429, "RATE_LIMITED", "Você chegou ao limite de pedidos de hoje. Volte amanhã.");
         };
       }

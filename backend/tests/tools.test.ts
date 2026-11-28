@@ -98,10 +98,10 @@ describe("ferramentas do chat", () => {
     expect(r27.facts.some((f) => /^DAS mensal/.test(f.rotulo))).toBe(false);
   });
 
-  it("buscar_legislacao: canônicos com {{k:ID}}, texto nos dados, remissão marcada como CONTROVERSO", async () => {
+  it("buscar_legislacao: canônicos com {{k:ID}} e resumo curto, remissão marcada como CONTROVERSO", async () => {
     const r = await run("buscar_legislacao", { consulta: "perdão da dívida do INSS atrasado" });
     expect(r.canonicos!.map((k) => k.id)).toContain("DIVIDAS_REMISSAO");
-    expect((r.dados.trechos as { id: string; texto: string }[]).every((t) => t.texto.length > 0)).toBe(true);
+    expect(r.canonicos!.every((k) => k.texto.length > 0 && (k.resumo ?? "").length > 0)).toBe(true);
     expect(r.sources.find((s) => s.id === "LC238_REMISSAO")!.confianca).toBe("CONTROVERSO");
     const r27 = await run("buscar_legislacao", { consulta: "teto de faturamento", dataReferencia: "2027-01-01" });
     expect(r27.canonicos![0].id).toBe("TETO_2027");

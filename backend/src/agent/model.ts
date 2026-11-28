@@ -52,3 +52,27 @@ export class AnthropicModelClient implements ModelClient {
     };
   }
 }
+
+/** Uso de uma chamada ao modelo, como a API devolve. */
+export interface UsoChamada { modelo: string; entrada: number; saida: number; escritaCache: number; leituraCache: number }
+
+/**
+ * Mede o uso de cada chamada ao modelo: embrulha qualquer ModelClient (a API ou o roteirizado dos testes) e entrega
+ * o uso real (response.usage) a `registrar`. Falha ao registrar nunca derruba o turno.
+ */
+export class MeteredModelClient implements ModelClient {
+  constructor(private readonly inner: ModelClient, private readonly registrar: (u: UsoChamada) => Promise<void>) {}
+  async createMessage(params: Record<string, unknown>): Promise<AnthropicMessageLike> {
+    const r = await this.inner.createMessage(params);
+    const u = r.usage;
+    if (u) {
+      try {
+        await this.registrar({
+          modelo: String(params.model ?? "desconhecido"), entrada: u.input_tokens ?? 0, saida: u.output_tokens ?? 0,
+          escritaCache: u.cache_creation_input_tokens ?? 0, leituraCache: u.cache_read_input_tokens ?? 0,
+        });
+      } catch (err) { console.error("uso de IA:", err instanceof Error ? err.message : err); }
+    }
+    return r;
+  }
+}

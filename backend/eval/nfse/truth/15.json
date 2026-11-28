@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "15",
+    "layout": "avulsa",
+    "degradation": "clean",
+    "papel": "terceiros",
+    "ocupacao": "padeiro",
+    "image": "15-avulsa-clean.png"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "Marcos Antonio Dias (MEI)",
+      "doc": "92792117000173",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "ACADEMIA MOVIMENTO FLAMENGO LTDA",
+      "doc": "29318921000189",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "0088",
+    "chave_acesso": null,
+    "competencia": "2026-11",
+    "data_emissao": "2026-11-20",
+    "codigo_servico": null,
+    "descricao": "Fornecimento de 200 pães de queijo e 20 tortas salgadas para confraternização",
+    "municipio_incidencia": null,
+    "iss_retido": false,
+    "aliquota": null,
+    "valor_servico": 1135.3,
+    "descontos": 0,
+    "valor_liquido": 1135.3
+  }
+}

@@ -14,10 +14,18 @@ export class PendenciasService {
   constructor(private readonly deps: { repos: Repositories; config: ConfigService; profile: ProfileService; treasury: TreasuryService; crm: CrmService }) {}
 
   async das(userId: string, now: string, ano = Number(now.slice(0, 4))) {
-    const [profile, rules, pagos] = await Promise.all([this.deps.profile.get(userId), this.deps.config.loadRules(), this.deps.repos.das.list(userId, ano)]);
+    const [profile, rules, pagos, primeira, user] = await Promise.all([
+      this.deps.profile.get(userId), this.deps.config.loadRules(), this.deps.repos.das.list(userId, ano),
+      this.deps.repos.das.primeiraCompetencia(userId), this.deps.repos.users.byId(userId),
+    ]);
     const meses = situacaoDas({ ano, now, dataAbertura: profile.dataAbertura, pagos, valor: dasMensal(profile.tipoAtividade, rules.params) });
     // Sem CNPJ informado (pulou as boas-vindas), não dá para saber desde quando há DAS: nada aparece como atrasado.
-    return profile.incompleto ? meses.map((d) => ({ ...d, situacao: "NAO_SE_APLICA" as const })) : meses;
+    if (profile.incompleto) return meses.map((d) => ({ ...d, situacao: "NAO_SE_APLICA" as const }));
+    // O Emprio só acusa atraso a partir de quando passou a acompanhar: o primeiro DAS registrado como pago
+    // ou, sem nenhum, o mês em que a conta foi criada. Antes disso, "sem registro" (dá para marcar como pago).
+    const criada = user?.createdAt ? new Date(user.createdAt).toISOString().slice(0, 7) : null;
+    const inicio = [primeira, criada].filter((x): x is string => !!x).sort()[0] ?? null;
+    return inicio ? meses.map((d) => (d.situacao === "VENCIDO" && d.competencia < inicio ? { ...d, situacao: "SEM_REGISTRO" as const } : d)) : meses;
   }
 
   async marcarDas(userId: string, competencia: string, now: string, pagoEm?: string) {

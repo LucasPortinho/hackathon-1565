@@ -292,6 +292,12 @@
 .lp .plan li svg { flex: none; margin-top: 3px; color: var(--ok); }
 .lp .plan[data-plan="pro"] li svg { color: var(--e-brand-light); }
 .lp .plan[data-plan="pro"] li:first-child { color: var(--e-night-muted); }
+.lp .plan-cycle { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; border-radius: var(--e-r-pill); background: rgba(255, 255, 255, .1); }
+.lp .plan-cycle button { border: 0; padding: 6px 14px; border-radius: var(--e-r-pill); background: transparent; font: inherit; font-size: 14px; font-weight: 500; color: var(--e-night-muted); cursor: pointer; text-decoration: none; }
+.lp .plan-cycle button[aria-pressed="true"] { background: var(--e-night-text); color: var(--e-night); }
+.lp .plan-save { padding: 4px 10px; border-radius: var(--e-r-pill); background: rgba(255, 255, 255, .12); font-size: 13px; font-style: normal; font-weight: 500; color: var(--e-night-text); }
+.lp .pricing-more { margin-top: 20px; font-size: 15px; color: var(--ink); }
+.lp .pricing-more + .pricing-note { margin-top: 6px; }
 .lp .pricing-note { margin-top: 20px; font-size: 14px; color: var(--muted); }
 
 /* ── Dúvidas ── */

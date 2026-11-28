@@ -54,12 +54,15 @@ describe("catálogo", () => {
   it("GET /api/plans é público e vem no formato da landing", async () => {
     const r = await app.inject({ method: "GET", url: "/api/plans" });
     expect(r.statusCode).toBe(200);
-    const [gratis, pro] = r.json();
+    const [gratis, pro, anual] = r.json();
     expect(gratis).toMatchObject({ slug: "gratis", name: "Grátis", price: "R$ 0", per: "para sempre", priceCents: 0,
-      limits: { mensagensPorDia: 20, arquivosPorMes: 5, cobrancaWhatsapp: false, minutas: false, reservaSelic: false } });
-    expect(gratis.features).toContain("Leitura de 5 arquivos por mês");
+      limits: { perguntasMes: 30, perguntasSemana: 10, perguntasDia: 10, arquivosPorMes: 3, cobrancaWhatsapp: false, minutas: false, reservaSelic: false } });
+    expect(gratis.features).toContain("30 perguntas ao assistente por mês");
+    expect(gratis.features).toContain("3 arquivos lidos com IA por mês");
+    expect(JSON.stringify(r.json())).not.toMatch(/mensagens por dia/);
     expect(pro).toMatchObject({ slug: "pro", price: "R$ 19,90", per: "por mês", priceCents: 1990, interval: "month",
-      limits: { mensagensPorDia: 300, arquivosPorMes: null, cobrancaWhatsapp: true, minutas: true, reservaSelic: true } });
+      limits: { perguntasMes: 400, perguntasSemana: 120, perguntasDia: 40, arquivosPorMes: 50, cobrancaWhatsapp: true, minutas: true, reservaSelic: true } });
+    expect(anual).toMatchObject({ slug: "pro_anual", price: "R$ 199,00", per: "por ano", priceCents: 19900, interval: "year", limits: pro.limits });
   });
   it("o seed é idempotente e põe a demonstração no Pro", async () => {
     await seedDefaults(c.repos);
@@ -78,11 +81,11 @@ describe("assinatura (checkout simulado)", () => {
   it("conta nova está no Grátis; assina o Pro na hora; cancela e volta ao Grátis", async () => {
     const { cookie, userId } = await conta("assina@x.com");
     const antes = (await api(cookie, "GET", "/api/subscription")).json();
-    expect(antes).toMatchObject({ plano: { slug: "gratis" }, assinatura: null, uso: { mensagensHoje: 0, mensagensPorDia: 20, arquivosNoMes: 0, arquivosPorMes: 5 } });
+    expect(antes).toMatchObject({ plano: { slug: "gratis" }, assinatura: null, uso: { mensagensHoje: 0, arquivosNoMes: 0, arquivosPorMes: 3 } });
 
     const pro = await api(cookie, "POST", "/api/subscription", { plan: "pro" });
     expect(pro.statusCode).toBe(200);
-    expect(pro.json()).toMatchObject({ plano: { slug: "pro" }, assinatura: { status: "ACTIVE", provider: "mock" }, uso: { mensagensPorDia: 300, arquivosPorMes: null } });
+    expect(pro.json()).toMatchObject({ plano: { slug: "pro" }, assinatura: { status: "ACTIVE", provider: "mock" }, uso: { arquivosPorMes: 50 } });
     const dias = (new Date(pro.json().assinatura.renovaEm).getTime() - Date.now()) / 86_400_000;
     expect(dias).toBeGreaterThan(27);
     expect(dias).toBeLessThan(32);
@@ -166,33 +169,18 @@ describe("recursos do Pro", () => {
 });
 
 describe("cotas do plano", () => {
-  it("Grátis: a 21ª mensagem do dia → 402 PLAN_LIMIT; outra conta continua", async () => {
-    const a = await conta("cota-a@x.com");
-    const b = await conta("cota-b@x.com");
-    const send = (cookie: string) => api(cookie, "POST", "/api/chat", { mensagem: "quanto falta pro teto?" });
-    for (let i = 0; i < 20; i++) expect((await send(a.cookie)).statusCode).not.toBe(402);
-    const r = await send(a.cookie);
-    expect(r.statusCode).toBe(402);
-    expect(r.json()).toMatchObject({ error: "PLAN_LIMIT", recurso: "mensagens", limite: 20, message: expect.stringMatching(/20 mensagens de hoje do plano Grátis/) });
-    expect((await send(b.cookie)).statusCode).not.toBe(402);
-    expect((await api(a.cookie, "GET", "/api/subscription")).json().uso.mensagensHoje).toBe(20);
-    // Assinou o Pro: volta a conversar na hora.
-    await api(a.cookie, "POST", "/api/subscription", { plan: "pro" });
-    expect((await send(a.cookie)).statusCode).not.toBe(402);
-  });
-
-  it("Grátis: depois de 5 arquivos no mês, o 6º → 402 PLAN_LIMIT; texto colado não conta", async () => {
+  it("Grátis: depois de 3 arquivos no mês, o 4º → 402 PLAN_LIMIT; texto colado não conta", async () => {
     const { cookie, userId } = await conta("arquivos@x.com");
     const mes = new Date().toISOString().slice(0, 7);
-    for (let i = 0; i < 5; i++) await c.repos.monthlyUsage.hit(userId, mes, "arquivos");
+    for (let i = 0; i < 3; i++) await c.repos.monthlyUsage.hit(userId, mes, "arquivos");
     const foto = await api(cookie, "POST", "/api/chat", { mensagem: "o que diz esse recibo?", anexo: { kind: "image", mediaType: "image/png", base64: "iVBORw0KGgo=" } });
     expect(foto.statusCode).toBe(402);
-    expect(foto.json()).toMatchObject({ error: "PLAN_LIMIT", recurso: "arquivos", limite: 5, usados: 5 });
+    expect(foto.json()).toMatchObject({ error: "PLAN_LIMIT", recurso: "arquivos", limite: 3, usados: 3, message: expect.stringMatching(/3 arquivos com IA este mês.*renova dia 1º de/i) });
     const pdf = await api(cookie, "POST", "/api/agent", { input: { kind: "pdf", base64: "JVBERi0=" } });
     expect(pdf.statusCode).toBe(402);
     const texto = await api(cookie, "POST", "/api/chat", { mensagem: "o que é isso?", anexo: { kind: "text", texto: "um texto qualquer" } });
     expect(texto.statusCode).not.toBe(402);
-    expect((await api(cookie, "GET", "/api/subscription")).json().uso).toMatchObject({ arquivosNoMes: 5, arquivosPorMes: 5 });
+    expect((await api(cookie, "GET", "/api/subscription")).json().uso).toMatchObject({ arquivosNoMes: 3, arquivosPorMes: 3 });
     await api(cookie, "POST", "/api/subscription", { plan: "pro" });
     const pro = await api(cookie, "POST", "/api/chat", { mensagem: "o que diz esse recibo?", anexo: { kind: "image", mediaType: "image/png", base64: "iVBORw0KGgo=" } });
     expect(pro.statusCode).not.toBe(402);

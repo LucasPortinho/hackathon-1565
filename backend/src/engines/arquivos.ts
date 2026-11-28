@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { MAX_XML_BYTES } from "./nota-xml.js";
 
 /** O corpo da requisição tem 5 MB; em base64 o arquivo cresce cerca de 33%. */
-export const MAX_FILE_BYTES = 3_500_000;
+export const MAX_FILE_BYTES = 3_000_000; // ~4 MB em base64: abaixo do limite de ~4,5 MB por pedido da Vercel
 export const MAX_PDF_PAGES = 10;
 
 export type TipoArquivo = "image/jpeg" | "image/png" | "application/pdf";

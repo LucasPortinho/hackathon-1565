@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "11",
+    "layout": "danfse",
+    "degradation": "blur",
+    "papel": "terceiros",
+    "ocupacao": "fotógrafo",
+    "image": "11-danfse-blur.png"
+  },
+  "expected": {
+    "emitente": {
+      "nome": "LUCAS MENDONCA FOTOGRAFIA",
+      "doc": "39131900000103",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "tomador": {
+      "nome": "HOTEL PRAIA VERMELHA LTDA",
+      "doc": "23310527000118",
+      "municipio": "Rio de Janeiro",
+      "uf": "RJ"
+    },
+    "numero": "412",
+    "chave_acesso": "33045571239131900000103000000000041226092074826448",
+    "competencia": "2026-09",
+    "data_emissao": "2026-09-18",
+    "codigo_servico": "13.05.01",
+    "descricao": "Cobertura fotográfica de evento corporativo com 6 horas de duração e entrega de 250 fotos editadas.",
+    "municipio_incidencia": "Rio de Janeiro",
+    "iss_retido": false,
+    "aliquota": 0.05,
+    "valor_servico": 3750,
+    "descontos": 250,
+    "valor_liquido": 3500
+  }
+}

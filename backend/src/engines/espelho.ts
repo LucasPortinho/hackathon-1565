@@ -47,7 +47,7 @@ export function buildEspelhoNfse(p: {
     `Prestador: ${espelho.prestador.nomeEmpresarial} · CNPJ ${formatDocMasked(profile.cnpj)} · ${espelho.prestador.regime}`,
     `Tomador: ${espelho.tomador.nome} · ${formatDocMasked(espelho.tomador.doc)} (${espelho.tomador.tipo})`,
     `Local: ${espelho.localPrestacao.bairro ?? "—"}, Rio de Janeiro/RJ`,
-    `CNAE ${cnae.cnae} · Item LC 116: ${cnae.itemLc116}`,
+    `CNAE ${cnae.cnae}${cnae.itemLc116 ? ` · Item LC 116: ${cnae.itemLc116}` : ""}`,
     `Descrição: ${espelho.servico.descricao}`,
     ...e.itens.map((it) => `• ${it.descricao}: ${it.quantidade} x ${formatBrl(it.valorUnitario)} = ${formatBrl(it.valorTotalItem)}`),
     `Valor do serviço: ${formatBrl(espelho.valorServico)}`,

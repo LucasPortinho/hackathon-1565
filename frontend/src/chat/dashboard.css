@@ -133,7 +133,7 @@
 /* Carregamento e erro */
 @keyframes d-pulse { 50% { opacity: .55; } }
 .d-skel { min-height: 220px; border-radius: var(--e-r-lg); background: var(--e-paper-deep); animation: d-pulse 1.4s ease-in-out infinite; }
-.d-fail { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 18px; border-radius: var(--e-r-md); background: var(--e-danger-tint); color: var(--e-danger); font-size: 14px; }
+.d-fail { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-radius: var(--e-r-md); background: var(--e-danger-tint); color: var(--e-danger); font-size: 14px; }
 .d-msg { font-size: var(--e-t-small); color: var(--e-muted); }
 .d-msg[data-tone="bad"] { color: var(--e-danger); } .d-msg[data-tone="ok"] { color: var(--e-ok); }
 
@@ -280,3 +280,6 @@
 .ac-note-tight { margin: -22px 4px 32px; }
 @media (max-width: 600px) { .d-head-end { gap: 8px; } }
 .d-stat .d-note-sm { margin-top: -6px; font-size: 12.5px; color: var(--e-faint); }
+
+/* Senha no modal de apagar a conta */
+.ac-confirm-pwd { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; font-size: 14px; font-weight: 500; color: var(--e-ink); }
