@@ -1,4 +1,4 @@
-// src/agent/model.ts — ModelClient: Anthropic (live) ou roteiro gravado (replay).
+// src/agent/model.ts — ModelClient: a API da Anthropic. Os testes injetam o próprio ModelClient roteirizado.
 import Anthropic from "@anthropic-ai/sdk";
 
 export type ContentBlock =
@@ -25,18 +25,6 @@ export interface AnthropicMessageLike {
 
 export interface ModelClient {
   createMessage(params: Record<string, unknown>): Promise<AnthropicMessageLike>;
-}
-
-/** Devolve as respostas em ordem. Acabou → lança REPLAY_EXHAUSTED. Guarda os params recebidos (útil em testes). */
-export class ReplayModelClient implements ModelClient {
-  private i = 0;
-  readonly calls: Record<string, unknown>[] = [];
-  constructor(private readonly responses: AnthropicMessageLike[]) {}
-  async createMessage(params: Record<string, unknown>): Promise<AnthropicMessageLike> {
-    this.calls.push(params);
-    if (this.i >= this.responses.length) throw new Error("REPLAY_EXHAUSTED");
-    return this.responses[this.i++];
-  }
 }
 
 export class AnthropicModelClient implements ModelClient {

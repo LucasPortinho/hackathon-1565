@@ -20,7 +20,7 @@ const v = (guard: GuardName, code: string, message: string, feedback: string): V
 const NUMBER_WORDS = /(?<![a-zà-ú])(mil|milh[ãa]o|milh[õo]es|cem|cento|duzent[oa]s|trezent[oa]s|quatrocent[oa]s|quinhent[oa]s|seiscent[oa]s|setecent[oa]s|oitocent[oa]s|novecent[oa]s|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|por cento|dobro|triplo|metade)(?![a-zà-ú])/i;
 const CITATION = /(?<![a-zà-ú])(lei(\s+complementar)?|lc|decreto|resolu[çc][ãa]o|portaria|art\.?|artigo|s[úu]mula)\s*(n[º°.o]*\s*)?\d|§/i;
 const CITATION_BEFORE_REF = /(?<![a-zà-ú])(lei(\s+complementar)?|lc|decreto|resolu[çc][ãa]o|portaria|art\.?|artigo)\s*(n[º°.o]*\s*)?\{\{\s*f:/i;
-const DONE_VERBS = /(?<![a-zà-ú])(registrei|emiti|enviei|mandei|paguei|protocolei|cadastrei|salvei|lancei|anotei|gerei|agendei|cancelei|confirmei|transmiti)(?![a-zà-ú])/gi;
+const DONE_VERBS = /(?<![a-zà-ú])(registrei|emiti|enviei|mandei|paguei|protocolei|cadastrei|salvei|lancei|anotei|gerei|agendei|cancelei|confirmei|transmiti|criei|excluí|apaguei|removi|editei|alterei|atualizei|corrigi)(?![a-zà-ú])/gi;
 const DONE_PASSIVE = /(nota|nfs-e|pedido|pagamento|guia|cobran[çc]a|mensagem|peti[çc][ãa]o|despesa|receita)[^.!?]{0,40}?(?<!ainda n[ãa]o )(?<!n[ãa]o )(foi|foram|j[áa] est[áa]|est[áa] sendo)\s+(emitid|enviad|registrad|pag[oa]|protocolad|lan[çc]ad|cadastrad)/i;
 
 /** "é MEI", "não é de um MEI", "é optante pelo MEI", "está enquadrada como MEI", "se trata de um MEI". */

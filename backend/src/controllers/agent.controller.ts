@@ -1,10 +1,9 @@
 import { z } from "zod";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Services } from "../container.js";
-import type { ScenarioId } from "../contracts/index.js";
-import { SCENARIO_IDS } from "../demo/scenarios.js";
 import { dateString, parse } from "./parse.js";
-import { requirePrivacy, uid } from "./actor.js";
+import { nowOverride, requirePrivacy, uid } from "./actor.js";
+import { redactRun } from "../services/plan.service.js";
 
 const runBody = z.object({
   input: z.discriminatedUnion("kind", [
@@ -12,19 +11,24 @@ const runBody = z.object({
     z.object({ kind: z.literal("image"), mediaType: z.enum(["image/jpeg", "image/png"]), base64: z.string().min(1), caption: z.string().optional() }),
     z.object({ kind: z.literal("pdf"), base64: z.string().min(1), caption: z.string().optional() }),
   ]),
-  mode: z.enum(["live", "replay"]),
-  scenarioId: z.enum(SCENARIO_IDS as [string, ...string[]]).optional(),
-  faultInjection: z.enum(["MATH_DRIFT_FIRST_CALL"]).nullable().optional(),
   now: dateString.optional(),
-}).refine((b) => b.mode !== "replay" || !!b.scenarioId, { message: "mode=replay exige scenarioId", path: ["scenarioId"] });
+});
 
 export const agentController = (s: Services) => ({
-  scenarios: async () => s.runs.scenarios(),
-
   run: async (req: FastifyRequest, reply: FastifyReply) => {
     const body = parse(runBody, req.body);
     requirePrivacy(req);
-    const res = await s.runs.execute({ ...body, userId: uid(req), scenarioId: body.scenarioId as ScenarioId | undefined });
-    return reply.send(res);
+    const userId = uid(req);
+    await req.countMessage?.();
+    // Cota de arquivos reservada antes da chamada ao modelo e devolvida se a análise falhar.
+    const mes = body.input.kind !== "text" && !req.isAdmin ? await s.plans.reserveFile(userId) : undefined;
+    let res;
+    try {
+      res = await s.runs.execute({ input: body.input, userId, now: nowOverride(req, body.now) });
+    } catch (err) {
+      if (mes) await s.plans.releaseFile(userId, mes).catch(() => undefined);
+      throw err;
+    }
+    return reply.send(redactRun(res, await s.plans.features(userId)));
   },
 });

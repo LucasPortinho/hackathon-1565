@@ -1,11 +1,11 @@
 // Data do registro, leitura incerta e perfil enviado ao modelo (SPEC Parte II, §7.2 e §7.3).
 import { describe, expect, it } from "vitest";
 import type { AnthropicMessageLike } from "../src/agent/model.js";
-import { ReplayModelClient } from "../src/agent/model.js";
+import { ReplayModelClient } from "./fixtures/model.js";
 import { buildUserContent, profileForModel, runAgent } from "../src/agent/graph.js";
 import { defaultRules } from "../src/rules/from-defaults.js";
 import { dataRegistro, MIN_CONFIANCA_LEITURA } from "../src/harness/index.js";
-import { buildReplays } from "../src/demo/replays.js";
+import { buildReplays } from "./fixtures/replays.js";
 import { DEMO_PROFILE } from "../src/defaults/demo.js";
 import { NOW, fakeClock, requestFor } from "./helpers.js";
 

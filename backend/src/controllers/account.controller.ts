@@ -8,6 +8,11 @@ import { SESSION_COOKIE, SESSION_DAYS } from "../services/auth.service.js";
 import { readCookie, sessionCookie } from "../security.js";
 
 const loginBody = z.object({ email: z.string().trim().min(3).max(200), password: z.string().min(1).max(200) });
+const signupBody = z.object({ name: z.string().trim().min(2).max(120), email: z.email().max(200), password: z.string().max(200) });
+const forgotBody = z.object({ email: z.string().trim().max(200) });
+const resetBody = z.object({ token: z.string().min(10).max(200), password: z.string().max(200) });
+/** Base dos links enviados à pessoa (hoje, só no log: não há serviço de e-mail). */
+const appUrl = () => (process.env.APP_URL?.trim() || "http://localhost:3000").replace(/\/$/, "");
 const deleteBody = z.object({ password: z.string().min(1).max(200), confirmacao: z.literal("APAGAR") });
 const privacyBody = z.object({ versao: z.string().min(1).max(40) });
 const decisionBody = z.object({ runId: z.string().min(1).max(80), state: z.enum(["done", "skipped", "open"]) });
@@ -27,7 +32,33 @@ export const authController = (s: Services) => ({
     await s.auth.logout(readCookie(req, SESSION_COOKIE));
     return reply.header("set-cookie", sessionCookie("", 0)).send({ ok: true });
   },
-  me: async (req: FastifyRequest, reply: FastifyReply) => reply.send({ user: userOf(req) }),
+  me: async (req: FastifyRequest, reply: FastifyReply) => {
+    const user = userOf(req);
+    return reply.send({ user, needsOnboarding: await s.onboarding.needsOnboarding(user.id) });
+  },
+  /** Conta nova, vazia, no plano Grátis. Já entra logada; o perfil do MEI vem nas boas-vindas. */
+  signup: async (req: FastifyRequest, reply: FastifyReply) => {
+    const { name, email, password } = parse(signupBody, req.body);
+    const { token, user } = await s.auth.signup(name, email, password);
+    await s.plans.ensureFree(user.id).catch(() => undefined);
+    return reply.code(201).header("set-cookie", sessionCookie(token, SESSION_DAYS * 86_400)).send({ user });
+  },
+  /** Sempre 204. Sem serviço de e-mail ainda: o link de redefinição vai para o log do servidor. */
+  forgot: async (req: FastifyRequest, reply: FastifyReply) => {
+    const { email } = parse(forgotBody, req.body);
+    const r = await s.auth.forgot(email);
+    if (r) {
+      // Em produção o token nunca vai para o log (quem lê o log assumiria a conta).
+      if (process.env.NODE_ENV === "production") console.info(`[emprio] pedido de redefinição para ${r.userId}`);
+      else console.info(`[emprio] redefinição de senha (${r.userId}): ${appUrl()}/redefinir-senha?token=${r.token}`);
+    }
+    return reply.code(204).send();
+  },
+  reset: async (req: FastifyRequest, reply: FastifyReply) => {
+    const { token, password } = parse(resetBody, req.body);
+    await s.auth.reset(token, password);
+    return reply.code(204).header("set-cookie", sessionCookie("", 0)).send();
+  },
 });
 
 export const conversationsController = (s: Services) => ({

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ReplayModelClient } from "../src/agent/model.js";
+import { ReplayModelClient } from "./fixtures/model.js";
 import { runAgent } from "../src/agent/graph.js";
-import { requestFor, runReplayScenario, NOW, fakeClock } from "./helpers.js";
+import { requestFor, runReplayScenario, NOW, fakeClock, chaosFor } from "./helpers.js";
 import { buildDemoLedger, DEMO_PROFILE as SEED_PROFILE } from "../src/defaults/demo.js";
-import { buildReplays } from "../src/demo/replays.js";
+import { buildReplays } from "./fixtures/replays.js";
 import { defaultRules } from "../src/rules/from-defaults.js";
 
 const toolUse = (name: string, input: unknown, id = "tu") => ({
@@ -112,7 +112,7 @@ describe("loop agêntico com roteiro (FLOW-01 / TEST-PLAN §7)", () => {
 
   it("T-A-004: o chaos não vaza para a 2ª extração e reescreve o histórico", async () => {
     const model = new ReplayModelClient(buildReplays().CASO_1_SOMA_AUTOCORRECAO);
-    await runAgent(requestFor("CASO_1_SOMA_AUTOCORRECAO"), { rules: defaultRules(), model, now: NOW, runId: "r_t4", clock: fakeClock() });
+    await runAgent(requestFor("CASO_1_SOMA_AUTOCORRECAO"), { rules: defaultRules(), model, now: NOW, runId: "r_t4", clock: fakeClock(), ...chaosFor("CASO_1_SOMA_AUTOCORRECAO") });
     const hist = model.calls[1].messages as { role: string; content: unknown }[];
     const assistant = hist.find((m) => m.role === "assistant") as { content: { type: string; input: { itens: { valor_total_item: number }[] } }[] };
     expect(assistant.content[0].input.itens[0].valor_total_item).toBe(700);

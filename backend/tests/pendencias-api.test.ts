@@ -1,6 +1,7 @@
 // DAS por competência, alertas, correção/exclusão de registro e desfazer confirmação, pela API e por conta
 // (SPEC Parte II: CA-INT-1..3, CA-ACT-3, CA-ISO-2).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { TEST_DEPS, TEST_NOW } from "./fixtures/agent.js";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.js";
 import { createContainer, type Container } from "../src/container.js";
@@ -9,7 +10,7 @@ import { DEMO_USER, seedDefaults } from "../src/db/seed.js";
 import { AuthService } from "../src/services/auth.service.js";
 import { PRIVACY_VERSION } from "../src/defaults/privacidade.js";
 import { DEMO_PROFILE } from "../src/defaults/demo.js";
-import { SCENARIOS } from "../src/demo/scenarios.js";
+import { SCENARIOS } from "./fixtures/scenarios.js";
 import { runs } from "../src/db/schema.js";
 import { eq } from "drizzle-orm";
 
@@ -35,8 +36,9 @@ beforeAll(async () => {
   delete process.env.ANTHROPIC_API_KEY;
   handle = createDb("pglite:memory");
   await handle.migrate();
-  c = createContainer(handle.db);
+  c = createContainer(handle.db, TEST_DEPS);
   await seedDefaults(c.repos);
+  await c.services.settings.update({ demoNow: TEST_NOW });
   await c.services.settings.update({ demoNow: NOW });
   app = buildApp(c, { adminToken: "segredo", corsOrigins: [], limits: { perMinute: 1000, perDay: 10_000 }, loginPerMinute: 1000 });
   await app.ready();

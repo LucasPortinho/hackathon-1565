@@ -43,7 +43,7 @@ export function computeAlertas(p: {
   now: ISODate;
   limite: LimitStatus;
   das: DasCompetencia[];
-  clientes: ClienteCrm[];
+  clientes: Omit<ClienteCrm, "ultimaNota">[];
   prazos: PrazoDefesa[];
   dispensados: Set<string>;
 }): Alerta[] {

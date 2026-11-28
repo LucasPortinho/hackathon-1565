@@ -1,0 +1,99 @@
+/* ─────────────────────────────────────────────────────────────
+   Entrar. Mesma linguagem da landing: papel à esquerda com a
+   promessa e o Rio numa janela; superfície branca à direita com o
+   formulário. Tokens e botões vêm de design/tokens.css.
+   ───────────────────────────────────────────────────────────── */
+.lg {
+  min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  background: var(--e-paper); color: var(--e-ink); font: var(--e-t-body)/1.5 var(--e-font);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; caret-color: var(--e-brand);
+}
+.lg *, .lg *::before, .lg *::after { box-sizing: border-box; }
+:where(.lg) :is(h1, h2, p, figure) { margin: 0; }
+.lg :focus-visible:not(input) { outline: 2px solid var(--e-ink); outline-offset: 2px; }
+
+/* ── Painel da marca ── */
+.lg-side { display: flex; flex-direction: column; gap: clamp(28px, 5vh, 48px); padding: 36px clamp(28px, 4vw, 56px) 40px; }
+.lg-brand { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; font-size: 20px; font-weight: 600; letter-spacing: -.035em; color: inherit; text-decoration: none; }
+.lg-brand-mobile { display: none; }
+.lg-pitch { margin-top: auto; max-width: 30rem; animation: e-rise var(--e-d4) .05s var(--e-ease) both; }
+.lg-pitch h2 { font-size: clamp(36px, 3.8vw, 56px); font-weight: 600; line-height: .98; letter-spacing: var(--e-track-display); text-wrap: balance; }
+.lg-pitch em { font-style: normal; color: var(--e-brand); }
+.lg-pitch p { margin-top: 20px; max-width: 24rem; font-size: 17px; line-height: 1.5; color: var(--e-muted); }
+
+/* O Rio numa janela: proporção da foto, sem ampliar demais. */
+.lg-frame { position: relative; overflow: hidden; aspect-ratio: 835 / 400; max-height: 40vh; border-radius: var(--e-r-lg); background: #2A2017;
+  animation: lg-window 1.2s .15s var(--e-ease) both; }
+.lg-frame img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; display: block; animation: lg-settle 1.8s .15s var(--e-ease) both; }
+.lg-frame::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(18, 17, 16, 0) 55%, rgba(18, 17, 16, .5) 100%); pointer-events: none; }
+.lg-frame figcaption { position: absolute; z-index: 1; left: 20px; bottom: 16px; font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, .92); }
+.lg-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: -12px; }
+
+/* ── Formulário ── */
+.lg-main { display: grid; place-items: center; padding: 48px 24px; background: var(--e-surface); border-left: 1px solid var(--e-line); }
+.lg-panel { width: 100%; max-width: 380px; animation: e-rise var(--e-d3) var(--e-ease) both; }
+.lg-title { font-size: clamp(30px, 2.6vw, 38px); font-weight: 600; letter-spacing: var(--e-track-head); line-height: 1.05; }
+.lg-sub { margin-top: 10px; color: var(--e-muted); font-size: 16px; }
+
+.lg-form { display: flex; flex-direction: column; gap: 20px; margin-top: 36px; }
+.lg-field { display: flex; flex-direction: column; gap: 8px; }
+.lg-field label { font-size: 14px; font-weight: 500; }
+.lg-field input { width: 100%; height: 50px; padding: 0 16px; border: 1px solid var(--e-line-strong); border-radius: var(--e-r-sm); background: var(--e-surface);
+  color: var(--e-ink); font: inherit; font-size: 16px; outline: none; transition: border-color var(--e-d1), box-shadow var(--e-d2) var(--e-ease), background var(--e-d1); }
+.lg-field input::placeholder { color: var(--e-faint); }
+.lg-field input:hover:not(:disabled):not(:focus) { border-color: #BDB7AB; }
+.lg-field input:focus { border-color: var(--e-ink); box-shadow: 0 0 0 4px rgba(18, 17, 16, .07); }
+.lg-field input[aria-invalid="true"]:not(:focus) { border-color: var(--e-danger); background: #FFFBFA; }
+.lg-field input:disabled { background: var(--e-paper); color: var(--e-muted); }
+
+.lg-pw { position: relative; }
+.lg-pw input { padding-right: 56px; }
+.lg-eye { position: absolute; top: 5px; right: 5px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px;
+  background: none; color: var(--e-muted); cursor: pointer; transition: background var(--e-d1), color var(--e-d1); }
+.lg-eye:hover { background: var(--e-paper); color: var(--e-ink); }
+
+.lg-error { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--e-danger); }
+.lg-error:empty { display: none; }
+.lg-error:not(:empty) { margin-top: -4px; animation: lg-shake .32s var(--e-ease); }
+.lg-error svg { flex: none; }
+
+.lg-submit { margin-top: 6px; }
+.lg-submit:disabled { opacity: .75; }
+.lg-spin { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff; border-radius: 50%; animation: lg-spin .7s linear infinite; }
+
+.lg-foot { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--e-line); font-size: 13px; line-height: 1.5; color: var(--e-muted); }
+
+@keyframes lg-window { from { clip-path: inset(10% 8% 10% 8% round 22px); opacity: .5; } to { clip-path: inset(0 round 22px); opacity: 1; } }
+@keyframes lg-settle { from { transform: scale(1.1); } }
+@keyframes lg-spin { to { transform: rotate(360deg); } }
+@keyframes lg-shake { 30% { transform: translateX(-3px); } 60% { transform: translateX(3px); } }
+
+/* ── Telas menores: a promessa encolhe, o formulário vem logo ── */
+@media (max-width: 880px) {
+  .lg { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .lg-side { gap: 20px; padding: 20px 20px 24px; }
+  .lg-pitch { margin-top: 8px; }
+  .lg-pitch h2 { font-size: 30px; }
+  .lg-pitch p { display: none; }
+  .lg-frame { aspect-ratio: 835 / 300; max-height: none; border-radius: var(--e-r-md); }
+  .lg-links { margin-top: -4px; }
+  .lg-main { place-items: start center; padding: 32px 20px 40px; border-left: 0; border-top: 1px solid var(--e-line); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-pitch, .lg-panel, .lg-frame, .lg-frame img, .lg-error:not(:empty) { animation: none; }
+  .lg-spin { animation-duration: 1.6s; }
+  .lg-field input, .lg-eye { transition: none; }
+}
+
+/* Links e estados das telas de conta (criar conta, senha) */
+.lg-inline-link { align-self: flex-end; margin-top: -10px; padding: 4px 0; border: 0; background: none; font: 500 14px var(--e-font); color: var(--e-muted); text-decoration: none; cursor: pointer; transition: color var(--e-d1); }
+.lg-inline-link:hover { color: var(--e-ink); }
+.lg-center { align-self: center; margin-top: 4px; }
+.lg-switch { margin-top: 24px; font-size: 15px; color: var(--e-muted); }
+.lg-switch a { font-weight: 600; color: var(--e-ink); text-decoration: none; }
+.lg-switch a:hover { color: var(--e-brand-ink); }
+.lg-hint { font-size: 13px; color: var(--e-muted); }
+.lg-done { display: flex; flex-direction: column; gap: 16px; animation: e-rise var(--e-d3) var(--e-ease) both; }
+.lg-done .lg-sub b { color: var(--e-ink); font-weight: 600; }
+.lg-done .lg-submit { margin-top: 12px; }

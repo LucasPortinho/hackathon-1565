@@ -50,10 +50,12 @@ const SAMPLE: Record<string, unknown> = {
   simular_faturamento: { valorAdicionalReais: 20000 }, listar_clientes: {}, preparar_cobranca: { cliente: "Academia Movimento" },
   verificar_atividade: { descricao: "instalação elétrica residencial" }, simular_reserva: {}, plano_das: { competencias: ["2026-08"] },
   ver_pendencias: {}, consultar_registros: { tipo: "notas" }, buscar_documentos: {}, preparar_acao: { tipo: "MARCAR_NOTA_PAGA", id: "s11" },
+  preparar_cliente: { operacao: "CRIAR", nome: "Oficina do Zé", documento: "529.982.247-25" },
+  preparar_registro: { operacao: "CRIAR", tipo: "NOTA", valor_reais: 850, nome: "Oficina do Zé", descricao: "Troca de disjuntor" },
 };
 
 describe("ferramentas do chat", () => {
-  it("todas as 16 ferramentas existem, com schema estrito", () => {
+  it("todas as 18 ferramentas existem, com schema estrito", () => {
     expect(CHAT_TOOLS.map((t) => t.name).sort()).toEqual(Object.keys(SAMPLE).sort());
     for (const t of CHAT_TOOLS) expect(t.schema.safeParse({ ...(SAMPLE[t.name] as object), extra: 1 }).success, t.name).toBe(false);
   });

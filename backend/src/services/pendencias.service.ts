@@ -15,7 +15,9 @@ export class PendenciasService {
 
   async das(userId: string, now: string, ano = Number(now.slice(0, 4))) {
     const [profile, rules, pagos] = await Promise.all([this.deps.profile.get(userId), this.deps.config.loadRules(), this.deps.repos.das.list(userId, ano)]);
-    return situacaoDas({ ano, now, dataAbertura: profile.dataAbertura, pagos, valor: dasMensal(profile.tipoAtividade, rules.params) });
+    const meses = situacaoDas({ ano, now, dataAbertura: profile.dataAbertura, pagos, valor: dasMensal(profile.tipoAtividade, rules.params) });
+    // Sem CNPJ informado (pulou as boas-vindas), não dá para saber desde quando há DAS: nada aparece como atrasado.
+    return profile.incompleto ? meses.map((d) => ({ ...d, situacao: "NAO_SE_APLICA" as const })) : meses;
   }
 
   async marcarDas(userId: string, competencia: string, now: string, pagoEm?: string) {
@@ -48,10 +50,14 @@ export class PendenciasService {
   async alertas(userId: string, now: string) {
     // Dezembro: o DAS de dezembro vence em janeiro; em janeiro, o de dezembro do ano anterior também conta.
     const ano = Number(now.slice(0, 4));
-    const das = [...(now.slice(5, 7) === "01" ? (await this.das(userId, now, ano - 1)).filter((d) => d.competencia.endsWith("-12")) : []), ...(await this.das(userId, now, ano))];
-    const [limite, clientes, prazos, dispensados] = await Promise.all([
+    const janeiro = now.slice(5, 7) === "01";
+    // Tudo em paralelo: cada leitura é uma ida ao banco.
+    const [dasAnterior, dasAno, limite, clientes, prazos, dispensados] = await Promise.all([
+      janeiro ? this.das(userId, now, ano - 1) : Promise.resolve([] as Awaited<ReturnType<PendenciasService["das"]>>),
+      this.das(userId, now, ano),
       this.deps.treasury.limit(userId, now), this.deps.crm.clients(userId, now), this.prazos(userId, now), this.deps.repos.alertas.dispensados(userId),
     ]);
+    const das = [...dasAnterior.filter((d) => d.competencia.endsWith("-12")), ...dasAno];
     return computeAlertas({ now, limite, das, clientes, prazos, dispensados });
   }
 

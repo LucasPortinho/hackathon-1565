@@ -11,6 +11,8 @@ import { PLACEHOLDER, emptyEvidence, renderFact, renderText, tidy, usedSources, 
 import { detectIntents, isSmallTalk } from "./router.js";
 import { chatSystem } from "./prompt.js";
 import { toStrictInputSchema } from "./schema.js";
+import type { ClienteCadastro } from "../engines/crm.js";
+import type { PlanFeatures } from "../db/schema.js";
 import type { AcaoChat, ArquivoChat, ChatTool, ChatToolResult, ContaContexto, Fact, SourceRef } from "./types.js";
 
 export const CHAT_LIMITS = { maxSteps: 5, maxBlocked: 2, maxCallsPerTool: 2, maxTokens: 900, historyTurns: 8, maxTokenRetries: 1 };
@@ -26,6 +28,10 @@ export interface ChatDeps {
   http: HttpClient;
   /** Pendências, DAS e documentos da conta, para as ferramentas da conta. */
   conta?: ContaContexto;
+  /** Clientes cadastrados da conta. */
+  clientes?: ClienteCadastro[];
+  /** Recursos do plano da conta. */
+  plano?: PlanFeatures;
   /** Arquivo enviado com a pergunta (não fiscal, ou com pergunta sobre ele). */
   arquivo?: ArquivoChat;
   turnId?: string;
@@ -249,7 +255,7 @@ export async function runChatTurn(req: ChatRequest, deps: ChatDeps): Promise<Cha
       toolsCalled.add(use.name);
       const t0 = clock();
       try {
-        const result = await tool.run(parsed.data, { now: deps.now, profile: deps.profile, ledger: deps.ledger, rules: deps.rules, http: deps.http, conta: deps.conta });
+        const result = await tool.run(parsed.data, { now: deps.now, profile: deps.profile, ledger: deps.ledger, rules: deps.rules, http: deps.http, conta: deps.conta, clientes: deps.clientes, plano: deps.plano });
         if (result.ok && result.acao) acoes.set(JSON.stringify(result.acao), result.acao);
         const { cliente, mensagem, waLink } = result.dados as Record<string, unknown>;
         if (tool.name === "preparar_cobranca" && typeof mensagem === "string" && typeof waLink === "string") {

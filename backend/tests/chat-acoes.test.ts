@@ -1,7 +1,8 @@
 // Chat que propõe ações (SPEC Parte II, CA-ACT-2), pendências e documentos anteriores (CA-INT-2, CA-DOC-6).
 // Modelo roteirizado, ferramentas reais. Nenhuma ação é executada pelo chat: só vira botão.
 import { describe, expect, it } from "vitest";
-import { ReplayModelClient, type AnthropicMessageLike } from "../src/agent/model.js";
+import type { AnthropicMessageLike } from "../src/agent/model.js";
+import { ReplayModelClient } from "./fixtures/model.js";
 import { runChatTurn } from "../src/chat/loop.js";
 import { detectIntents } from "../src/chat/router.js";
 import { CHAT_TOOLS } from "../src/chat/tools/index.js";

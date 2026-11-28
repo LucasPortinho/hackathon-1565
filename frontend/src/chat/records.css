@@ -1,0 +1,89 @@
+/* Janelas de cadastro (Records.jsx) e a moldura de modal reutilizável. Vão num portal em <body>, fora de .chat:
+   por isso repetem a fonte e a cor de base. Só combinam tokens de design/tokens.css. */
+.rec-root { font: var(--e-t-body)/1.5 var(--e-font); color: var(--e-ink); }
+.rec-root *, .rec-root *::before, .rec-root *::after { box-sizing: border-box; }
+.rec-root h2, .rec-root p { margin: 0; }
+.rec-root button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rec-root :focus-visible { outline: 2px solid var(--e-ink); outline-offset: 2px; }
+.rec-root a { text-decoration: none; color: inherit; }
+
+/* Véu e janela */
+.rec-backdrop { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px; background: rgba(18, 17, 16, .32); animation: e-fade var(--e-d2) both; overflow-y: auto; }
+.rec-modal {
+  position: relative; width: min(520px, 100%); max-height: calc(100dvh - 48px); display: flex; flex-direction: column;
+  background: var(--e-surface); border-radius: var(--e-r-lg); box-shadow: var(--e-shadow-3); outline: none;
+  animation: e-rise var(--e-d3) var(--e-ease) both;
+}
+.rec-modal[data-size="sm"] { width: min(420px, 100%); }
+.rec-modal[data-size="lg"] { width: min(720px, 100%); }
+
+.rec-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 24px 24px 0 28px; }
+.rec-head h2 { font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: var(--e-track-title); text-wrap: balance; padding-top: 4px; }
+.rec-desc { padding: 8px 28px 0; color: var(--e-muted); font-size: 14.5px; line-height: 1.5; text-wrap: pretty; }
+.rec-body { padding: 20px 28px 4px; overflow-y: auto; min-height: 0; }
+.rec-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; padding: 16px 24px 24px 28px; }
+.rec-foot-left { margin-right: auto; }
+.rec-text { color: var(--e-ink-soft); font-size: 15px; line-height: 1.55; text-wrap: pretty; }
+.rec-text b { font-weight: 600; color: var(--e-ink); }
+
+/* Botão de ícone (fechar, editar, lixeira) */
+.rec-icon-btn {
+  flex: none; width: 36px; height: 36px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--e-muted); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--e-d1), color var(--e-d1), transform var(--e-d2) var(--e-ease);
+}
+.rec-icon-btn:active:not(:disabled) { transform: scale(.94); transition-duration: .08s; }
+.rec-icon-btn:disabled { opacity: .4; cursor: default; }
+.rec-icon-btn--danger { color: var(--e-faint); }
+.rec-close { margin: -2px -6px 0 0; }
+@media (hover: hover) {
+  .rec-icon-btn:hover:not(:disabled) { background: rgba(18, 17, 16, .06); color: var(--e-ink); }
+  .rec-icon-btn--danger:hover:not(:disabled) { background: var(--e-danger-tint); color: var(--e-danger); }
+}
+
+/* Ação destrutiva da confirmação: cheia, em vermelho */
+.e-button.rec-danger { background: var(--e-danger); color: #fff; }
+@media (hover: hover) { .e-button.rec-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--e-danger) 85%, black); } }
+
+/* Formulário: rótulo em cima, campo, dica ou erro embaixo */
+.rec-form { display: flex; flex-direction: column; gap: 16px; }
+.rec-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rec-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rec-field > label { font-size: 13.5px; font-weight: 500; color: var(--e-ink-soft); }
+.rec-opt { font-weight: 400; color: var(--e-faint); }
+.rec-field[data-invalid="true"] .e-input { border-color: var(--e-danger); }
+.rec-field[data-invalid="true"] .e-input:focus { box-shadow: 0 0 0 4px var(--e-danger-tint); }
+.rec-hint { font-size: 12.5px; line-height: 1.4; color: var(--e-faint); }
+.rec-hint--bad { color: var(--e-danger); }
+.rec-textarea { height: auto; min-height: 84px; padding: 12px 16px; resize: vertical; line-height: 1.5; }
+.rec-money { font-weight: 500; }
+.rec-root input[type="date"].e-input { min-width: 0; }
+.rec-check { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--e-ink-soft); cursor: pointer; }
+.rec-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--e-ink); }
+.rec-error { padding: 10px 14px; border-radius: var(--e-r-sm); background: var(--e-danger-tint); color: var(--e-danger); font-size: 14px; line-height: 1.45; animation: e-fade var(--e-d2) both; }
+
+/* Celular: folha que sobe de baixo, botões em largura total */
+@keyframes rec-sheet { from { transform: translateY(100%); } to { transform: none; } }
+@media (max-width: 600px) {
+  .rec-backdrop { place-items: end stretch; padding: 0; }
+  .rec-modal, .rec-modal[data-size] {
+    width: 100%; max-height: calc(100dvh - 24px); border-radius: var(--e-r-lg) var(--e-r-lg) 0 0;
+    animation: rec-sheet var(--e-d3) var(--e-ease) both; padding-bottom: env(safe-area-inset-bottom);
+  }
+  .rec-modal::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--e-line-strong); }
+  .rec-head { padding: 24px 16px 0 20px; }
+  .rec-desc { padding: 8px 20px 0; }
+  .rec-body { padding: 16px 20px 4px; }
+  .rec-foot { padding: 14px 20px 20px; }
+  .rec-foot .e-button { flex: 1 1 0; }
+  .rec-foot-left { flex: none; }
+  .rec-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-backdrop, .rec-modal, .rec-modal[data-size], .rec-error { animation: none; }
+  .rec-icon-btn { transition: none; }
+}
+
+/* Ícone dentro dos botões do chat (lixeira na ação de excluir proposta pelo assistente). */
+.chat .btn > svg { flex: none; margin-right: 6px; }

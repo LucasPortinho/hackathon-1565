@@ -38,7 +38,7 @@ Tudo que é regra mora no banco. Cada run carrega um **snapshot** das regras e g
 | CNAEs permitidos e vedados | `PUT /api/config/cnaes/:cnae` (CNAE com `/`: use `%2F`), `DELETE` |
 | Termos vedados | `PUT /api/config/restricted-terms/:term` `{active}` |
 | Fundamentos legais e ordem na petição | `PUT /api/config/legal-basis/:id`, `PUT /api/config/peticao-iss-fundamentos` |
-| Pct. poupança, Selic, Chaos, data de referência | `PUT /api/settings` |
+| Pct. poupança e Selic escolhida (null = taxa do dia); data de referência só com o token | `PUT /api/settings` |
 
 Exemplo: trocar o teto e ver o efeito na hora:
 
@@ -53,8 +53,7 @@ Parâmetros inválidos são rejeitados (400). Ver tudo: `GET /api/config`.
 | Método | Rota | Função |
 |---|---|---|
 | POST | `/api/chat` | assistente (ver abaixo) |
-| POST | `/api/agent` | roda o agente (`mode` live/replay, `scenarioId`, `input`) |
-| GET | `/api/scenarios` | os 3 casos da demo |
+| POST | `/api/agent` | roda o agente de documentos (`input`); sempre ao vivo |
 | GET | `/api/runs`, `/api/runs/:id` | histórico e Audit Trail de cada run |
 | POST | `/api/runs/:id/confirm` | registra a nota ou despesa da análise (`{permitirDuplicata?}`) |
 | POST | `/api/runs/:id/desfazer` | desfaz a confirmação em até 24 h (o registro sai do ledger) |
@@ -110,9 +109,9 @@ npm run eval -- --modo=emprio --ids=P1,A1
 - Login por e-mail e senha (`POST /api/auth/login`). A senha fica só como hash scrypt; a sessão vai num cookie `httpOnly` e o banco guarda só o SHA-256 do token. Toda rota `/api` exige sessão, menos o login. Tentativas de login têm limite por IP (`LOGIN_PER_MINUTE`, padrão 10).
 - Cada conta é um MEI: perfil, notas, despesas, runs e conversas são filtrados pela conta da sessão. Uma conta não vê, não paga e não confirma nada de outra.
 - Com a sessão, a pessoa edita o próprio perfil e `pctPoupanca`/`selicAnual` em `PUT /api/settings`.
-- Exigem `x-admin-token` igual a `ADMIN_TOKEN` (sem a variável, ficam desligadas): escritas de regras (`/api/config`), `POST /api/demo/reset` e, em `PUT /api/settings`, `demoNow` e `chaosCaso1`, que valem para todas as contas. Um pedido só com o token age como a conta da demonstração.
+- Exigem `x-admin-token` igual a `ADMIN_TOKEN` (sem a variável, ficam desligadas): escritas de regras (`/api/config`), `POST /api/demo/reset` e, em `PUT /api/settings`, `demoNow` (data de referência para scripts e testes; o padrão é null, a data real de São Paulo). O parâmetro `?now=` das rotas também só vale com o token. Um pedido só com o token age como a conta da demonstração.
 - Conta da demonstração: criada pelo seed com `DEMO_USER_EMAIL` e `DEMO_USER_PASSWORD` (padrão `rafael@emprio.demo` / `emprio-demo`; troque a senha fora do ambiente local). Dados de antes das contas passam a ser dela.
-- `CORS_ORIGINS` lista as origens aceitas. `/api/chat` e `/api/agent` têm três limites: por IP e por minuto (`LIMIT_PER_MINUTE`, em memória), **por conta e por dia no banco** (`LIMIT_PER_DAY`, padrão 200, vale entre instâncias) e uma trava global por instância (`LIMIT_GLOBAL_PER_DAY`, padrão 5000). Configure também o limite de gasto no console da Anthropic.
+- `CORS_ORIGINS` lista as origens aceitas. `/api/chat` e `/api/agent` têm três limites: por IP e por minuto (`LIMIT_PER_MINUTE`, em memória), **por conta e por dia no banco** (o limite do plano da conta, 20 no Grátis e 300 no Pro, nunca acima de `LIMIT_PER_DAY`, padrão 1000; vale entre instâncias) e uma trava global por instância (`LIMIT_GLOBAL_PER_DAY`, padrão 5000). Configure também o limite de gasto no console da Anthropic.
 - Arquivos são validados antes do modelo: tipo real pelos primeiros bytes, até 3,5 MB, PDF com até 10 páginas e sem senha, XML sem DOCTYPE/ENTITY.
 - A fila de confirmação também vale por instância.
 
@@ -123,7 +122,7 @@ npm run eval -- --modo=emprio --ids=P1,A1
 - Apagar uma conversa apaga as análises não confirmadas dela. Apagar a conta apaga tudo (perfil, notas, despesas, análises, DAS, alertas, preferências, conversas e sessões).
 
 ## Deploy (Vercel, não testado)
-Projeto com *Root Directory* `backend` (`api/index.ts`, `vercel.json`). Variáveis: `DATABASE_URL` (Postgres; PGlite não roda lá), `ANTHROPIC_API_KEY`, `ADMIN_TOKEN`, `CORS_ORIGINS` (URL do frontend), `TRUST_PROXY=1`. Rode `npm run db:setup` uma vez contra o banco antes. Em outro host Node: `npm ci --omit=dev && npm start`.
+Projeto com *Root Directory* `backend` (`api/index.ts`, `vercel.json`). Variáveis: `DATABASE_URL` (Postgres; PGlite não roda lá), `ANTHROPIC_API_KEY`, `ADMIN_TOKEN`, `CORS_ORIGINS` (URL do frontend), `TRUST_PROXY=1` (número de proxies confiáveis na frente da API; vazio = não confia em x-forwarded-for), `BILLING_MODE=mock` (libera o checkout simulado dos planos pagos em produção; sem ele, 501 BILLING_UNAVAILABLE), `DEMO_USER_PASSWORD` (em produção, sem ela a conta de demonstração não é criada). Rode `npm run db:setup` uma vez contra o banco antes. Em outro host Node: `npm ci --omit=dev && npm start`.
 
 ## Banco já existente
 O seed não sobrescreve valores gravados. Banco criado antes de 28/11 à tarde continua com o modelo antigo e Selic 15%: atualize por `PUT /api/config/parameters/modelId`, `.../selicAnualPadrao` e `PUT /api/settings`.
@@ -141,9 +140,9 @@ O seed não sobrescreve valores gravados. Banco criado antes de 28/11 à tarde c
 
 `possivelDuplicata` na resposta de `/api/agent` permite avisar antes do clique. "Agora não" é simplesmente não confirmar.
 
-## Replay
+## Sem respostas gravadas
 
-O replay (explícito ou como reserva do live) e o Chaos Mode do cenário só valem quando a entrada é o **texto do próprio cenário**; espaços e quebras de linha podem variar. Texto diferente ou foto: `mode: "replay"` responde 400 `REPLAY_INPUT_MISMATCH`, e uma falha no live não usa resposta gravada.
+Não há replay nem Chaos Mode em produção. Os testes injetam um roteiro do modelo no container (`createContainer(db, { agentDriver })`, em `tests/fixtures/agent.ts`) e o chaos do Caso 1 é um gancho de teste de `runAgent` (`firstExtraction`).
 
 ## Neon
 
@@ -151,4 +150,12 @@ Crie um projeto no Neon, copie a connection string para `DATABASE_URL` e rode `n
 
 ## Modo live
 
-Sem `ANTHROPIC_API_KEY`, ou se o live falhar, o run cai para replay quando há `scenarioId` **e a entrada é o texto dele**, com `fallbackReason` preenchido.
+Sem `ANTHROPIC_API_KEY`: 503 `LIVE_UNAVAILABLE`. Se o modelo falhar no meio: 502 `LIVE_FAILED` (com o `runId`; a análise fica no histórico) e a interface oferece "Tentar de novo".
+
+## Conta, senha e boas-vindas
+
+`POST /api/auth/signup`, `POST /api/auth/forgot` (sempre 204) e `POST /api/auth/reset` são públicas e têm o limite por minuto do login. **Não há serviço de e-mail:** o link de redefinição (`APP_URL/redefinir-senha?token=…`, 30 min, uso único) vai para o log do servidor. `GET /api/onboarding/cnpj/:cnpj` consulta a BrasilAPI (reserva: CNPJá); `POST /api/onboarding` busca de novo e salva o perfil; `POST /api/onboarding/pular` deixa o perfil para depois.
+
+## Planos
+
+`GET /api/plans` (público), `GET/POST /api/subscription` e `POST /api/subscription/cancel`. Sem pagamento: o checkout é simulado (`provider = "mock"`) e o cancelamento volta ao Grátis na hora.

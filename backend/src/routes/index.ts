@@ -9,6 +9,8 @@ import { crmController } from "../controllers/crm.controller.js";
 import { configController } from "../controllers/config.controller.js";
 import { chatController } from "../controllers/chat.controller.js";
 import { pendenciasController } from "../controllers/pendencias.controller.js";
+import { planController } from "../controllers/plan.controller.js";
+import { onboardingController } from "../controllers/onboarding.controller.js";
 import { profileController, settingsController, demoController } from "../controllers/profile.controller.js";
 import { accountController, authController, conversationsController } from "../controllers/account.controller.js";
 
@@ -16,13 +18,20 @@ export function registerRoutes(app: FastifyInstance, s: Services) {
   app.get("/health", async () => ({ ok: true }));
 
   const agent = agentController(s);
-  app.get("/api/scenarios", agent.scenarios);
   app.post("/api/agent", agent.run);
 
   const auth = authController(s);
   app.post("/api/auth/login", auth.login);
   app.post("/api/auth/logout", auth.logout);
   app.get("/api/auth/me", auth.me);
+  app.post("/api/auth/signup", auth.signup);
+  app.post("/api/auth/forgot", auth.forgot);
+  app.post("/api/auth/reset", auth.reset);
+
+  const onboarding = onboardingController(s);
+  app.get("/api/onboarding/cnpj/:cnpj", onboarding.cnpj);
+  app.post("/api/onboarding", onboarding.complete);
+  app.post("/api/onboarding/pular", onboarding.skip);
 
   const account = accountController(s);
   app.get("/api/privacy", account.privacy);
@@ -49,6 +58,8 @@ export function registerRoutes(app: FastifyInstance, s: Services) {
 
   const ledger = ledgerController(s);
   app.get("/api/ledger", ledger.list);
+  app.post("/api/ledger/notas", ledger.createNota);
+  app.post("/api/ledger/despesas", ledger.createDespesa);
   app.post("/api/ledger/notas/:id/pagar", ledger.markPaid);
   app.patch("/api/ledger/notas/:id", ledger.updateNota);
   app.delete("/api/ledger/notas/:id", ledger.removeNota);
@@ -62,6 +73,12 @@ export function registerRoutes(app: FastifyInstance, s: Services) {
   app.get("/api/alertas", pend.alertas);
   app.post("/api/alertas/:chave/dispensar", pend.dispensar);
 
+  const plan = planController(s);
+  app.get("/api/plans", plan.list);
+  app.get("/api/subscription", plan.current);
+  app.post("/api/subscription", plan.subscribe);
+  app.post("/api/subscription/cancel", plan.cancel);
+
   const treasury = treasuryController(s);
   app.get("/api/treasury/limit", treasury.limit);
   app.get("/api/treasury/das", treasury.das);
@@ -71,6 +88,9 @@ export function registerRoutes(app: FastifyInstance, s: Services) {
   const crm = crmController(s);
   app.get("/api/crm/clients", crm.clients);
   app.get("/api/crm/clients/:key/cobranca", crm.cobranca);
+  app.post("/api/crm/clients", crm.create);
+  app.patch("/api/crm/clients/:id", crm.update);
+  app.delete("/api/crm/clients/:id", crm.remove);
 
   const profile = profileController(s);
   app.get("/api/profile", profile.get);

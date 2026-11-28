@@ -1,0 +1,128 @@
+/* ─────────────────────────────────────────────────────────────
+   Emprio · design system
+   Uma fonte só de verdade para a landing, o login e o app.
+   Papel quente, tinta quase preta e um laranja só. Tudo que é
+   decisão visual (cor, tipo, espaço, raio, sombra, movimento)
+   nasce aqui; as telas apenas combinam.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  /* Cor */
+  --e-paper: #F7F5F0;        /* fundo da página */
+  --e-paper-deep: #EFECE5;   /* faixas e áreas recuadas */
+  --e-surface: #FFFFFF;      /* janelas, cards, campos */
+  --e-ink: #121110;          /* texto e botão primário */
+  --e-ink-soft: #2A2825;
+  --e-muted: #5F5B54;        /* texto de apoio (AA sobre papel) */
+  --e-faint: #77726A;        /* legendas, metadados */
+  --e-line: #E5E1D8;         /* divisórias */
+  --e-line-strong: #D3CEC3;  /* bordas de campo */
+  --e-brand: #CB491A;        /* o laranja: um gesto por tela */
+  --e-brand-ink: #A33A12;    /* laranja como texto sobre claro */
+  --e-brand-tint: #F7E7DD;   /* fundo de destaque */
+  --e-brand-light: #F08A5D;  /* laranja sobre escuro */
+  --e-ok: #157347;  --e-ok-tint: #E3F1E8;
+  --e-warn: #B45309; --e-warn-tint: #FBEEDC;
+  --e-danger: #B42318; --e-danger-tint: #FBE6E3;
+  --e-night: #121110;        /* seções escuras */
+  --e-night-line: #2E2B27;
+  --e-night-text: #F4F2EC;
+  --e-night-muted: #A39E94;
+
+  /* Tipo: Geist. Display aperta o tracking; texto corrido respira. */
+  --e-font: 'Geist', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --e-mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
+  --e-t-display: clamp(52px, 7.6vw, 120px);
+  --e-t-h1: clamp(40px, 5.2vw, 76px);
+  --e-t-h2: clamp(32px, 4vw, 56px);
+  --e-t-h3: clamp(22px, 2vw, 28px);
+  --e-t-title: 19px;
+  --e-t-lead: clamp(17px, 1.4vw, 20px);
+  --e-t-body: 15px;
+  --e-t-small: 13px;
+  --e-t-micro: 12px;
+  --e-track-display: -0.055em;
+  --e-track-head: -0.04em;
+  --e-track-title: -0.02em;
+
+  /* Espaço: escala de 4 */
+  --e-s1: 4px; --e-s2: 8px; --e-s3: 12px; --e-s4: 16px; --e-s5: 24px;
+  --e-s6: 32px; --e-s7: 48px; --e-s8: 64px; --e-s9: 96px; --e-s10: 144px;
+  --e-pad: clamp(20px, 5vw, 72px);
+  --e-max: 1240px;
+  --e-section: clamp(112px, 16vh, 200px);
+
+  /* Forma */
+  --e-r-xs: 8px; --e-r-sm: 12px; --e-r-md: 16px; --e-r-lg: 22px; --e-r-xl: 28px; --e-r-pill: 999px;
+  --e-shadow-1: 0 1px 2px rgba(18, 17, 16, .05), 0 1px 1px rgba(18, 17, 16, .03);
+  --e-shadow-2: 0 1px 2px rgba(18, 17, 16, .05), 0 10px 28px -8px rgba(18, 17, 16, .12);
+  --e-shadow-3: 0 2px 4px rgba(18, 17, 16, .04), 0 30px 70px -20px rgba(18, 17, 16, .22);
+
+  /* Movimento: sai rápido, assenta devagar. Nada quica. */
+  --e-ease: cubic-bezier(.16, 1, .3, 1);
+  --e-ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --e-d1: .15s; --e-d2: .3s; --e-d3: .6s; --e-d4: .9s;
+}
+
+/* ── Componentes base: valem em qualquer tela ─────────────── */
+
+/* Botão. Variantes por modificador; tamanho por --sm / --lg. */
+.e-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  height: 44px; padding: 0 20px; border: 0; border-radius: var(--e-r-pill);
+  font: 500 15px/1 var(--e-font); letter-spacing: -.01em; text-decoration: none; white-space: nowrap;
+  background: var(--e-ink); color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--e-d1), color var(--e-d1), box-shadow var(--e-d2) var(--e-ease), transform var(--e-d2) var(--e-ease);
+}
+.e-button:active:not(:disabled) { transform: scale(.97); transition-duration: .08s; }
+.e-button:disabled, .e-button[aria-disabled="true"] { opacity: .4; cursor: default; }
+.e-button svg { flex: none; transition: transform var(--e-d2) var(--e-ease); }
+.e-button--sm { height: 36px; padding: 0 15px; font-size: 14px; }
+.e-button--lg { height: 54px; padding: 0 26px; font-size: 16px; }
+.e-button--block { width: 100%; }
+.e-button--brand { background: var(--e-brand); }
+.e-button--light { background: #fff; color: var(--e-ink); }
+.e-button--quiet { background: transparent; color: var(--e-ink); box-shadow: inset 0 0 0 1px var(--e-line-strong); }
+.e-button--ghost { background: transparent; color: var(--e-ink); }
+.e-button--danger { background: transparent; color: var(--e-danger); box-shadow: inset 0 0 0 1px #E9B7B0; }
+@media (hover: hover) {
+  .e-button:hover:not(:disabled) { background: var(--e-ink-soft); }
+  .e-button:hover:not(:disabled) svg { transform: translateX(2px); }
+  .e-button--brand:hover:not(:disabled) { background: var(--e-brand-ink); }
+  .e-button--light:hover:not(:disabled) { background: #F4F2EC; }
+  .e-button--quiet:hover:not(:disabled), .e-button--ghost:hover:not(:disabled) { background: rgba(18, 17, 16, .05); }
+  .e-button--danger:hover:not(:disabled) { background: var(--e-danger-tint); }
+}
+
+/* Link de texto com sublinhado fino */
+/* Link de texto: sem sublinhado; peso e cor fazem o papel. */
+.e-textlink { color: var(--e-ink); font-weight: 500; text-decoration: none; transition: color var(--e-d1); }
+.e-textlink:hover { color: var(--e-ink-soft); }
+
+/* Campo: rótulo em cima, caixa clara, foco em tinta */
+.e-input {
+  width: 100%; height: 48px; padding: 0 16px; box-sizing: border-box;
+  border: 1px solid var(--e-line-strong); border-radius: var(--e-r-sm); background: var(--e-surface);
+  font: 400 16px var(--e-font); color: var(--e-ink); outline: none;
+  transition: border-color var(--e-d1), box-shadow var(--e-d2) var(--e-ease);
+}
+.e-input::placeholder { color: var(--e-faint); }
+.e-input:focus { border-color: var(--e-ink); box-shadow: 0 0 0 4px rgba(18, 17, 16, .07); }
+
+/* Janela de produto: a mesma moldura da landing, usada no app */
+.e-window { background: var(--e-surface); border: 1px solid var(--e-line); border-radius: var(--e-r-lg); box-shadow: var(--e-shadow-3); }
+
+/* Rótulo de seção: discreto, sem caixa alta */
+.e-label { font: 500 var(--e-t-small)/1.3 var(--e-font); color: var(--e-muted); }
+
+/* Número tabular para valores */
+.e-num { font-variant-numeric: tabular-nums; }
+
+/* Entrada padrão: sobe pouco e assenta */
+@keyframes e-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes e-fade { from { opacity: 0; } to { opacity: 1; } }
+
+::selection { background: rgba(203, 73, 26, .2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .e-button, .e-button svg, .e-input { transition: none; }
+}

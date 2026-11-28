@@ -1,8 +1,5 @@
 // Roteamento determinístico: o que a pessoa pede e quais ferramentas a resposta exige.
-import { SCENARIOS, SCENARIO_IDS } from "../demo/scenarios.js";
-import { isScenarioInput } from "../demo/match.js";
 import { normalizeText } from "../harness/guards.js";
-import type { ScenarioId } from "../contracts/index.js";
 import type { ChatRequest } from "./contract.js";
 
 export interface Intent { nome: string; exige: string[] } // basta UMA das ferramentas de `exige`
@@ -17,6 +14,8 @@ const RULES: { nome: string; re: RegExp; exige: string[] }[] = [
   { nome: "PENDENCIAS", re: /o que (eu )?(preciso|tenho que|devo) (fazer|pagar|resolver)|pendenc|alguma coisa (pra|para) (pagar|resolver)|o que (esta|ta) (vencendo|atrasado)|meus alertas|tenho algo (pra|para) pagar/, exige: ["ver_pendencias"] },
   { nome: "REGISTROS", re: /minhas notas|minhas despesas|notas (que|do|da|de) (registrei|mes|cliente)|o que (eu )?registrei|quanto (eu )?(gastei|recebi)|(documento|notificacao|nota|arquivo) que (eu )?(mandei|enviei)/, exige: ["consultar_registros", "buscar_documentos", "listar_clientes"] },
   { nome: "ACAO", re: /\b(marca|marcar|marque|desmarca)\b|\bja paguei\b|me pagou|pagou (a|o|minha|meu)|recebi o pagamento|\b(apaga|apagar|apague|exclui|excluir|exclua|remove|remover|cancela|cancelar)\b.{0,30}\b(nota|despesa|registro|lancamento)/, exige: ["preparar_acao", "consultar_registros"] },
+  { nome: "CADASTRO", re: /\b(cadastr\w*|recadastr\w*)\b.{0,40}\bclientes?\b|\bclientes?\b.{0,30}\bcadastr\w*|\bnovo cliente\b|\b(adiciona|adicionar|adicione|inclui|incluir|inclua|edita|editar|edite|altera|alterar|altere|muda|mudar|mude|atualiza|atualizar|atualize|apaga|apagar|apague|exclui|excluir|exclua|remove|remover|remova)\b.{0,20}\b(o |um |a |do |da )?(cliente|telefone do cliente|cadastro)\b/, exige: ["preparar_cliente", "listar_clientes"] },
+  { nome: "LANCAMENTO", re: /\b(lanca|lancar|lance|registra|registrar|registre|anota|anotar|anote|adiciona|adicionar|adicione)\b.{0,30}\b(nota|despesa|gasto|receita)\b|\b(corrige|corrigir|corrija|altera|alterar|altere|muda|mudar|mude)\b.{0,30}\b(nota|despesa)\b/, exige: ["preparar_registro", "consultar_registros"] },
   { nome: "VEDACAO", re: /posso (ser mei|abrir mei)|pode ser mei|atividade (permitida|vedada)|sou \w+.*mei/, exige: ["verificar_atividade", "consultar_cnae", "buscar_legislacao"] },
 ];
 
@@ -36,14 +35,10 @@ export function isSmallTalk(mensagem: string): boolean {
   return t.length <= 60 && SMALL_TALK.test(t) && detectIntents(mensagem).length === 0;
 }
 
-export function matchScenario(mensagem: string): ScenarioId | undefined {
-  return SCENARIO_IDS.find((id) => isScenarioInput({ kind: "text", text: mensagem }, SCENARIOS[id].text));
-}
 
 /** Documento ou pedido de registro: vai direto ao pipeline com o Harness de documentos. */
 export function isDocumentRequest(req: Pick<ChatRequest, "mensagem" | "anexo">): boolean {
   if (req.anexo) return true;
-  if (matchScenario(req.mensagem)) return true;
   const t = normalizeText(req.mensagem);
   // Pergunta ("posso emitir nota de 15 mil?", "devo…", "dá pra…") nunca vira pedido de registro.
   const pergunta = req.mensagem.trim().endsWith("?") || /^(posso|pode|devo|preciso|da pra|e possivel|como|quanto|qual|se eu)\b/.test(t.trim());

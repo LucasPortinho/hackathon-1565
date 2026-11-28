@@ -1,6 +1,41 @@
 html, body { margin: 0; }
 /* Regras de página do design, limitadas a cada tela. */
-.pg-auth a { color: #161616; }
+.pg-auth a { color: #161616; text-underline-offset: 3px; transition: color .15s; }
 .pg-auth a:hover { color: #4A4843; }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* ── Telas do app (/app) ──
+   As cores, o tipo e o movimento vêm de design/tokens.css. Aqui ficam só os
+   estados compartilhados pelos painéis: foco, hover, pressionado e chegada. */
+.e-app {
+  --ink: var(--e-ink); --muted: var(--e-muted); --line: var(--e-line); --paper: var(--e-paper); --orange: var(--e-brand);
+  --ease-out: var(--e-ease);
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; caret-color: var(--e-brand); text-rendering: optimizeLegibility;
+}
+.e-app * { scrollbar-width: thin; scrollbar-color: var(--e-line-strong) transparent; }
+.e-app :focus-visible { outline: 2px solid var(--e-ink); outline-offset: 2px; }
+.e-app input::placeholder { color: var(--e-faint); opacity: 1; }
+.e-app summary::-webkit-details-marker { display: none; }
+.e-app summary { list-style: none; }
+
+/* Botões e linhas clicáveis: e-pri (tinta), e-sec / e-tile (contorno) */
+.e-btn { -webkit-tap-highlight-color: transparent; transition: box-shadow var(--e-d2) var(--e-ease), transform var(--e-d2) var(--e-ease), background-color var(--e-d1), color var(--e-d1), border-color var(--e-d1); }
+.e-btn:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(.97); transition-duration: .08s; }
+.e-btn[aria-disabled="true"] { cursor: default !important; }
+@media (hover: hover) {
+  .e-pri:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--e-ink-soft); }
+  .e-sec:hover:not(:disabled), .e-tile:hover:not(:disabled) { background-color: rgba(18, 17, 16, .05); }
+}
+
+/* Barra que enche */
+.e-fill { transition: width var(--e-d4) var(--e-ease), background-color .3s; }
+
+/* Chegada de uma tela */
+.e-view { animation: e-rise .5s var(--e-ease) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .e-view { animation-name: e-fade; }
+  .e-btn:active:not(:disabled) { transform: none; }
+  .e-fill { transition: none; }
+}

@@ -92,14 +92,14 @@ export const buscarDocumentos: ChatTool<{ consulta?: string }> = {
 };
 
 const acaoSchema = z.object({
-  tipo: z.enum(["MARCAR_NOTA_PAGA", "MARCAR_DAS_PAGO", "EXCLUIR_NOTA", "EXCLUIR_DESPESA"]),
+  tipo: z.enum(["MARCAR_NOTA_PAGA", "MARCAR_NOTA_ABERTA", "MARCAR_DAS_PAGO", "EXCLUIR_NOTA", "EXCLUIR_DESPESA"]),
   id: z.string().trim().min(1).max(80).optional(),
   competencia: z.string().optional(),
 }).strict();
 
 export const prepararAcao: ChatTool<z.infer<typeof acaoSchema>> = {
   name: "preparar_acao",
-  description: "Prepara um botão para a pessoa confirmar uma ação: marcar nota como paga (id da nota), marcar DAS como pago (competencia AAAA-MM) ou excluir nota ou despesa (id). Não executa nada. Use os ids de consultar_registros.",
+  description: "Prepara um botão para a pessoa confirmar uma ação: marcar nota como paga ou voltar para em aberto (id da nota), marcar DAS como pago (competencia AAAA-MM) ou excluir nota ou despesa (id). Não executa nada. Use os ids de consultar_registros.",
   schema: acaoSchema,
   async run(i, ctx): Promise<ChatToolResult> {
     const aviso = "A ação NÃO foi feita. Um botão aparece abaixo da resposta: diga que a pessoa precisa confirmar nele.";
@@ -119,17 +119,20 @@ export const prepararAcao: ChatTool<z.infer<typeof acaoSchema>> = {
       };
     }
     if (!i.id) return fail("Informe o id do registro (use consultar_registros).");
-    if (i.tipo === "MARCAR_NOTA_PAGA" || i.tipo === "EXCLUIR_NOTA") {
+    if (i.tipo === "MARCAR_NOTA_PAGA" || i.tipo === "MARCAR_NOTA_ABERTA" || i.tipo === "EXCLUIR_NOTA") {
       const n = ctx.ledger.notas.find((x) => x.id === i.id);
       if (!n) return fail("Nota não encontrada. Use consultar_registros para achar o id.");
       if (i.tipo === "MARCAR_NOTA_PAGA" && n.pago) return fail("Essa nota já está paga.");
+      if (i.tipo === "MARCAR_NOTA_ABERTA" && !n.pago) return fail("Essa nota já está em aberto.");
       const desc = `nota de ${formatBrl(n.valor)} de ${n.tomadorNome} (${dataBr(n.dataEmissao)})`;
       return {
         ok: true, sources, dados: { aviso },
         facts: [{ tipo: "BRL", valor: n.valor, rotulo: `Nota de ${n.tomadorNome} em ${dataBr(n.dataEmissao)}`, fonteId: "LEDGER" }],
         acao: i.tipo === "MARCAR_NOTA_PAGA"
           ? { tipo: "MARCAR_NOTA_PAGA", notaId: n.id, rotulo: `Marcar a ${desc} como paga` }
-          : { tipo: "EXCLUIR_REGISTRO", registro: "nota", id: n.id, rotulo: `Excluir a ${desc}` },
+          : i.tipo === "MARCAR_NOTA_ABERTA"
+            ? { tipo: "MARCAR_NOTA_ABERTA", notaId: n.id, rotulo: `Voltar a ${desc} para em aberto` }
+            : { tipo: "EXCLUIR_REGISTRO", registro: "nota", id: n.id, rotulo: `Excluir a ${desc}` },
       };
     }
     const d = ctx.ledger.despesas.find((x) => x.id === i.id);

@@ -1,6 +1,7 @@
 // Título da conversa gerado pelo modelo, com queda para a mensagem cortada.
 import { describe, expect, it } from "vitest";
-import { ReplayModelClient, type AnthropicMessageLike } from "../src/agent/model.js";
+import type { AnthropicMessageLike } from "../src/agent/model.js";
+import { ReplayModelClient } from "./fixtures/model.js";
 import { cleanTitle, generateTitle } from "../src/chat/title.js";
 
 const text = (t: string): AnthropicMessageLike => ({ content: [{ type: "text", text: t }], stop_reason: "end_turn" });

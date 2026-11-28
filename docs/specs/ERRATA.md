@@ -13,3 +13,5 @@ Onde houver conflito, esta errata vale sobre os demais documentos.
 | E7 | Modelo único `claude-haiku-4-5-20251001` | `claude-haiku-5-5` (decisão do usuário), com `effort: low` | Teste ao vivo no pipeline: 12/12 contra 11/12, ~40% mais rápido |
 | E8 | Selic 15% | 13,75% (BCB SGS 432, 28/11/2026) | Valor desatualizado |
 | E9 | PLANO-FASE-2: tabela `chat_turns` e `GET /api/chat/:id` | Não construídos; o cliente envia o histórico | Ordem de corte (R4) |
+| E10 | Nada é persistido no servidor; estado no `localStorage` (00 §1.1 P12) | Contas com login; conversas, análises e registros no banco, por conta. O arquivo enviado não é guardado (só tipo, hash e dados lidos). Aviso de privacidade versionado, exportação, exclusão da conta e retenção (SPEC §9 D-3) | Produto com usuários reais |
+| E11 | Registro com a data da análise | Data do documento (competência da NFS-e, emissão da NF-e, data do recibo), se válida; senão a da análise (SPEC §9 D-2) | Nota de dezembro lida em janeiro contava no teto do ano errado |

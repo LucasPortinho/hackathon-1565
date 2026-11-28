@@ -22,7 +22,8 @@ export class ConfigService {
   constructor(private readonly repos: Repositories) {}
 
   async loadRules(): Promise<Rules> {
-    const rows = await this.repos.config.all();
+    // As quatro leituras são independentes: em paralelo, uma ida ao banco em vez de quatro.
+    const [rows, cnaes, terms, legal] = await Promise.all([this.repos.config.all(), this.repos.cnaes.all(), this.repos.terms.all(), this.repos.legal.all()]);
     const kv = new Map(rows.map((r) => [r.key, r.value]));
     const params = {} as Params;
     for (const name of PARAM_NAMES) {
@@ -40,15 +41,14 @@ export class ConfigService {
       if (typeof v !== "string") throw new HttpError(500, "CONFIG_MISSING", `prompt.tool.${t} ausente`);
       tools[t] = v;
     }
-    const cnaes = await this.repos.cnaes.all();
     const active = cnaes.filter((c) => c.active);
     const cnaesPermitidos = active
       .filter((c) => c.kind === "PERMITIDO")
       .map((c) => ({ cnae: c.cnae, ocupacao: c.ocupacao, itemLc116: c.itemLc116 ?? "", descricaoServico: c.descricaoServico ?? "" }));
     const cnaesVedados = active.filter((c) => c.kind === "VEDADO").map((c) => c.cnae);
-    const palavrasVedadas = (await this.repos.terms.all()).filter((t) => t.active).map((t) => t.term);
+    const palavrasVedadas = terms.filter((t) => t.active).map((t) => t.term);
     const legalBasis: Record<string, LegalBasisEntry> = {};
-    for (const l of await this.repos.legal.all()) {
+    for (const l of legal) {
       if (l.active) legalBasis[l.id] = { id: l.id, citacao: l.citacao, texto: l.texto };
     }
     const fundamentos = kv.get("peticao.iss.fundamentos");

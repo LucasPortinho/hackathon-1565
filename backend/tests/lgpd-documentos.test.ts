@@ -1,6 +1,7 @@
 // SPEC Parte II: aviso de privacidade, XML de nota pelo chat, duplicata pelo documento, exclusão de conversa e de conta,
 // exportação, retenção e validação de PDF. Tudo pela API, com banco em memória e sem chave da Anthropic.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { TEST_DEPS, TEST_NOW } from "./fixtures/agent.js";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.js";
 import { createContainer, type Container } from "../src/container.js";
@@ -48,8 +49,9 @@ beforeAll(async () => {
   delete process.env.ANTHROPIC_API_KEY;
   handle = createDb("pglite:memory");
   await handle.migrate();
-  c = createContainer(handle.db);
+  c = createContainer(handle.db, TEST_DEPS);
   await seedDefaults(c.repos);
+  await c.services.settings.update({ demoNow: TEST_NOW });
   app = buildApp(c, { adminToken: "segredo", corsOrigins: [], limits: { perMinute: 1000, perDay: 10_000 }, loginPerMinute: 1000 });
   await app.ready();
 }, 60_000);

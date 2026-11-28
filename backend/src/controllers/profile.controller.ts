@@ -21,10 +21,10 @@ export const profileController = (s: Services) => ({
 export const settingsController = (s: Services) => ({
   get: async (req: FastifyRequest, reply: FastifyReply) => reply.send(await s.settings.get(uid(req))),
   update: async (req: FastifyRequest, reply: FastifyReply) => {
-    // demoNow e chaosCaso1 mudam a aplicação para todas as contas: só com o token de administração.
+    // demoNow muda a data da aplicação para todas as contas: só com o token de administração (scripts e testes).
     const body = (req.body ?? {}) as Record<string, unknown>;
-    if (("demoNow" in body || "chaosCaso1" in body) && !req.isAdmin) {
-      throw new HttpError(401, "UNAUTHORIZED", "Data simulada e erro provocado só com o cabeçalho x-admin-token.");
+    if ("demoNow" in body && !req.isAdmin) {
+      throw new HttpError(401, "UNAUTHORIZED", "Data de referência só com o cabeçalho x-admin-token.");
     }
     return reply.send(await s.settings.update(body, uid(req)));
   },

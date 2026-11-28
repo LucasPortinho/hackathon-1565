@@ -29,8 +29,10 @@ export class AccountService {
       geradoEm: this.clock().toISOString(),
       conta: { id: user.id, email: user.email, nome: user.nome, criadaEm: user.createdAt, privacidade: { versao: user.privacyVersion, aceitoEm: user.privacyAcceptedAt } },
       perfil: (await this.repos.profile.get(userId)) ?? null,
+      clientes: (await this.repos.clientes.list(userId)).map(({ userId: _u, ...c }) => c),
       notas: await this.repos.ledger.notas(userId),
       despesas: await this.repos.ledger.despesas(userId),
+      assinaturas: (await this.repos.subscriptions.history(userId)).map(({ userId: _u, ...a }) => a),
       dasPagos: (await this.repos.das.all(userId)).map(({ userId: _u, ...d }) => d),
       analises: (await this.repos.runs.all(userId)).map(({ userId: _u, ...r }) => r),
       conversas: await Promise.all(conversas.map(async (c) => ({
@@ -44,6 +46,7 @@ export class AccountService {
     await this.repos.conversations.deleteAll(userId);
     await this.repos.runs.clear(userId);
     await this.repos.ledger.clear(userId);
+    await this.repos.clientes.clear(userId);
     await this.repos.profile.delete(userId);
     await this.repos.config.deleteUser(userId);
     await this.repos.users.delete(userId); // sessões em cascata

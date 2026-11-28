@@ -1,12 +1,13 @@
 // Achados da auditoria: regras sem autenticação, termo que quebrava a análise, entradas inválidas e custo aberto.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { TEST_DEPS, TEST_NOW } from "./fixtures/agent.js";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.js";
 import { createContainer } from "../src/container.js";
 import { createDb, type DbHandle } from "../src/db/client.js";
 import { DEMO_USER, seedDefaults } from "../src/db/seed.js";
 import { meiLegalBoundaryGuard } from "../src/harness/guards.js";
-import { SCENARIOS } from "../src/demo/scenarios.js";
+import { SCENARIOS } from "./fixtures/scenarios.js";
 import { PRIVACY_VERSION } from "../src/defaults/privacidade.js";
 
 let handle: DbHandle;
@@ -28,8 +29,9 @@ beforeAll(async () => {
   delete process.env.ANTHROPIC_API_KEY;
   handle = createDb("pglite:memory");
   await handle.migrate();
-  const c = createContainer(handle.db);
+  const c = createContainer(handle.db, TEST_DEPS);
   await seedDefaults(c.repos);
+  await c.services.settings.update({ demoNow: TEST_NOW });
   app = buildApp(c, { adminToken: "segredo", corsOrigins: ["http://localhost:3000"], limits: { perMinute: 3, perDay: 100 }, loginPerMinute: 5 });
   await app.ready();
   cookie = cookieOf(await login());
@@ -39,7 +41,7 @@ afterAll(async () => { await app?.close(); await handle?.close(); if (savedKey) 
 const WRITES: [string, string, object?][] = [
   ["PUT", "/api/config/prompts/system", { value: "x" }], ["PUT", "/api/config/restricted-terms/abc", { active: true }],
   ["PUT", "/api/config/legal-basis/LB_X", { citacao: "Lei falsa", texto: "x" }], ["DELETE", "/api/config/cnaes/4321-5%2F00"],
-  ["PUT", "/api/profile", {}], ["PUT", "/api/settings", { chaosCaso1: false }], ["POST", "/api/demo/reset"],
+  ["PUT", "/api/profile", {}], ["PUT", "/api/settings", { demoNow: "2026-01-01" }], ["POST", "/api/demo/reset"],
 ];
 
 describe("escritas exigem token", () => {
@@ -58,7 +60,7 @@ describe("escritas exigem token", () => {
     expect((await app.inject({ method: "PUT", url: "/api/profile", headers: { cookie }, payload: profile })).statusCode).toBe(200);
     expect((await app.inject({ method: "PUT", url: "/api/settings", headers: { cookie }, payload: { pctPoupanca: 0.1 } })).statusCode).toBe(200);
     expect((await app.inject({ method: "PUT", url: "/api/settings", headers: { cookie }, payload: { demoNow: "2026-12-01" } })).statusCode).toBe(401);
-    expect((await app.inject({ method: "PUT", url: "/api/settings", headers: { cookie }, payload: { chaosCaso1: false } })).statusCode).toBe(401);
+    expect((await app.inject({ method: "PUT", url: "/api/settings", headers: { cookie }, payload: { demoNow: "2026-01-01" } })).statusCode).toBe(401);
     expect((await app.inject({ method: "PUT", url: "/api/settings", headers: { ...admin, cookie }, payload: { demoNow: "2026-11-28" } })).statusCode).toBe(200);
     expect((await app.inject({ method: "PUT", url: "/api/config/prompts/system", headers: { cookie }, payload: { value: "x" } })).statusCode).toBe(401);
     expect((await app.inject({ method: "POST", url: "/api/demo/reset", headers: { cookie } })).statusCode).toBe(401);
@@ -69,7 +71,7 @@ describe("escritas exigem token", () => {
     }
   });
   it("sem ADMIN_TOKEN configurado, as escritas ficam desligadas", async () => {
-    const c = createContainer(handle.db);
+    const c = createContainer(handle.db, TEST_DEPS);
     const closed = buildApp(c, { adminToken: "" });
     await closed.ready();
     expect((await closed.inject({ method: "POST", url: "/api/demo/reset", headers: { "x-admin-token": "" } })).statusCode).toBe(401);
@@ -110,7 +112,7 @@ describe("chat pela API", () => {
     expect(body.documento.confirmacao).toBe("PENDENTE");
     expect(body.acoesPropostas[0].runId).toBe(body.documento.runId);
     expect(body.resposta.texto).toContain("Nada foi registrado");
-    expect(body.resposta.avisos.join(" ")).toMatch(/demonstração gravada/);
+    expect(body.resposta.avisos.join(" ")).not.toMatch(/gravada/);
   });
   it("sem chave, pergunta livre → 503", async () => {
     const r = await app.inject({ method: "POST", url: "/api/chat", headers: { cookie }, payload: { mensagem: "quanto falta pro teto?" }, remoteAddress: "10.1.0.2" });
@@ -167,7 +169,7 @@ describe("login, sessão e conversas", () => {
   it("uma pessoa não vê nem apaga a conversa de outra", async () => {
     const r1 = (await app.inject({ method: "POST", url: "/api/chat", headers: { cookie }, payload: { mensagem: SCENARIOS.CASO_1_SOMA_AUTOCORRECAO.text }, remoteAddress: "10.63.0.1" })).json();
     const { AuthService } = await import("../src/services/auth.service.js");
-    const c = createContainer(handle.db);
+    const c = createContainer(handle.db, TEST_DEPS);
     await new AuthService(c.repos).ensureUser("outra@x.com", "Outra", "senha-da-outra");
     const other = cookieOf(await login("outra@x.com", "senha-da-outra", "10.63.0.2"));
     expect((await app.inject({ method: "GET", url: `/api/conversations/${r1.conversationId}`, headers: { cookie: other } })).statusCode).toBe(404);
@@ -180,14 +182,14 @@ describe("login, sessão e conversas", () => {
 describe("dados do MEI por conta", () => {
   it("outra conta não vê, não paga e não confirma nada do MEI da demonstração", async () => {
     const { AuthService } = await import("../src/services/auth.service.js");
-    const c = createContainer(handle.db);
+    const c = createContainer(handle.db, TEST_DEPS);
     await new AuthService(c.repos).ensureUser("terceira@x.com", "Terceira", "senha-terceira");
     const other = cookieOf(await login("terceira@x.com", "senha-terceira", "10.70.0.1"));
     const demoNotas = (await app.inject({ method: "GET", url: "/api/ledger?ano=2026", headers: { cookie } })).json().notas;
     expect(demoNotas.length).toBeGreaterThan(0);
     expect((await app.inject({ method: "GET", url: "/api/ledger?ano=2026", headers: { cookie: other } })).json().notas).toEqual([]);
     expect((await app.inject({ method: "GET", url: "/api/crm/clients", headers: { cookie: other } })).json()).toEqual([]);
-    expect((await app.inject({ method: "GET", url: "/api/profile", headers: { cookie: other } })).statusCode).toBe(404);
+    expect((await app.inject({ method: "GET", url: "/api/profile", headers: { cookie: other } })).json()).toMatchObject({ cnpj: "", incompleto: true });
     const aberta = demoNotas.find((n: { pago: boolean }) => !n.pago);
     expect((await app.inject({ method: "POST", url: `/api/ledger/notas/${aberta.id}/pagar`, headers: { cookie: other } })).statusCode).toBe(404);
     const run = (await app.inject({ method: "POST", url: "/api/chat", headers: { cookie }, payload: { mensagem: SCENARIOS.CASO_1_SOMA_AUTOCORRECAO.text }, remoteAddress: "10.70.0.2" })).json();

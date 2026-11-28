@@ -1,14 +1,15 @@
 // Harness do chat: o que ele precisa barrar, com modelo roteirizado (sem rede).
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { ReplayModelClient, type AnthropicMessageLike } from "../src/agent/model.js";
+import type { AnthropicMessageLike } from "../src/agent/model.js";
+import { ReplayModelClient } from "./fixtures/model.js";
 import { runChatTurn, type ChatDeps } from "../src/chat/loop.js";
 import { detectIntents, isDocumentRequest } from "../src/chat/router.js";
 import type { ChatTool } from "../src/chat/types.js";
 import { defaultRules } from "../src/rules/from-defaults.js";
 import { DEMO_PROFILE, buildDemoLedger } from "../src/defaults/demo.js";
 import { createHttpClient } from "../src/integrations/http.js";
-import { SCENARIOS } from "../src/demo/scenarios.js";
+import { SCENARIOS } from "./fixtures/scenarios.js";
 
 const teto: ChatTool = {
   name: "consultar_teto_mei", description: "teto", schema: z.object({ ano: z.number().optional() }),

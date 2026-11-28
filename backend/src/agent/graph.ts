@@ -8,7 +8,6 @@ import type { RunContext } from "../harness/context.js";
 import { handleToolCall, initialRunState, isRunComplete, finalizeRun } from "../harness/index.js";
 import { decisionToEvents, finalEvents } from "../harness/trace.js";
 import { buildTools } from "./tools.js";
-import { applyMathDrift } from "./fault.js";
 import { modelOptions, type AnthropicMessageLike, type ContentBlock, type ModelClient } from "./model.js";
 
 type Message = { role: "user" | "assistant"; content: unknown };
@@ -38,6 +37,11 @@ export interface RunDeps {
   now: string;
   runId: string;
   clock?: () => number;
+  /**
+   * Só para testes do Harness: altera a 1ª extração (e o histórico, para o modelo ver a própria saída alterada).
+   * Em produção não é passado.
+   */
+  firstExtraction?: (input: unknown) => { input: unknown; title: string; message: string } | null;
 }
 
 /** O que o modelo precisa do perfil para ler o documento. Chave Pix e nome da pessoa física não vão (LGPD, SPEC §7.2 CA-LGPD-3). */
@@ -126,19 +130,16 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
       }));
 
       let input = tu.input;
-      // Chaos: só na 1ª extração do run, e reescreve o tool_use no histórico para o modelo ver a própria saída errada.
+      // Gancho de teste: só na 1ª extração do run, e reescreve o tool_use no histórico.
       if (toolName === "classify_and_extract_document" && faultPending) {
         faultPending = false;
-        if (req.faultInjection === "MATH_DRIFT_FIRST_CALL") {
-          const mutated = applyMathDrift(input);
-          if (mutated) {
-            input = mutated;
-            messages = rewriteToolUseInput(messages, tu.id, mutated);
-            events.push(makeEvent(runId, baseSeq + events.length, s.step, tsMs(), {
-              type: "FAULT_INJECTED", status: "INFO", tool: toolName, title: "🧪 Chaos: +R$ 50,00 no item 1",
-              message: "Injeção de falha de aritmética na 1ª extração (teste do Harness).",
-            }));
-          }
+        const changed = deps.firstExtraction?.(input);
+        if (changed) {
+          input = changed.input;
+          messages = rewriteToolUseInput(messages, tu.id, changed.input);
+          events.push(makeEvent(runId, baseSeq + events.length, s.step, tsMs(), {
+            type: "FAULT_INJECTED", status: "INFO", tool: toolName, title: changed.title, message: changed.message,
+          }));
         }
       }
 
@@ -198,7 +199,7 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
     trace: [] as AuditEvent[],
     step: 0,
     pendingToolUses: [] as ToolUse[],
-    faultPending: req.faultInjection === "MATH_DRIFT_FIRST_CALL",
+    faultPending: !!deps.firstExtraction,
     stepLimitHit: false,
     final: null as Final | null,
   };
@@ -206,14 +207,14 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
   try {
     const out = await graph.invoke(init, { recursionLimit: 50 });
     const fin = out.final!;
-    return buildResponse(runId, out.ctx, req.mode, fin, out.trace, usage, clock() - startedAt);
+    return buildResponse(runId, out.ctx, fin, out.trace, usage, clock() - startedAt);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     const errEvent = makeEvent(runId, 0, usage.modelCalls, tsMs(), {
       type: "ERROR", status: "INFO", title: clip60(message), message,
     });
     return {
-      runId, status: "ERROR", caso: null, mode: req.mode, deliverable: null, ledgerDelta: null,
+      runId, status: "ERROR", caso: null, mode: "live", deliverable: null, ledgerDelta: null,
       trace: [errEvent], errorMessage: message,
       metrics: { modelCalls: usage.modelCalls, toolCalls: 0, blocks: 0, selfCorrections: 0,
         inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, latencyMs: clock() - startedAt },
@@ -222,7 +223,7 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
 }
 
 function buildResponse(
-  runId: string, ctx: RunContext, mode: "live" | "replay",
+  runId: string, ctx: RunContext,
   fin: Final, trace: AuditEvent[], usage: { modelCalls: number; inputTokens: number; outputTokens: number }, latencyMs: number,
 ): AgentRunResponse {
   const count = (t: AuditEvent["type"]) => trace.filter((e) => e.type === t).length;
@@ -230,7 +231,7 @@ function buildResponse(
     runId,
     status: fin.status,
     caso: ctx.state.caso,
-    mode,
+    mode: "live",
     deliverable: fin.deliverable,
     ledgerDelta: fin.ledgerDelta,
     trace,

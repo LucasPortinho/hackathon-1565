@@ -1,7 +1,7 @@
 // consultar_cnpj, consultar_cnae, consultar_selic — fontes públicas via ctx.http (timeout 3 s, cache).
 // Só vai para fora o CNPJ informado pelo usuário ou um código CNAE. Texto externo entra como dado_nao_confiavel.
 import { z } from "zod";
-import type { ChatTool, ChatToolResult, FactDraft } from "../types.js";
+import type { ChatTool, ChatToolContext, ChatToolResult, FactDraft, SourceRef } from "../types.js";
 import { normalizeDoc, validateCnpj } from "../../harness/validators.js";
 import { TIMEOUT_MS, TTL, SRC, api, fail, obterSelic, sanitizeExterno } from "./common.js";
 
@@ -12,6 +12,28 @@ const meiTexto = (v: unknown) => (v === true ? "sim" : v === false ? "não" : "i
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
 
+export interface CnpjBruto { situacao: unknown; cnae: unknown; cnaeDesc: unknown; municipio: unknown; uf: unknown; mei: unknown; simples: unknown; abertura: unknown; razao: unknown; fantasia: unknown; bairro: unknown; dataMei: unknown }
+
+/** Dados públicos do CNPJ: BrasilAPI (Receita), com o CNPJá aberto de reserva. Usado pelo chat e pelas boas-vindas. */
+export async function lookupCnpj(cnpj: string, ctx: Pick<ChatToolContext, "http" | "now">):
+  Promise<{ ok: true; source: SourceRef; m: CnpjBruto } | { ok: false; notFound: boolean }> {
+  let source = api("BRASILAPI_CNPJ", "BrasilAPI, dados públicos do CNPJ (Receita Federal)", `https://brasilapi.com.br/api/cnpj/v1/${cnpj}`, ctx.now);
+  const r = await ctx.http.getJson(source.url, { timeoutMs: TIMEOUT_MS, ttlMs: TTL.CNPJ });
+  if (r.ok && r.data && typeof r.data === "object") {
+    const d = obj(r.data);
+    return { ok: true, source, m: { situacao: d.descricao_situacao_cadastral, cnae: d.cnae_fiscal, cnaeDesc: d.cnae_fiscal_descricao, municipio: d.municipio, uf: d.uf,
+      mei: d.opcao_pelo_mei, simples: d.opcao_pelo_simples, abertura: d.data_inicio_atividade, razao: d.razao_social, fantasia: d.nome_fantasia, bairro: d.bairro, dataMei: d.data_opcao_pelo_mei } };
+  }
+  const brasilApi404 = r.status === 404;
+  source = api("CNPJA_OPEN", "CNPJá (API aberta), dados públicos do CNPJ", `https://open.cnpja.com/office/${cnpj}`, ctx.now);
+  const r2 = await ctx.http.getJson(source.url, { timeoutMs: TIMEOUT_MS, ttlMs: TTL.CNPJ });
+  if (!r2.ok || !r2.data || typeof r2.data !== "object") return { ok: false, notFound: brasilApi404 && (r2.status === 404 || r2.status === 0) };
+  const d = obj(r2.data);
+  const company = obj(d.company), status = obj(d.status), main = obj(d.mainActivity), addr = obj(d.address);
+  return { ok: true, source, m: { situacao: status.text, cnae: main.id, cnaeDesc: main.text, municipio: addr.city, uf: addr.state,
+    mei: obj(company.simei).optant, simples: obj(company.simples).optant, abertura: d.founded, razao: company.name, fantasia: d.alias, bairro: addr.district, dataMei: obj(company.simei).since } };
+}
+
 export const consultarCnpj: ChatTool<{ cnpj: string }> = {
   name: "consultar_cnpj",
   description: "Consulta dados cadastrais públicos de um CNPJ (situação, CNAE principal, município, opção pelo MEI). O CNPJ informado é enviado a uma base pública externa.",
@@ -20,22 +42,9 @@ export const consultarCnpj: ChatTool<{ cnpj: string }> = {
     const cnpj = normalizeDoc(raw);
     if (!validateCnpj(cnpj)) return fail("CNPJ inválido (dígitos verificadores não conferem). Peça ao usuário para conferir o número.");
 
-    let source = api("BRASILAPI_CNPJ", "BrasilAPI, dados públicos do CNPJ (Receita Federal)", `https://brasilapi.com.br/api/cnpj/v1/${cnpj}`, ctx.now);
-    let m: { situacao: unknown; cnae: unknown; cnaeDesc: unknown; municipio: unknown; uf: unknown; mei: unknown; simples: unknown; abertura: unknown; razao: unknown; fantasia: unknown } | null = null;
-    const r = await ctx.http.getJson(source.url, { timeoutMs: TIMEOUT_MS, ttlMs: TTL.CNPJ });
-    if (r.ok && r.data && typeof r.data === "object") {
-      const d = obj(r.data);
-      m = { situacao: d.descricao_situacao_cadastral, cnae: d.cnae_fiscal, cnaeDesc: d.cnae_fiscal_descricao, municipio: d.municipio, uf: d.uf,
-        mei: d.opcao_pelo_mei, simples: d.opcao_pelo_simples, abertura: d.data_inicio_atividade, razao: d.razao_social, fantasia: d.nome_fantasia };
-    } else {
-      source = api("CNPJA_OPEN", "CNPJá (API aberta), dados públicos do CNPJ", `https://open.cnpja.com/office/${cnpj}`, ctx.now);
-      const r2 = await ctx.http.getJson(source.url, { timeoutMs: TIMEOUT_MS, ttlMs: TTL.CNPJ });
-      if (!r2.ok || !r2.data || typeof r2.data !== "object") return fail("As bases públicas de CNPJ não responderam agora. Diga que não foi possível consultar e sugira tentar mais tarde.");
-      const d = obj(r2.data);
-      const company = obj(d.company), status = obj(d.status), main = obj(d.mainActivity), addr = obj(d.address);
-      m = { situacao: status.text, cnae: main.id, cnaeDesc: main.text, municipio: addr.city, uf: addr.state,
-        mei: obj(company.simei).optant, simples: obj(company.simples).optant, abertura: d.founded, razao: company.name, fantasia: d.alias };
-    }
+    const found = await lookupCnpj(cnpj, ctx);
+    if (!found.ok) return fail(found.notFound ? "CNPJ não encontrado nas bases públicas. Peça para conferir o número." : "As bases públicas de CNPJ não responderam agora. Diga que não foi possível consultar e sugira tentar mais tarde.");
+    const { source, m } = found;
 
     const facts: FactDraft[] = [];
     const add = (f: FactDraft | null) => { if (f) facts.push(f); };

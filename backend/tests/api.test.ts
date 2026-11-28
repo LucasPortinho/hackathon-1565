@@ -1,11 +1,12 @@
 // API completa contra PostgreSQL real (PGlite, mesmo SQL do Neon): migração, seed, rotas, persistência.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { TEST_DEPS, TEST_NOW } from "./fixtures/agent.js";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.js";
 import { createContainer, type Container } from "../src/container.js";
 import { createDb, type DbHandle } from "../src/db/client.js";
 import { seedDefaults } from "../src/db/seed.js";
-import { SCENARIOS } from "../src/demo/scenarios.js";
+import { SCENARIOS } from "./fixtures/scenarios.js";
 
 let handle: DbHandle;
 let app: FastifyInstance;
@@ -16,8 +17,9 @@ beforeAll(async () => {
   delete process.env.ANTHROPIC_API_KEY;
   handle = createDb("pglite:memory");
   await handle.migrate();
-  container = createContainer(handle.db);
+  container = createContainer(handle.db, TEST_DEPS);
   await seedDefaults(container.repos);
+  await container.services.settings.update({ demoNow: TEST_NOW });
   app = buildApp(container, { adminToken: "teste", limits: { perMinute: 10_000, perDay: 100_000 } });
   await app.ready();
   // Esta suíte testa regras de negócio: envia o token em tudo. A autenticação é testada em seguranca.test.ts.
@@ -39,7 +41,7 @@ const confirm = (runId: string, payload?: object) => app.inject({ method: "POST"
 const run = (scenarioId: keyof typeof SCENARIOS, text?: string) =>
   app.inject({
     method: "POST", url: "/api/agent",
-    payload: { input: { kind: "text", text: text ?? SCENARIOS[scenarioId].text }, mode: "replay", scenarioId, now: "2026-11-28" },
+    payload: { input: { kind: "text", text: text ?? SCENARIOS[scenarioId].text }, now: "2026-11-28" },
   });
 
 describe("Configuração e seed", () => {
@@ -52,7 +54,7 @@ describe("Configuração e seed", () => {
   });
   it("GET /api/profile e settings vêm do seed", async () => {
     expect((await app.inject({ method: "GET", url: "/api/profile" })).json().cnpj).toBe("48173629000160");
-    expect((await app.inject({ method: "GET", url: "/api/settings" })).json()).toMatchObject({ pctPoupanca: 0.1, selicAnual: 0.1375, demoNow: "2026-11-28" });
+    expect((await app.inject({ method: "GET", url: "/api/settings" })).json()).toMatchObject({ pctPoupanca: 0.1, selicAnual: null, demoNow: "2026-11-28" });
   });
 });
 
@@ -105,6 +107,9 @@ describe("CRM e cobrança", () => {
 
   it("cobrança da Academia é COBRANCA_FORMAL e marcar como pago tira do atraso", async () => {
     const key = "53729061000150";
+    // A cobrança pronta é do Pro: o MEI da demonstração começa no Grátis.
+    expect((await app.inject({ method: "GET", url: `/api/crm/clients/${key}/cobranca?now=2026-11-28` })).json().error).toBe("PLAN_REQUIRED");
+    await app.inject({ method: "POST", url: "/api/subscription", payload: { plan: "pro" } });
     const cob = (await app.inject({ method: "GET", url: `/api/crm/clients/${key}/cobranca?now=2026-11-28` })).json();
     expect(cob.tom).toBe("COBRANCA_FORMAL");
     expect(cob.texto).toContain("R$ 4.300,00");
@@ -148,30 +153,28 @@ describe("Flexibilidade: alterar regra muda o comportamento, sem redeploy", () =
     expect(r.statusCode).toBe(200);
     await app.inject({ method: "DELETE", url: "/api/config/cnaes/" + encodeURIComponent("9602-5/03") });
   });
-
-  it("settings: chaosCaso1=false desliga a injeção de falha no Caso 1", async () => {
-    await app.inject({ method: "PUT", url: "/api/settings", payload: { chaosCaso1: false } });
-    const body = (await run("CASO_1_SOMA_AUTOCORRECAO")).json();
-    expect(body.trace.some((e: { type: string }) => e.type === "FAULT_INJECTED")).toBe(false);
-    await app.inject({ method: "PUT", url: "/api/settings", payload: { chaosCaso1: true } });
-  });
 });
 
 describe("Validação e erros", () => {
   it("body vazio → 400", async () => {
     expect((await app.inject({ method: "POST", url: "/api/agent", payload: {} })).statusCode).toBe(400);
   });
-  it("replay sem scenarioId → 400", async () => {
-    const r = await app.inject({ method: "POST", url: "/api/agent", payload: { input: { kind: "text", text: "x" }, mode: "replay" } });
-    expect(r.statusCode).toBe(400);
+  it("não há respostas gravadas: /api/scenarios não existe", async () => {
+    expect((await app.inject({ method: "GET", url: "/api/scenarios" })).statusCode).toBe(404);
   });
-  it("live sem chave e com cenário cai para replay com fallbackReason", async () => {
-    const r = await app.inject({ method: "POST", url: "/api/agent", payload: { input: { kind: "text", text: SCENARIOS.CASO_2_DEFESA_ISS.text }, mode: "live", scenarioId: "CASO_2_DEFESA_ISS" } });
-    expect(r.json()).toMatchObject({ mode: "replay", status: "COMPLETED" });
-    expect(r.json().fallbackReason).toMatch(/ANTHROPIC_API_KEY/);
+  it("modelo que falha no meio → 502 LIVE_FAILED, com o runId, e nada registrado", async () => {
+    const failing = createContainer(handle.db, { agentDriver: () => ({ model: { createMessage: async () => { throw new Error("overloaded"); } } }) });
+    const app2 = buildApp(failing, { adminToken: "teste", limits: { perMinute: 10_000, perDay: 100_000 } });
+    await app2.ready();
+    const before = await totalNotas();
+    const r = await app2.inject({ method: "POST", url: "/api/agent", headers: { "x-admin-token": "teste" }, payload: { input: { kind: "text", text: "troquei o disjuntor por 300 reais" } } });
+    expect(r.statusCode).toBe(502);
+    expect(r.json()).toMatchObject({ error: "LIVE_FAILED", runId: expect.stringMatching(/^r_/), message: expect.stringMatching(/Tente de novo/) });
+    expect(await totalNotas()).toBe(before);
+    await app2.close();
   });
   it("live sem chave e sem cenário → 503", async () => {
-    expect((await app.inject({ method: "POST", url: "/api/agent", payload: { input: { kind: "text", text: "x" }, mode: "live" } })).statusCode).toBe(503);
+    expect((await app.inject({ method: "POST", url: "/api/agent", payload: { input: { kind: "text", text: "x" } } })).statusCode).toBe(503);
   });
   it("run inexistente → 404", async () => {
     expect((await app.inject({ method: "GET", url: "/api/runs/nope" })).statusCode).toBe(404);
@@ -252,18 +255,12 @@ describe("Confirmação antes de registrar", () => {
   });
 });
 
-describe("Replay só responde ao texto do próprio cenário", () => {
+describe("Sem respostas gravadas", () => {
   const OUTRO = "qual o prazo da DASN?";
-  const post = (mode: "live" | "replay", text: string) =>
-    app.inject({ method: "POST", url: "/api/agent", payload: { input: { kind: "text", text }, mode, scenarioId: "CASO_1_SOMA_AUTOCORRECAO", now: "2026-11-28" } });
+  const post = (_mode: "live", text: string) =>
+    app.inject({ method: "POST", url: "/api/agent", payload: { input: { kind: "text", text }, now: "2026-11-28" } });
 
-  it("replay com texto diferente → 400 REPLAY_INPUT_MISMATCH", async () => {
-    const r = await post("replay", OUTRO);
-    expect(r.statusCode).toBe(400);
-    expect(r.json().error).toBe("REPLAY_INPUT_MISMATCH");
-  });
-
-  it("live que falha com texto diferente não cai para a resposta gravada", async () => {
+  it("sem chave da IA, um texto qualquer → 503 LIVE_UNAVAILABLE (nunca uma resposta gravada)", async () => {
     await reset();
     const r = await post("live", OUTRO);
     expect(r.statusCode).toBe(503);
@@ -271,8 +268,8 @@ describe("Replay só responde ao texto do próprio cenário", () => {
     expect(await totalNotas()).toBe(12);
   });
 
-  it("foto com scenarioId não cai para a resposta gravada", async () => {
-    const r = await app.inject({ method: "POST", url: "/api/agent", payload: { input: { kind: "image", mediaType: "image/jpeg", base64: "/9j/4AAQSkZJRgABAQ==" }, mode: "live", scenarioId: "CASO_1_SOMA_AUTOCORRECAO" } });
+  it("foto sem chave da IA → 503", async () => {
+    const r = await app.inject({ method: "POST", url: "/api/agent", payload: { input: { kind: "image", mediaType: "image/jpeg", base64: "/9j/4AAQSkZJRgABAQ==" } } });
     expect(r.statusCode).toBe(503);
   });
 
@@ -282,10 +279,5 @@ describe("Replay só responde ao texto do próprio cenário", () => {
     expect(r.json().error).toBe("UNSUPPORTED_FILE");
   });
 
-  it("diferença só de espaços e quebras de linha continua valendo", async () => {
-    await reset();
-    const text = "  " + SCENARIOS.CASO_1_SOMA_AUTOCORRECAO.text.replace(/\n/g, "\r\n") + "\n";
-    const r = await post("live", text);
-    expect(r.json()).toMatchObject({ mode: "replay", status: "COMPLETED" });
-  });
+
 });

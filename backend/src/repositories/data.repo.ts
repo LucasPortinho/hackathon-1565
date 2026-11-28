@@ -1,10 +1,12 @@
 // Repositórios de dados do negócio: perfil, notas (receitas), despesas e runs do agente. Tudo por conta (userId).
 import { and, desc, eq, inArray, isNotNull, isNull, like, lt, ne } from "drizzle-orm";
 import type { AppDb } from "../db/client.js";
-import { alertasDispensados, dasPagamentos, despesas, notas, profile, runs } from "../db/schema.js";
+import { alertasDispensados, clientes, dasPagamentos, despesas, notas, profile, runs } from "../db/schema.js";
 import type { DespesaRegistrada, MeiProfile, NotaRegistrada } from "../contracts/index.js";
 
 export type RunRow = typeof runs.$inferSelect;
+export type ClienteRow = typeof clientes.$inferSelect;
+export type ClienteFields = Pick<ClienteRow, "nome" | "documento" | "tipo" | "telefone" | "email" | "observacao">;
 export type RunInsert = typeof runs.$inferInsert;
 
 /** Linha do banco sem a coluna de dono: o formato que o resto do código conhece. */
@@ -53,11 +55,19 @@ export class LedgerRepo {
     await this.db.delete(despesas).where(eq(despesas.userId, userId));
   }
   /** Correção feita pela pessoa. Só os campos editáveis; o dono nunca muda. */
-  async updateNota(userId: string, id: string, patch: Partial<Pick<NotaRegistrada, "valor" | "dataEmissao" | "tomadorNome" | "descricao" | "vencimento">>): Promise<boolean> {
+  async updateNota(userId: string, id: string, patch: Partial<Pick<NotaRegistrada, "valor" | "dataEmissao" | "tomadorNome" | "tomadorDoc" | "tomadorTipo" | "descricao" | "vencimento" | "cnae">>): Promise<boolean> {
     const rows = await this.db.update(notas).set(patch).where(and(eq(notas.id, id), eq(notas.userId, userId))).returning({ id: notas.id });
     return rows.length > 0;
   }
-  async updateDespesa(userId: string, id: string, patch: Partial<Pick<DespesaRegistrada, "valor" | "data" | "fornecedorNome" | "descricao">>): Promise<boolean> {
+  async findDespesa(userId: string, id: string): Promise<DespesaRegistrada | undefined> {
+    const [row] = await this.db.select().from(despesas).where(and(eq(despesas.id, id), eq(despesas.userId, userId)));
+    return row ? (noOwner(row) as DespesaRegistrada) : undefined;
+  }
+  /** Notas de um cliente (por id), atualizadas juntas quando o cadastro muda o nome ou o documento. */
+  async updateTomador(userId: string, ids: string[], patch: Pick<NotaRegistrada, "tomadorNome" | "tomadorDoc" | "tomadorTipo">): Promise<void> {
+    if (ids.length) await this.db.update(notas).set(patch).where(and(eq(notas.userId, userId), inArray(notas.id, ids)));
+  }
+  async updateDespesa(userId: string, id: string, patch: Partial<Pick<DespesaRegistrada, "valor" | "data" | "fornecedorNome" | "fornecedorDoc" | "descricao">>): Promise<boolean> {
     const rows = await this.db.update(despesas).set(patch).where(and(eq(despesas.id, id), eq(despesas.userId, userId))).returning({ id: despesas.id });
     return rows.length > 0;
   }
@@ -152,4 +162,33 @@ export class AlertaRepo {
     await this.db.insert(alertasDispensados).values({ userId, chave }).onConflictDoNothing();
   }
   async clear(userId: string): Promise<void> { await this.db.delete(alertasDispensados).where(eq(alertasDispensados.userId, userId)); }
+}
+
+/** Clientes cadastrados. Sempre filtrados pela conta. */
+export class ClienteRepo {
+  constructor(private readonly db: AppDb) {}
+  list(userId: string): Promise<ClienteRow[]> {
+    return this.db.select().from(clientes).where(eq(clientes.userId, userId)).orderBy(clientes.nome);
+  }
+  async get(userId: string, id: string): Promise<ClienteRow | undefined> {
+    const [row] = await this.db.select().from(clientes).where(and(eq(clientes.id, id), eq(clientes.userId, userId)));
+    return row;
+  }
+  async byDocumento(userId: string, documento: string): Promise<ClienteRow | undefined> {
+    const [row] = await this.db.select().from(clientes).where(and(eq(clientes.userId, userId), eq(clientes.documento, documento)));
+    return row;
+  }
+  async insert(userId: string, id: string, data: ClienteFields): Promise<ClienteRow> {
+    const [row] = await this.db.insert(clientes).values({ id, userId, ...data }).returning();
+    return row;
+  }
+  async update(userId: string, id: string, patch: Partial<ClienteFields>): Promise<ClienteRow | undefined> {
+    const [row] = await this.db.update(clientes).set({ ...patch, updatedAt: new Date() }).where(and(eq(clientes.id, id), eq(clientes.userId, userId))).returning();
+    return row;
+  }
+  async delete(userId: string, id: string): Promise<boolean> {
+    const rows = await this.db.delete(clientes).where(and(eq(clientes.id, id), eq(clientes.userId, userId))).returning({ id: clientes.id });
+    return rows.length > 0;
+  }
+  async clear(userId: string): Promise<void> { await this.db.delete(clientes).where(eq(clientes.userId, userId)); }
 }

@@ -9,6 +9,12 @@ export function uid(req: FastifyRequest): string {
   return req.user.id;
 }
 
+/** Data de referência vinda do pedido (?now= ou body.now): só vale com o token de administração (scripts e testes).
+ *  Para todo mundo, a data é a de hoje em São Paulo. */
+export function nowOverride(req: FastifyRequest, value: string | undefined): string | undefined {
+  return req.isAdmin ? value : undefined;
+}
+
 /** Antes de mandar mensagem ou documento ao modelo, a pessoa aceita o aviso de privacidade atual (CA-LGPD-5).
  *  Pedido só com o token de administração (scripts, eval) não passa por aqui. */
 export function requirePrivacy(req: FastifyRequest): void {

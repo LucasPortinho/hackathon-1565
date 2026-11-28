@@ -10,12 +10,14 @@ import type { ProfileService } from "../services/profile.service.js";
 import type { RunService } from "../services/run.service.js";
 import type { SettingsService } from "../services/settings.service.js";
 import type { PendenciasService } from "../services/pendencias.service.js";
+import type { CrmService } from "../services/crm.service.js";
+import { mensagemRecurso, redactRun, type PlanService } from "../services/plan.service.js";
 import type { ContaContexto, DocResumo } from "./types.js";
 import { resolveNow } from "../services/clock.js";
 import { HttpError } from "../services/errors.js";
 import type { ChatRequest, ChatResponse } from "./contract.js";
 import { runChatTurn } from "./loop.js";
-import { isDocumentRequest, matchScenario } from "./router.js";
+import { isDocumentRequest } from "./router.js";
 import { looksLikeNotaXml } from "../engines/nota-xml.js";
 import { validarArquivo } from "../engines/arquivos.js";
 import { lerArquivo, pareceDocumentoFiscal, perguntaSobreArquivo } from "./files.js";
@@ -31,6 +33,10 @@ export class ChatService {
     config: ConfigService; ledger: LedgerService; profile: ProfileService; settings: SettingsService; runs: RunService;
     /** Pendências e DAS da conta. Opcional nos testes do loop. */
     pendencias?: PendenciasService;
+    /** Clientes cadastrados. Opcional nos testes do loop. */
+    crm?: CrmService;
+    /** Plano da conta: recursos e cota de arquivos. Sem ele, nada é limitado. */
+    plans?: PlanService;
     /** Injetável nos testes. Sem ele, usa a API da Anthropic. */
     chatModel?: () => ModelClient; http?: HttpClient;
   }) {
@@ -38,6 +44,18 @@ export class ChatService {
   }
 
   async handle(req: ChatRequest, userId: string): Promise<ChatResponse> {
+    // Arquivo lido no chat (foto, PDF, planilha…) conta na cota mensal do plano. Texto colado e XML de nota, não.
+    // A cota é reservada antes da chamada ao modelo (sem corrida) e devolvida se o turno falhar.
+    const mes = isArquivoLido(req) ? await this.deps.plans?.reserveFile(userId) : undefined;
+    try {
+      return await this.route(req, userId);
+    } catch (err) {
+      if (mes) await this.deps.plans?.releaseFile(userId, mes).catch(() => undefined);
+      throw err;
+    }
+  }
+
+  private async route(req: ChatRequest, userId: string): Promise<ChatResponse> {
     const rota = routeAttachment(req);
     if (rota.tipo === "DOCUMENTO") return this.document(rota.req, userId);
     if (rota.tipo === "PERGUNTA_SEM_ARQUIVO" && isDocumentRequest(req)) return this.document(req, userId);
@@ -52,6 +70,8 @@ export class ChatService {
       profile: await this.deps.profile.get(userId),
       ledger: await this.deps.ledger.snapshot(userId, Number(now.slice(0, 4))),
       conta: await this.conta(userId, now),
+      plano: await this.deps.plans?.features(userId),
+      clientes: await this.deps.crm?.cadastros(userId).catch((err) => { console.error("chat clientes:", err instanceof Error ? err.message : err); return undefined; }),
       arquivo,
       turnId: "c_" + randomBytes(4).toString("hex"),
     });
@@ -89,27 +109,25 @@ export class ChatService {
       ? await this.deps.runs.importXml(userId, xml, { now: req.now })
       : await this.deps.runs.execute({
         userId,
-        mode: "live",
         now: req.now,
-        scenarioId: a ? undefined : matchScenario(req.mensagem),
         input: a?.kind === "image" ? { kind: "image", mediaType: a.mediaType, base64: a.base64, caption: req.mensagem }
           : a?.kind === "pdf" ? { kind: "pdf", base64: a.base64, caption: req.mensagem }
           : { kind: "text", text: texto },
       });
-    const { text, avisos, acoes } = describeRun(run);
-    if (run.mode === "replay") avisos.push("Resposta de demonstração gravada: o modo ao vivo não estava disponível.");
+    const plano = await this.deps.plans?.features(userId);
+    const { text, avisos, acoes } = describeRun(run, plano);
     return {
       turnId: "c_" + run.runId.slice(2),
       status: "DOCUMENTO",
       resposta: { texto: text, paragrafos: [], perguntas: [], avisos },
-      fatos: [], fontes: [], acoesPropostas: acoes, documento: run, trace: run.trace,
+      fatos: [], fontes: [], acoesPropostas: acoes, documento: redactRun(run, plano), trace: run.trace,
       metrics: { modelCalls: run.metrics.modelCalls, toolCalls: run.metrics.toolCalls, blocks: run.metrics.blocks, fallbacks: 0,
         latencyMs: run.metrics.latencyMs, inputTokens: run.metrics.inputTokens, outputTokens: run.metrics.outputTokens, modelId: "pipeline-documento" },
     };
   }
 }
 
-export function describeRun(run: AgentRunResponse) {
+export function describeRun(run: AgentRunResponse, plano?: { minutas: boolean }) {
   const avisos: string[] = [];
   const acoes: ChatResponse["acoesPropostas"] = [];
   const d = run.deliverable;
@@ -120,8 +138,10 @@ export function describeRun(run: AgentRunResponse) {
     acoes.push({ tipo: "CONFIRMAR_REGISTRO", runId: run.runId, rotulo: "Registrar no meu faturamento" });
   } else if (d?.kind === "PETICAO_ADMINISTRATIVA") {
     const dias = d.peticao.prazo.diasRestantes;
-    text = `Li a notificação e preparei uma minuta de contestação para você revisar.${dias === null ? " Informe a data de ciência para eu calcular o prazo." : dias < 0 ? " Atenção: pelo que li, o prazo já venceu. Procure um contador." : ` Pelo que li, restam ${dias} dias de prazo.`}`;
-    avisos.push(d.peticao.instrucoesProtocolo[0], d.peticao.rodape);
+    const minuta = !plano || plano.minutas;
+    text = `${minuta ? "Li a notificação e preparei uma minuta de contestação para você revisar." : "Li a notificação."}${dias === null ? " Informe a data de ciência para eu calcular o prazo." : dias < 0 ? " Atenção: pelo que li, o prazo já venceu. Procure um contador." : ` Pelo que li, restam ${dias} dias de prazo.`}`;
+    if (minuta) avisos.push(d.peticao.instrucoesProtocolo[0], d.peticao.rodape);
+    else avisos.push(mensagemRecurso("minutas"));
   } else if (d?.kind === "ALERTA_VEDACAO") {
     text = `Não preparei a nota. ${d.alerta.motivo}\n\n${d.alerta.alternativas.map((a) => `• ${a}`).join("\n")}`;
     avisos.push("A checagem é por palavras e lista de atividades. Se acha que foi engano, fale com um contador.");
@@ -206,4 +226,12 @@ export function routeAttachment(req: ChatRequest): Rota {
   if (lido.formato === "XML" && looksLikeNotaXml(lido.texto)) return { tipo: "DOCUMENTO", req: { ...req, anexo: { kind: "xml", texto: lido.texto } } };
   if (!pergunta && pareceDocumentoFiscal(lido.texto)) return { tipo: "DOCUMENTO", req: { ...req, anexo: { kind: "text", texto: lido.texto.slice(0, 6000) } } };
   return { tipo: "PERGUNTA_COM_ARQUIVO", arquivo: { kind: "texto", nome: a.nome, formato: lido.formato, texto: lido.texto, truncado: lido.truncado } };
+}
+
+/** Pedido que faz o Emprio ler um arquivo (conta na cota mensal). Texto colado e XML de nota (lido sem IA) não contam. */
+export function isArquivoLido(req: Pick<ChatRequest, "anexo">): boolean {
+  const a = req.anexo;
+  if (!a) return false;
+  if (a.kind === "image" || a.kind === "pdf") return true;
+  return a.kind === "file" && !/\.xml$/i.test(a.nome);
 }

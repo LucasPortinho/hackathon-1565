@@ -10,6 +10,7 @@ export class DemoService {
     const { repos, settings } = this.deps;
     await repos.runs.clear(userId);
     await repos.ledger.clear(userId);
+    await repos.clientes.clear(userId);
     const demo = buildDemoLedger();
     await repos.ledger.insertNotas(userId, demo.notas);
     await repos.profile.upsert(userId, DEMO_PROFILE);

@@ -1,15 +1,12 @@
 // Execução do agente: carrega regras/perfil/ledger do banco, roda o grafo, persiste o run e aplica o ledgerDelta.
 import { randomBytes } from "node:crypto";
-import type { AgentInput, AgentRunRequest, AgentRunResponse, FaultInjection, ScenarioId } from "../contracts/index.js";
-import { runAgent } from "../agent/graph.js";
-import { AnthropicModelClient, ReplayModelClient } from "../agent/model.js";
-import { buildReplays } from "../demo/replays.js";
-import { isScenarioInput } from "../demo/match.js";
+import type { AgentInput, AgentRunRequest, AgentRunResponse } from "../contracts/index.js";
+import { runAgent, type RunDeps } from "../agent/graph.js";
+import { AnthropicModelClient, type ModelClient } from "../agent/model.js";
 import { findDuplicate } from "../engines/duplicates.js";
 import { hashTexto, validarArquivo, validarXml } from "../engines/arquivos.js";
 import { parseNotaXml } from "../engines/nota-xml.js";
 import { runFromNotaXml } from "../harness/importacao.js";
-import { SCENARIOS, SCENARIO_IDS } from "../demo/scenarios.js";
 import type { Repositories } from "../repositories/index.js";
 import type { ConfigService } from "./config.service.js";
 import type { LedgerService } from "./ledger.service.js";
@@ -26,11 +23,14 @@ export interface AgentRunBody {
   /** Conta dona do run: o perfil e o ledger vêm dela, e só ela vê e confirma. */
   userId: string;
   input: AgentInput;
-  mode: "live" | "replay";
-  scenarioId?: ScenarioId;
-  faultInjection?: FaultInjection;
   now?: string;
 }
+
+/**
+ * Modelo do agente de documentos. Em produção é sempre a API da Anthropic; os testes injetam um roteiro.
+ * Devolver undefined = usar a API.
+ */
+export type AgentDriver = (input: AgentInput) => { model: ModelClient; firstExtraction?: RunDeps["firstExtraction"] } | undefined;
 
 /** Tipo e hash do que foi enviado. Imagem e PDF são validados aqui (tipo real, tamanho, páginas), antes do modelo. */
 export function inspectInput(input: AgentInput): { kind: AgentInput["kind"]; hash: string } {
@@ -52,73 +52,38 @@ export class RunService {
     private readonly deps: {
       repos: Repositories; config: ConfigService; ledger: LedgerService; profile: ProfileService; settings: SettingsService;
       treasury: TreasuryService;
+      /** Só testes: roteiro do modelo no lugar da API. */
+      agentDriver?: AgentDriver;
     },
   ) {}
-
-  scenarios() {
-    return SCENARIO_IDS.map((id) => ({ id, title: SCENARIOS[id].title, text: SCENARIOS[id].text, faultInjection: SCENARIOS[id].faultInjection }));
-  }
 
   async execute(body: AgentRunBody): Promise<AgentRunResponse> {
     const { config, ledger, profile, settings } = this.deps;
     const inspected = inspectInput(body.input);
     const rules: Rules = await config.loadRules();
     const now = await resolveNow(body.now, settings);
-    const cfg = await settings.get();
-    const requested = body.scenarioId ? SCENARIOS[body.scenarioId] : undefined;
-    // O cenário (replay e Chaos Mode) só vale quando a entrada é o texto dele.
-    const scenario = requested && isScenarioInput(body.input, requested.text) ? requested : undefined;
-    if (body.mode === "replay" && !requested) throw new HttpError(400, "BAD_REQUEST", "mode=replay exige scenarioId");
-    if (body.mode === "replay" && !scenario) {
-      throw new HttpError(400, "REPLAY_INPUT_MISMATCH", "O replay só vale para o texto do próprio cenário. Use mode=live.");
-    }
-
-    // Chaos: o pedido vence; senão o cenário, respeitando a chave `setting.chaosCaso1`.
-    const faultInjection: FaultInjection =
-      body.faultInjection !== undefined ? body.faultInjection
-      : scenario?.faultInjection && (scenario.id !== "CASO_1_SOMA_AUTOCORRECAO" || cfg.chaosCaso1) ? scenario.faultInjection
-      : null;
-
     const req: AgentRunRequest = {
       input: body.input,
       profile: await profile.get(body.userId),
       ledger: await ledger.snapshot(body.userId, Number(now.slice(0, 4))),
-      scenarioId: scenario?.id,
-      mode: body.mode,
-      faultInjection,
       now,
     };
     const runId = "r_" + randomBytes(4).toString("hex");
-
-    let res: AgentRunResponse | undefined;
-    let fallbackReason: string | undefined;
-    if (body.mode === "live") {
-      const apiKey = process.env.ANTHROPIC_API_KEY;
-      if (!apiKey) {
-        fallbackReason = "ANTHROPIC_API_KEY ausente";
-      } else {
-        try {
-          const live = await withTimeout(
-            runAgent({ ...req, mode: "live" }, { rules, model: new AnthropicModelClient(apiKey), now, runId }),
-            rules.params.liveTimeoutMs,
-          );
-          if (live.status !== "ERROR" || !scenario) res = live;
-          else fallbackReason = live.errorMessage ?? "erro no live";
-        } catch (err) {
-          if (!scenario) throw new HttpError(502, "LIVE_FAILED", err instanceof Error ? err.message : String(err));
-          fallbackReason = err instanceof Error ? err.message : String(err);
-        }
-      }
+    const injected = this.deps.agentDriver?.(body.input);
+    const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
+    if (!injected && !apiKey) throw new HttpError(503, "LIVE_UNAVAILABLE", "O assistente está sem a chave da IA no servidor. Tente mais tarde.");
+    const model = injected?.model ?? new AnthropicModelClient(apiKey!);
+    let res: AgentRunResponse;
+    try {
+      res = await withTimeout(runAgent(req, { rules, model, now, runId, firstExtraction: injected?.firstExtraction }), rules.params.liveTimeoutMs);
+    } catch (err) {
+      console.error("agente:", err instanceof Error ? err.message : err);
+      throw new HttpError(502, "LIVE_FAILED", "Não consegui analisar o documento agora. Tente de novo em instantes.");
     }
-    if (!res) {
-      if (!scenario) throw new HttpError(503, "LIVE_UNAVAILABLE", fallbackReason ?? "live indisponível");
-      const model = new ReplayModelClient(buildReplays()[scenario.id]);
-      res = await runAgent({ ...req, mode: "replay" }, { rules, model, now, runId });
-      res = { ...res, mode: "replay" };
-    }
-    res = { ...res, ...(fallbackReason ? { fallbackReason } : {}) };
-
-    return this.finish(body.userId, res, rules.hash, scenario?.id ?? null, inspected);
+    const out = await this.finish(body.userId, res, rules.hash, inspected);
+    // O modelo falhou no meio (a análise fica no histórico): a pessoa vê um erro de verdade e pode tentar de novo.
+    if (out.status === "ERROR") throw new HttpError(502, "LIVE_FAILED", "Não consegui analisar o documento agora. Tente de novo em instantes.", { runId: out.runId });
+    return out;
   }
 
   /** XML de nota já emitida: lido sem o modelo, com a mesma confirmação dos outros documentos. */
@@ -135,18 +100,18 @@ export class RunService {
     const res = runFromNotaXml(parsed.nota, { runId: "r_" + randomBytes(4).toString("hex"), profile: p, ledger: snap, now, rules });
     // A chave de acesso identifica a nota mesmo se o arquivo vier diferente (outro download, outra formatação).
     const hash = parsed.nota.chave ? "chave:" + parsed.nota.chave : v.hash;
-    return this.finish(userId, res, rules.hash, null, { kind: "xml", hash });
+    return this.finish(userId, res, rules.hash, { kind: "xml", hash });
   }
 
   /** Marca pendência e possível duplicata, e guarda o run. A análise nunca registra nada: isso só acontece em confirm(). */
-  private async finish(userId: string, res: AgentRunResponse, rulesHash: string, scenarioId: string | null, input: { kind: string; hash: string }) {
+  private async finish(userId: string, res: AgentRunResponse, rulesHash: string, input: { kind: string; hash: string }) {
     const duplicate = res.ledgerDelta ? await this.duplicateOf(userId, res.ledgerDelta, input.hash, res.runId) : null;
     const out: AgentRunResponse = {
       ...res,
       confirmacao: res.ledgerDelta ? "PENDENTE" : "NAO_SE_APLICA",
       possivelDuplicata: duplicate ? { id: duplicate } : null,
     };
-    await this.persist(userId, out, rulesHash, scenarioId, input);
+    await this.persist(userId, out, rulesHash, input);
     return out;
   }
 
@@ -194,12 +159,12 @@ export class RunService {
   }
 
   /** Guarda o run (histórico e Audit Trail). */
-  private async persist(userId: string, res: AgentRunResponse, rulesHash: string, scenarioId: string | null, input: { kind: string; hash: string }) {
+  private async persist(userId: string, res: AgentRunResponse, rulesHash: string, input: { kind: string; hash: string }) {
     const { repos } = this.deps;
     if (await repos.runs.exists(res.runId)) return;
     await repos.runs.insert({
-      id: res.runId, userId, status: res.status, caso: res.caso, mode: res.mode, scenarioId,
-      fallbackReason: res.fallbackReason ?? null, errorMessage: res.errorMessage ?? null, rulesHash,
+      id: res.runId, userId, status: res.status, caso: res.caso, mode: res.mode, scenarioId: null,
+      fallbackReason: null, errorMessage: res.errorMessage ?? null, rulesHash,
       deliverable: res.deliverable, ledgerDelta: res.ledgerDelta, trace: res.trace, metrics: res.metrics,
       inputKind: input.kind, inputHash: input.hash,
     });

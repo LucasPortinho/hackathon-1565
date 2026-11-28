@@ -1,27 +1,51 @@
 // Repositórios de contas, sessões e conversas.
-import { and, asc, desc, eq, gt, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
 import type { AppDb } from "../db/client.js";
-import { conversations, messages, sessions, users, usoDiario } from "../db/schema.js";
+import { conversations, messages, passwordResets, sessions, users, usoDiario } from "../db/schema.js";
 
 export type UserRow = typeof users.$inferSelect;
 export type ConversationRow = typeof conversations.$inferSelect;
 export type MessageRow = typeof messages.$inferSelect;
 
+/** Colunas lidas sempre. onboarding_skipped_at fica de fora: é lida à parte e tolera banco sem a migração 0009. */
+const USER_COLS = {
+  id: users.id, email: users.email, nome: users.nome, passwordHash: users.passwordHash,
+  privacyAcceptedAt: users.privacyAcceptedAt, privacyVersion: users.privacyVersion, createdAt: users.createdAt,
+};
+export type UserBase = Omit<UserRow, "onboardingSkippedAt">;
+
 export class UserRepo {
   constructor(private readonly db: AppDb) {}
-  async byEmail(email: string): Promise<UserRow | undefined> {
-    const [row] = await this.db.select().from(users).where(eq(users.email, email));
+  async byEmail(email: string): Promise<UserBase | undefined> {
+    const [row] = await this.db.select(USER_COLS).from(users).where(eq(users.email, email));
     return row;
   }
-  async byId(id: string): Promise<UserRow | undefined> {
-    const [row] = await this.db.select().from(users).where(eq(users.id, id));
+  async byId(id: string): Promise<UserBase | undefined> {
+    const [row] = await this.db.select(USER_COLS).from(users).where(eq(users.id, id));
     return row;
+  }
+  /** Quando a pessoa pulou o passo do CNPJ. null = não pulou. Banco sem a coluna (antes da 0009): null. */
+  async onboardingSkippedAt(id: string): Promise<Date | null> {
+    try {
+      const [row] = await this.db.select({ at: users.onboardingSkippedAt }).from(users).where(eq(users.id, id));
+      return row?.at ?? null;
+    } catch (err) {
+      const e = err as { code?: string; cause?: { code?: string } };
+      if (e.code === "42703" || e.cause?.code === "42703") return null;
+      throw err;
+    }
+  }
+  async skipOnboarding(id: string, at: Date): Promise<void> {
+    await this.db.update(users).set({ onboardingSkippedAt: at }).where(eq(users.id, id));
   }
   async insert(row: typeof users.$inferInsert): Promise<void> {
     await this.db.insert(users).values(row).onConflictDoNothing();
   }
   async setPrivacy(id: string, version: string, at: Date): Promise<void> {
     await this.db.update(users).set({ privacyVersion: version, privacyAcceptedAt: at }).where(eq(users.id, id));
+  }
+  async setPassword(id: string, passwordHash: string): Promise<void> {
+    await this.db.update(users).set({ passwordHash }).where(eq(users.id, id));
   }
   /** Sessões e conversas (com mensagens) saem junto, pelas chaves estrangeiras. */
   async delete(id: string): Promise<void> { await this.db.delete(users).where(eq(users.id, id)); }
@@ -35,6 +59,8 @@ export class SessionRepo {
     return row;
   }
   async delete(id: string): Promise<void> { await this.db.delete(sessions).where(eq(sessions.id, id)); }
+  /** Nova senha: todas as sessões abertas da conta caem. */
+  async deleteForUser(userId: string): Promise<void> { await this.db.delete(sessions).where(eq(sessions.userId, userId)); }
   async deleteExpired(now: Date): Promise<number> {
     return (await this.db.delete(sessions).where(lt(sessions.expiresAt, now)).returning({ id: sessions.id })).length;
   }
@@ -86,5 +112,30 @@ export class UsageRepo {
       .returning({ chamadas: usoDiario.chamadas });
     return row.chamadas;
   }
+  /** Desfaz uma chamada contada (pedido recusado depois de contar). Nunca abaixo de zero. */
+  async release(userId: string, dia: string): Promise<void> {
+    await this.db.update(usoDiario).set({ chamadas: sql`greatest(${usoDiario.chamadas} - 1, 0)` }).where(and(eq(usoDiario.userId, userId), eq(usoDiario.dia, dia)));
+  }
+  async get(userId: string, dia: string): Promise<number> {
+    const [row] = await this.db.select({ chamadas: usoDiario.chamadas }).from(usoDiario).where(and(eq(usoDiario.userId, userId), eq(usoDiario.dia, dia)));
+    return row?.chamadas ?? 0;
+  }
   async purgeBefore(dia: string): Promise<void> { await this.db.delete(usoDiario).where(lt(usoDiario.dia, dia)); }
+}
+
+export class PasswordResetRepo {
+  constructor(private readonly db: AppDb) {}
+  async insert(row: typeof passwordResets.$inferInsert): Promise<void> { await this.db.insert(passwordResets).values(row); }
+  /** Marca como usado e devolve a conta, numa operação só: o mesmo link não serve duas vezes. */
+  async consume(id: string, now: Date): Promise<string | null> {
+    const [row] = await this.db.update(passwordResets).set({ usedAt: now })
+      .where(and(eq(passwordResets.id, id), isNull(passwordResets.usedAt), gt(passwordResets.expiresAt, now)))
+      .returning({ userId: passwordResets.userId });
+    return row?.userId ?? null;
+  }
+  /** Um pedido novo invalida os anteriores ainda abertos. */
+  async invalidateForUser(userId: string, now: Date): Promise<void> {
+    await this.db.update(passwordResets).set({ usedAt: now }).where(and(eq(passwordResets.userId, userId), isNull(passwordResets.usedAt)));
+  }
+  async purgeExpired(now: Date): Promise<void> { await this.db.delete(passwordResets).where(lt(passwordResets.expiresAt, now)); }
 }

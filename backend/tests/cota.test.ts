@@ -1,5 +1,6 @@
 // Cota diária por conta, no banco (SPEC Parte II, S4 e CA-ISO-5): uma pessoa não esgota a cota das outras.
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { TEST_DEPS, TEST_NOW } from "./fixtures/agent.js";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.js";
 import { createContainer, type Container } from "../src/container.js";
@@ -18,8 +19,9 @@ beforeAll(async () => {
   delete process.env.ANTHROPIC_API_KEY;
   handle = createDb("pglite:memory");
   await handle.migrate();
-  c = createContainer(handle.db);
+  c = createContainer(handle.db, TEST_DEPS);
   await seedDefaults(c.repos);
+  await c.services.settings.update({ demoNow: TEST_NOW });
   app = buildApp(c, { adminToken: "segredo", corsOrigins: [], limits: { perMinute: 1000, perDay: 2 }, loginPerMinute: 1000 });
   await app.ready();
 }, 60_000);
