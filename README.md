@@ -21,6 +21,17 @@
 | **Deploy** | https://hackathon-1565.vercel.app/app |
 | **Vídeo demo** | https://youtu.be/D0_T6HBcvKA |
 
+> [!IMPORTANT]
+> ## 🔑 Acesso à conta de demonstração
+>
+> Entre em **https://hackathon-1565.vercel.app/entrar** com:
+>
+> | E-mail | Senha |
+> |---|---|
+> | `rafael@emprio.demo` | `emprio-demo` |
+>
+> Conta fictícia do MEI Rafael Souza (eletricista em Botafogo), no plano **Pro**, já com notas, clientes e DAS para testar. A primeira entrada pode levar cerca de 50 segundos se a API estiver dormindo.
+
 ### Problema
 
 **Quem tem a dor.** O microempreendedor individual (MEI) do Rio de Janeiro: eletricista, cabeleireira, confeiteira, entregador. Ele cuida sozinho da parte fiscal e não tem formação nem tempo para isso.
@@ -197,7 +208,7 @@ O frontend repassa `/api/*` para `BACKEND_URL` (padrão `http://localhost:3333`)
 
 ### 3. Entrar
 
-Crie uma conta em `/criar-conta` ou use a conta de demonstração criada pelo seed: `rafael@emprio.demo` com a senha `emprio-demo`. Em produção, essa conta só é criada com `DEMO_USER_PASSWORD` definido, nunca com a senha padrão.
+Crie uma conta em `/criar-conta` ou use a [conta de demonstração](#-acesso-à-conta-de-demonstração) criada pelo seed. Num banco novo em produção, o seed só cria essa conta se `DEMO_USER_PASSWORD` estiver definido, e usa o valor dele como senha.
 
 ## Variáveis de ambiente
 
