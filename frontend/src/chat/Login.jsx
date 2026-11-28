@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { getMe, login } from "./api";
-import { AuthShell, ErrorLine, PasswordField, SubmitButton, safeNext } from "./AuthShell";
+import { AuthShell, ErrorLine, GoogleButton, OrDivider, PasswordField, SubmitButton, safeNext } from "./AuthShell";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -43,6 +43,9 @@ export default function Login() {
     <AuthShell>
       <h1 className="lg-title">Entrar na sua conta</h1>
       <p className="lg-sub">Que bom te ver de novo. Continue de onde parou.</p>
+
+      <div className="lg-alt"><GoogleButton label="Entrar com Google" /></div>
+      <OrDivider />
 
       <form className="lg-form" onSubmit={onSubmit} noValidate aria-busy={loading}>
         <div className="lg-field">

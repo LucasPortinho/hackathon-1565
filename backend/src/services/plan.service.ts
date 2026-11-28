@@ -151,6 +151,20 @@ export class PlanService {
     return this.summary(userId);
   }
 
+  /** Concede um plano sem checkout (uso interno: seed da conta de demonstração). Não passa pela trava de cobrança. */
+  async grant(userId: string, planId: string) {
+    const plan = await this.repos.plans.get(planId);
+    if (!plan) throw notFound(`Plano não encontrado: ${planId}`);
+    const atual = await this.repos.subscriptions.active(userId);
+    if (atual?.planId === planId) return;
+    const now = this.clock();
+    await this.repos.subscriptions.cancelActive(userId, now);
+    await this.repos.subscriptions.insert({
+      id: "sub_" + randomBytes(8).toString("hex"), userId, planId, status: "ACTIVE", startedAt: now,
+      currentPeriodEnd: plan.interval === "month" ? addMonth(now) : null, provider: "grant",
+    });
+  }
+
   /** Cancela na hora e volta ao Grátis (sem cobrança, não há período pago a respeitar). */
   async cancel(userId: string) {
     const atual = await this.repos.subscriptions.active(userId);

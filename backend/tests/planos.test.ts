@@ -61,11 +61,11 @@ describe("catálogo", () => {
     expect(pro).toMatchObject({ slug: "pro", price: "R$ 19,90", per: "por mês", priceCents: 1990, interval: "month",
       limits: { mensagensPorDia: 300, arquivosPorMes: null, cobrancaWhatsapp: true, minutas: true, reservaSelic: true } });
   });
-  it("o seed é idempotente e põe a demonstração no Grátis", async () => {
+  it("o seed é idempotente e põe a demonstração no Pro", async () => {
     await seedDefaults(c.repos);
     expect(await c.repos.plans.list()).toHaveLength(PLAN_DEFAULTS.length);
     const demo = (await new AuthService(c.repos).demoUser())!;
-    expect((await c.repos.subscriptions.history(demo.id)).map((s) => [s.planId, s.status])).toEqual([["gratis", "ACTIVE"]]);
+    expect((await c.repos.subscriptions.history(demo.id)).map((s) => [s.planId, s.status])).toEqual([["pro", "ACTIVE"]]);
   });
 });
 
@@ -137,7 +137,8 @@ describe("recursos do Pro", () => {
   });
 
   it("minuta de contestação: no Grátis sai o texto, fica o prazo; no Pro volta inteira", async () => {
-    // Pedido só com o token: age como a conta da demonstração (Grátis).
+    // Pedido só com o token: age como a conta da demonstração, que começa no Pro; volta ao Grátis para a trava.
+    await app.inject({ method: "POST", url: "/api/subscription/cancel", headers: { "x-admin-token": "t" } });
     const r = await app.inject({ method: "POST", url: "/api/agent", headers: { "x-admin-token": "t" },
       payload: { input: { kind: "text", text: SCENARIOS.CASO_2_DEFESA_ISS.text }, now: "2026-11-28" } });
     const body = r.json();
@@ -228,7 +229,8 @@ describe("conta da demonstração", () => {
   it("login real da demonstração vê o próprio plano", async () => {
     const r = await app.inject({ method: "POST", url: "/api/auth/login", payload: { email: DEMO_USER.email, password: DEMO_USER.password }, remoteAddress: "10.82.0.1" });
     const s = (await app.inject({ method: "GET", url: "/api/subscription", headers: { cookie: cookieOf(r) } })).json();
-    expect(s.plano.slug).toBe("gratis");
+    // O plano exato depende dos testes anteriores (que trocam o plano da demonstração); o que importa é ver o próprio.
+    expect(["pro", "gratis"]).toContain(s.plano.slug);
     expect(s.assinatura.status).toBe("ACTIVE");
   });
 });

@@ -70,14 +70,13 @@
 
 /* ── Telas menores: a promessa encolhe, o formulário vem logo ── */
 @media (max-width: 880px) {
-  .lg { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .lg-side { gap: 20px; padding: 20px 20px 24px; }
-  .lg-pitch { margin-top: 8px; }
-  .lg-pitch h2 { font-size: 30px; }
-  .lg-pitch p { display: none; }
-  .lg-frame { aspect-ratio: 835 / 300; max-height: none; border-radius: var(--e-r-md); }
-  .lg-links { margin-top: -4px; }
-  .lg-main { place-items: start center; padding: 32px 20px 40px; border-left: 0; border-top: 1px solid var(--e-line); }
+  /* Celular: só o formulário, em tela cheia; a marca sobe para o topo dele. Sem foto. */
+  .lg { grid-template-columns: minmax(0, 1fr); background: var(--e-surface); }
+  .lg-side { display: none; }
+  .lg-main { place-items: start center; padding: 24px 20px 40px; border-left: 0; }
+  .lg-panel { max-width: 440px; }
+  .lg-brand-mobile { display: inline-flex; margin-bottom: 40px; font-size: 18px; }
+  .lg-title { font-size: 30px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -97,3 +96,18 @@
 .lg-done { display: flex; flex-direction: column; gap: 16px; animation: e-rise var(--e-d3) var(--e-ease) both; }
 .lg-done .lg-sub b { color: var(--e-ink); font-weight: 600; }
 .lg-done .lg-submit { margin-top: 12px; }
+
+/* Marca "emprio Dashboard" e entrar com Google (em breve) */
+.lg-brand em { font-style: normal; font-weight: 500; color: var(--e-brand); letter-spacing: -.02em; }
+.lg-alt { margin-top: 32px; }
+.lg-google { gap: 12px; }
+.lg-or { display: flex; align-items: center; gap: 14px; margin: 22px 0 -8px; font-size: 13px; color: var(--e-faint); }
+.lg-or::before, .lg-or::after { content: ""; flex: 1; height: 1px; background: var(--e-line); }
+.lg .lg-or + .lg-form { margin-top: 24px; }
+.lg-toast { font-family: var(--e-font); -webkit-font-smoothing: antialiased; position: fixed; left: 50%; bottom: 28px; z-index: 50; display: flex; flex-direction: column; gap: 2px; min-width: 260px; padding: 14px 18px;
+  border-radius: var(--e-r-md); background: var(--e-ink); color: #fff; font-size: 14px; box-shadow: var(--e-shadow-3);
+  transform: translate(-50%, 16px); opacity: 0; pointer-events: none; transition: opacity var(--e-d2) var(--e-ease), transform var(--e-d3) var(--e-ease); }
+.lg-toast[data-on] { opacity: 1; transform: translate(-50%, 0); }
+.lg-toast b { font-weight: 600; }
+.lg-toast span { color: rgba(255, 255, 255, .72); }
+@media (prefers-reduced-motion: reduce) { .lg-toast { transition: none; } }

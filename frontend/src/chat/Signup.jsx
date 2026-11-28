@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { getMe, signup } from "./api";
-import { AuthShell, ErrorLine, PasswordField, SubmitButton } from "./AuthShell";
+import { AuthShell, ErrorLine, GoogleButton, OrDivider, PasswordField, SubmitButton } from "./AuthShell";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -47,6 +47,9 @@ export default function Signup() {
     <AuthShell>
       <h1 className="lg-title">Criar sua conta</h1>
       <p className="lg-sub">Grátis para começar. Leva menos de um minuto.</p>
+
+      <div className="lg-alt"><GoogleButton label="Criar conta com Google" /></div>
+      <OrDivider />
 
       <form className="lg-form" onSubmit={onSubmit} noValidate aria-busy={loading}>
         <div className="lg-field">

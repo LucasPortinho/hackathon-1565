@@ -1,5 +1,6 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Logo from "../design/Logo";
 import "./login.css";
 
@@ -15,7 +16,7 @@ export function AuthShell({ children }) {
   return (
     <div className="lg">
       <aside className="lg-side">
-        <a href="/" className="lg-brand"><Logo size={30} /><span>emprio</span></a>
+        <a href="/" className="lg-brand" aria-label="Emprio Dashboard, ir para o site"><Logo size={30} /><span>emprio <em>Dashboard</em></span></a>
         <div className="lg-pitch">
           <h2>Menos burocracia.<br /><em>Mais tempo</em> pro seu trabalho.</h2>
           <p>O assistente do MEI carioca: DAS, notas, cobranças e o teto do ano numa conversa.</p>
@@ -31,7 +32,7 @@ export function AuthShell({ children }) {
       </aside>
       <main className="lg-main">
         <div className="lg-panel">
-          <a href="/" className="lg-brand lg-brand-mobile"><Logo size={30} /><span>emprio</span></a>
+          <a href="/" className="lg-brand lg-brand-mobile" aria-label="Emprio Dashboard, ir para o site"><Logo size={30} /><span>emprio <em>Dashboard</em></span></a>
           {children}
         </div>
       </main>
@@ -77,6 +78,42 @@ export function PasswordField({ id, label, value, onChange, inputRef, autoComple
       {hint ? <span id={`${id}-hint`} className="lg-hint">{hint}</span> : null}
     </div>
   );
+}
+
+const GoogleMark = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6c-.3 1.4-1 2.6-2.2 3.4v2.8h3.6c2.1-1.9 3.2-4.8 3.2-8.3Z" />
+    <path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.7l-3.6-2.8c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2v2.9A11 11 0 0 0 12 23Z" />
+    <path fill="#FBBC05" d="M5.7 14c-.2-.7-.4-1.4-.4-2.1s.1-1.4.4-2.1V6.9H2a11 11 0 0 0 0 10l3.7-2.9Z" />
+    <path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2 6.9l3.7 2.9C6.6 7.3 9.1 5.4 12 5.4Z" />
+  </svg>
+);
+
+/** Entrar com Google: ainda não existe. O botão avisa com um toast em vez de fingir que funciona. */
+export function GoogleButton({ label = "Continuar com Google" }) {
+  const [toast, setToast] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const timer = useRef(0);
+  useEffect(() => { setMounted(true); return () => clearTimeout(timer.current); }, []);
+  const click = () => {
+    setToast(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setToast(false), 3200);
+  };
+  return (
+    <>
+      <button type="button" className="e-button e-button--lg e-button--block e-button--quiet lg-google" onClick={click}><GoogleMark />{label}</button>
+      {/* No body: a animação de entrada do painel criaria um bloco de contenção para o position: fixed. */}
+      {mounted ? createPortal(
+        <div className="lg-toast" role="status" aria-live="polite" data-on={toast || undefined}>
+          {toast ? <><b>Em breve</b><span>Entrar com Google ainda não está disponível.</span></> : null}
+        </div>, document.body) : null}
+    </>
+  );
+}
+
+export function OrDivider() {
+  return <div className="lg-or" aria-hidden="true"><span>ou</span></div>;
 }
 
 /** Só aceita caminhos internos ("/algo"), nunca "//host" ou URLs absolutas. */

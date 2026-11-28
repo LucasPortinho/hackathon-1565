@@ -19,7 +19,7 @@
 
 /* ── Barra lateral ── */
 .chat aside { width: 272px; flex: none; display: flex; flex-direction: column; gap: 20px; padding: 18px 12px 12px; background: var(--side); border-right: 1px solid var(--line); overflow-y: auto; }
-.chat .brand em { font-style: normal; font-weight: 500; color: var(--e-brand); letter-spacing: -.02em; }
+.chat .brand-em, .chat .brand em { font-style: normal; font-weight: 500; color: var(--e-brand); letter-spacing: -.02em; }
 .chat .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px; font-size: 18px; font-weight: 600; letter-spacing: -.035em; color: inherit; text-decoration: none; }
 .chat .new { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border: 0; border-radius: var(--e-r-sm); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); font-size: 14.5px; font-weight: 500; flex: none; transition: background-color var(--e-d1), box-shadow var(--e-d1), transform var(--e-d2) var(--ease); }
 .chat .new:hover { background: var(--paper); box-shadow: inset 0 0 0 1px var(--faint); }

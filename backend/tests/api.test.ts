@@ -107,7 +107,8 @@ describe("CRM e cobrança", () => {
 
   it("cobrança da Academia é COBRANCA_FORMAL e marcar como pago tira do atraso", async () => {
     const key = "53729061000150";
-    // A cobrança pronta é do Pro: o MEI da demonstração começa no Grátis.
+    // A cobrança pronta é do Pro. A demonstração começa no Pro: volta ao Grátis para conferir a trava.
+    await app.inject({ method: "POST", url: "/api/subscription/cancel" });
     expect((await app.inject({ method: "GET", url: `/api/crm/clients/${key}/cobranca?now=2026-11-28` })).json().error).toBe("PLAN_REQUIRED");
     await app.inject({ method: "POST", url: "/api/subscription", payload: { plan: "pro" } });
     const cob = (await app.inject({ method: "GET", url: `/api/crm/clients/${key}/cobranca?now=2026-11-28` })).json();

@@ -32,7 +32,7 @@ export async function seedDefaults(repos: Repositories): Promise<void> {
   await repos.runs.adoptOrphans(demo.id);
   if (!(await repos.profile.get(demo.id))) await repos.profile.upsert(demo.id, DEMO_PROFILE);
   if ((await repos.ledger.notas(demo.id)).length === 0) await repos.ledger.insertNotas(demo.id, buildDemoLedger().notas);
-  // A conta da demonstração no Grátis.
-  await new PlanService(repos).ensureFree(demo.id);
+  // A conta da demonstração mostra o produto inteiro: fica no Pro (concedido, sem checkout).
+  await new PlanService(repos).grant(demo.id, "pro");
   if ((await repos.das.all(demo.id)).length === 0) for (const d of DEMO_DAS_PAGOS) await repos.das.mark(demo.id, d.competencia, d.pagoEm, null);
 }

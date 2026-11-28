@@ -144,6 +144,14 @@ export default function ChatApp() {
     if (!f) return;
     try { setPhoto(await readAttachment(f)); } catch (err) { setNotice(err.message); }
   };
+  // Colar (Ctrl/Cmd+V) imagem ou arquivo direto no campo: vira anexo, como pelo botão +.
+  const onPaste = async (e) => {
+    const f = [...(e.clipboardData?.files ?? [])][0];
+    if (!f) return;
+    e.preventDefault();
+    try { setPhoto(await readAttachment(f.name ? f : new File([f], `imagem-colada.${(f.type.split("/")[1] || "png")}`, { type: f.type }))); }
+    catch (err) { setNotice(err.message); }
+  };
   const submit = (e) => { e.preventDefault(); send(text, photo); };
   const conv = convs.find((c) => c.id === current);
   const title = view === "chat" ? (conv?.title ?? "emprio") : VIEWS[view][0];
@@ -155,7 +163,7 @@ export default function ChatApp() {
       {photo ? <Attachment file={photo} onRemove={() => setPhoto(null)} /> : null}
       <label htmlFor="composer" className="sr-only">Mensagem</label>
       <textarea id="composer" rows={isHome ? 2 : 1} value={text} maxLength={4000} autoFocus={isHome}
-        placeholder={isHome ? "Como posso ajudar no seu MEI hoje?" : "Responder…"} onChange={(e) => setText(e.target.value)}
+        placeholder={isHome ? "Como posso ajudar no seu MEI hoje?" : "Responder…"} onChange={(e) => setText(e.target.value)} onPaste={onPaste}
         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) submit(e); }} />
       <div className="tools">
         <button type="button" className="icon" aria-label="Anexar documento: foto, PDF ou XML da nota" title="Anexar foto, PDF ou XML da nota" onClick={() => file.current.click()}><Icon d={PLUS} size={20} /></button>
@@ -197,7 +205,7 @@ export default function ChatApp() {
       <main>
         <header>
           <button type="button" aria-label="Abrir menu" onClick={() => setDrawer(true)}><Icon d="M4 7h16M4 12h16M4 17h10" size={22} /></button>
-          <b>{title}</b>
+          <b>{title === "emprio" ? <>emprio <em className="brand-em">Dashboard</em></> : title}</b>
           <button type="button" aria-label="Nova conversa" onClick={newChat}><Icon d={PLUS} size={22} /></button>
         </header>
         {notice ? <p className="offline" role="alert">{notice} <button type="button" onClick={() => setNotice("")}>Fechar</button></p> : null}
