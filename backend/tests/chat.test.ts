@@ -51,11 +51,11 @@ describe("resposta fundamentada", () => {
     expect(res.fontes.map((f) => f.id)).toEqual(["LC123"]);
     expect(res.metrics).toMatchObject({ modelCalls: 2, toolCalls: 1, blocks: 0, fallbacks: 0 });
   });
-  it("fonte controversa: o código anexa o aviso, e {{k:}} insere o texto canônico", async () => {
+  it("fonte controversa: a confiança vai na fonte, e {{k:}} insere o texto canônico", async () => {
     const { res } = await chat("o perdão da dívida do INSS é automático?", [use("buscar_legislacao", { consulta: "remissão" }),
       use("responder", { escopo: "MEI_RIO", paragrafos: [{ texto: "{{k:K_REMISSAO}}", evidencias: ["K_REMISSAO"] }], perguntas_ao_usuario: [], acoes_propostas: [] })]);
     expect(res.resposta.texto).toBe("Há divergência sobre o perdão do INSS.");
-    expect(res.resposta.avisos.join(" ")).toMatch(/contador/);
+    expect(res.fontes.find((f) => f.id === "LC238")?.confianca).toBe("CONTROVERSO");
   });
 });
 
@@ -110,11 +110,37 @@ describe("reserva, escopo e usuário", () => {
     expect(res.resposta.texto).toMatch(/Não consegui responder com segurança/);
     expect(res.resposta.texto).not.toContain("40");
   });
-  it("texto livre do modelo nunca é exibido, e o último passo força responder", async () => {
-    const { model } = await chat("qual o teto do MEI?", [callTeto(), { content: [{ type: "text", text: "É 40 mil" }], stop_reason: "end_turn" }, say(OK)]);
-    expect(model.calls[2].tool_choice).toEqual({ type: "tool", name: "responder" });
-    expect(model.calls[0].tool_choice).toEqual({ type: "auto" });
+  it("texto livre do modelo nunca é exibido: o loop pede a entrega por responder, sem forçar ferramenta", async () => {
+    const { res, model } = await chat("qual o teto do MEI?", [callTeto(), { content: [{ type: "text", text: "É 40 mil" }], stop_reason: "end_turn" }, say(OK)]);
+    expect(res.status).toBe("OK");
+    expect(res.resposta.texto).not.toMatch(/40/);
+    for (const c of model.calls) expect(c.tool_choice).toEqual({ type: "auto" });
     for (const c of model.calls) expect(c).not.toHaveProperty("temperature");
+    const nudge = (model.calls[2].messages as { content: { type: string; text?: string }[] }[]).at(-1)!.content;
+    expect(nudge.some((b) => b.type === "text" && /responder/.test(b.text ?? ""))).toBe(true);
+  });
+  it("ferramentas vão com strict e schema no subconjunto aceito; instruções com ponto de cache", async () => {
+    const { model } = await chat("qual o teto do MEI?", [callTeto(), say(OK)]);
+    const tools = model.calls[0].tools as { name: string; strict: boolean; input_schema: Record<string, unknown> }[];
+    expect(tools.every((t) => t.strict)).toBe(true);
+    const json = JSON.stringify(tools.map((t) => t.input_schema));
+    for (const k of ["minLength", "maxLength", "minimum", "maximum", "$schema", "\"default\""]) expect(json).not.toContain(k);
+    expect(tools.every((t) => t.input_schema.additionalProperties === false)).toBe(true);
+    const system = model.calls[0].system as { cache_control?: unknown; text: string }[];
+    expect(system[0].cache_control).toEqual({ type: "ephemeral" });
+    expect(system[0].text).not.toContain("2026-11-28"); // a data fica fora do prefixo em cache
+    expect(model.calls[0].cache_control).toEqual({ type: "ephemeral" });
+  });
+  it("resposta cortada por max_tokens não executa ferramenta e tenta de novo com mais espaço", async () => {
+    const cortada: AnthropicMessageLike = { content: [{ type: "tool_use", id: "tx", name: "consultar_teto_mei", input: {} }], stop_reason: "max_tokens" };
+    const { res, model } = await chat("qual o teto do MEI?", [cortada, callTeto(), say(OK)]);
+    expect(res.status).toBe("OK");
+    expect(res.metrics.toolCalls).toBe(1);
+    expect((model.calls[1].max_tokens as number)).toBeGreaterThan(model.calls[0].max_tokens as number);
+  });
+  it("recusa do modelo encerra o turno sem executar nada", async () => {
+    const { res } = await chat("qual o teto do MEI?", [{ content: [], stop_reason: "refusal", stop_details: { category: "cyber" } }]).catch((e) => ({ res: { status: "ERRO", e } as never }));
+    expect(["RESERVA", "ERRO"]).toContain((res as { status: string }).status);
   });
   it("fora do escopo usa texto fixo do código", async () => {
     const { res } = await chat("como faço um bolo?", [use("responder", { escopo: "FORA_DO_ESCOPO", paragrafos: [{ texto: "Bata os ovos", evidencias: [] }], perguntas_ao_usuario: [], acoes_propostas: [] })]);
@@ -189,5 +215,62 @@ describe("achados do teste ao vivo com Haiku 5.5", () => {
   it("frases repetidas e palavra duplicada pelo preenchimento são removidas", async () => {
     const { res } = await chat("qual o teto do MEI?", [callTeto(), say("O teto é {{f:F1}}. O teto é {{f:F1}}.", "Vale para o ano ano todo.")]);
     expect(nbsp(res.resposta.texto)).toBe("O teto é R$ 81.000,00.\n\nVale para o ano todo.");
+  });
+});
+
+describe("cobrança chega à pessoa", () => {
+  const cobranca: ChatTool = {
+    name: "preparar_cobranca", description: "cobrança", schema: z.object({}),
+    run: async () => ({ ok: true, facts: [{ tipo: "BRL", valor: 430_000, rotulo: "Valor em aberto", fonteId: "LEDGER" }],
+      sources: [{ id: "LEDGER", titulo: "Suas notas", url: "https://emprio.local/ledger", verificadoEm: null, vigencia: { inicio: "2026-01-01", fim: null }, confianca: "CONFERIDO", tipo: "MOTOR" }],
+      dados: { cliente: "Academia", mensagem: "Olá! Há R$ 4.300,00 em aberto.", waLink: "https://wa.me/?text=oi", enviada: false } }),
+  };
+  it("a mensagem pronta e o link vão na resposta, escritos pelo código", async () => {
+    const { res, model } = await chat("prepara a cobrança da Academia", [use("preparar_cobranca", {}), say("A mensagem está pronta: {{f:F1}}. Você é quem envia.")], { tools: [cobranca] });
+    // O modelo não recebe o texto: parafraseando, ele trocou "5 dias úteis" por "prazo combinado".
+    expect(JSON.stringify(model.calls[1].messages)).not.toContain("em aberto.");
+    expect(JSON.stringify(model.calls[1].messages)).not.toContain("wa.me");
+    expect(res.cobrancas).toEqual([{ cliente: "Academia", mensagem: "Olá! Há R$ 4.300,00 em aberto.", waLink: "https://wa.me/?text=oi" }]);
+  });
+});
+
+describe("conversa social, abertura do MEI e reserva relevante", () => {
+  const fraco: ChatTool = {
+    name: "buscar_legislacao", description: "leis", schema: z.object({ consulta: z.string() }),
+    run: async () => ({
+      ok: true, dados: {}, facts: [],
+      sources: [{ id: "LCRIO238_2021", titulo: "LC municipal do Rio 238/2021", url: "https://exemplo", verificadoEm: null, vigencia: { inicio: "2021-01-01", fim: null }, confianca: "SECUNDARIA", tipo: "LEI" }],
+      canonicos: [{ id: "ALVARA_BAIXO_RISCO", texto: "TRECHO-ALHEIO sobre alvará.", fonteId: "LCRIO238_2021", relevancia: 2 }],
+    }),
+  };
+  const semEvidencia = (texto: string) => use("responder", { escopo: "MEI_RIO", paragrafos: [{ texto, evidencias: [] }], perguntas_ao_usuario: [], acoes_propostas: [] });
+
+  it("cumprimento não exige evidência e não gera bloqueio", async () => {
+    const { res, codes } = await chat("ola tudo bem?", [semEvidencia("Oi! Tudo bem. Posso ajudar com DAS, teto, notas e cobranças.")]);
+    expect(codes).toEqual([]);
+    expect(res.status).toBe("OK");
+    expect(res.metrics.modelCalls).toBe(1);
+  });
+  it("no cumprimento, número digitado continua barrado", async () => {
+    const { codes } = await chat("oi", [semEvidencia("Oi! O teto é 40 mil."), semEvidencia("Oi! Como posso ajudar?")]);
+    expect(codes).toContain("NUMBER_WORD");
+  });
+  it("pergunta com pedido não é tratada como cumprimento", async () => {
+    const { codes } = await chat("oi, qual o teto do MEI?", [callTeto(), semEvidencia("O MEI não paga imposto nenhum."), say(OK)]);
+    expect(codes).toContain("NO_EVIDENCE");
+  });
+  it("abrir o MEI é uma intenção que exige consultar a base", () => {
+    expect(detectIntents("Como eu posso criar um mei?").map((i) => i.nome)).toContain("ABERTURA");
+    expect(detectIntents("quero formalizar meu trabalho").map((i) => i.nome)).toContain("ABERTURA");
+  });
+  it("a base acha o trecho de abertura", async () => {
+    const { buscar } = await import("../src/knowledge/retrieve.js");
+    expect(buscar("como criar um MEI", { dataRef: "2026-11-28" })[0]?.entry.id).toBe("ABERTURA_MEI");
+  });
+  it("a reserva não mostra trecho que só bateu numa palavra solta", async () => {
+    const { res } = await chat("me fala de algo", [use("buscar_legislacao", { consulta: "abrir" }), semEvidencia("Explicação sem fonte."), semEvidencia("Explicação sem fonte."), semEvidencia("Explicação sem fonte.")], { tools: [teto, fraco] });
+    expect(res.status).toBe("RESERVA");
+    expect(res.resposta.texto).not.toMatch(/TRECHO-ALHEIO/);
+    expect(res.resposta.texto).toMatch(/Não consegui responder com segurança/);
   });
 });

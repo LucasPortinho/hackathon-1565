@@ -11,32 +11,32 @@ export class TreasuryService {
     private readonly deps: { profile: ProfileService; ledger: LedgerService; config: ConfigService; settings: SettingsService; repos: Repositories },
   ) {}
 
-  async limit(now: string) {
+  async limit(userId: string, now: string) {
     const ano = Number(now.slice(0, 4));
     const [profile, rules, snap] = await Promise.all([
-      this.deps.profile.get(), this.deps.config.loadRules(), this.deps.ledger.snapshot(ano),
+      this.deps.profile.get(userId), this.deps.config.loadRules(), this.deps.ledger.snapshot(userId, ano),
     ]);
     const acumulado = computeAnnualRevenue(snap, ano);
     return computeLimitStatus({ acumulado, ano, dataAbertura: profile.dataAbertura, now, params: rules.params });
   }
 
-  async das() {
-    const [profile, rules] = await Promise.all([this.deps.profile.get(), this.deps.config.loadRules()]);
+  async das(userId: string) {
+    const [profile, rules] = await Promise.all([this.deps.profile.get(userId), this.deps.config.loadRules()]);
     return { valor: dasMensal(profile.tipoAtividade, rules.params), tipoAtividade: profile.tipoAtividade };
   }
 
-  async aporte(now: string) {
+  async aporte(userId: string, now: string) {
     const ano = Number(now.slice(0, 4));
     const [profile, rules, settings, snap] = await Promise.all([
-      this.deps.profile.get(), this.deps.config.loadRules(), this.deps.settings.get(), this.deps.ledger.snapshot(ano),
+      this.deps.profile.get(userId), this.deps.config.loadRules(), this.deps.settings.get(userId), this.deps.ledger.snapshot(userId, ano),
     ]);
     const acumulado = computeAnnualRevenue(snap, ano);
     return aporteSugerido({ acumulado, now, pctPoupanca: settings.pctPoupanca, tipo: profile.tipoAtividade, params: rules.params });
   }
 
-  async selic(input: { meses?: number; selicAnual?: number; aporteMensal?: number; now: string }) {
-    const settings = await this.deps.settings.get();
-    const aporteMensal = input.aporteMensal ?? (await this.aporte(input.now));
+  async selic(userId: string, input: { meses?: number; selicAnual?: number; aporteMensal?: number; now: string }) {
+    const settings = await this.deps.settings.get(userId);
+    const aporteMensal = input.aporteMensal ?? (await this.aporte(userId, input.now));
     return simulateSelic({
       aporteMensal,
       meses: input.meses ?? 12,

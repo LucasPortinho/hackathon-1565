@@ -1,5 +1,5 @@
 // Repositório: tabela `config` (chave/valor). Só SQL, sem regra de negócio.
-import { eq } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import type { AppDb } from "../db/client.js";
 import { config } from "../db/schema.js";
 
@@ -20,6 +20,12 @@ export class ConfigRepo {
   async upsert(key: string, value: unknown, description?: string): Promise<void> {
     await this.db.insert(config).values({ key, value, description: description ?? null })
       .onConflictDoUpdate({ target: config.key, set: { value, ...(description ? { description } : {}) } });
+  }
+
+  /** Apaga as chaves de uma conta ("user.<id>."): preferências que saem junto com a conta. */
+  async deleteUser(userId: string): Promise<void> {
+    const escaped = userId.replace(/[\\%_]/g, (c) => "\\" + c); // "_" e "%" são curingas no LIKE
+    await this.db.delete(config).where(like(config.key, `user.${escaped}.%`));
   }
 
   /** Só insere as chaves que faltam (seed idempotente: não sobrescreve edições do usuário). */

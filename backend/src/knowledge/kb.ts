@@ -8,12 +8,12 @@ import type { Confianca, SourceRef } from "../chat/types.js";
 export type TemaKb =
   | "TETO" | "EMPREGADOS" | "DAS" | "DECLARACAO" | "NOTA_FISCAL" | "DIVIDAS" | "DESENQUADRAMENTO"
   | "REFORMA" | "NANOEMPREENDEDOR" | "ALERTAS" | "ISS_AUTONOMO" | "INSCRICAO_ESTADUAL" | "ALVARA"
-  | "TAXAS" | "ICMS_ST" | "SANITARIA" | "AMBULANTE" | "RESIDENCIA";
+  | "TAXAS" | "ICMS_ST" | "SANITARIA" | "AMBULANTE" | "RESIDENCIA" | "ABERTURA";
 
 export const TEMAS_KB: TemaKb[] = [
   "TETO", "EMPREGADOS", "DAS", "DECLARACAO", "NOTA_FISCAL", "DIVIDAS", "DESENQUADRAMENTO", "REFORMA",
   "NANOEMPREENDEDOR", "ALERTAS", "ISS_AUTONOMO", "INSCRICAO_ESTADUAL", "ALVARA", "TAXAS", "ICMS_ST",
-  "SANITARIA", "AMBULANTE", "RESIDENCIA",
+  "SANITARIA", "AMBULANTE", "RESIDENCIA", "ABERTURA",
 ];
 
 export interface KbEntry {
@@ -61,6 +61,10 @@ export const KB_SOURCES: Record<string, SourceRef> = Object.fromEntries([
 ].map((s) => [s.id, s]));
 
 export const KB: KbEntry[] = [
+  // ───── Abertura ─────
+  { id: "ABERTURA_MEI", tema: "ABERTURA", fontes: ["LC123", "PORTAL_MEI"], vigenciaInicio: "2021-01-01", vigenciaFim: null, verificadoEm: null, confianca: "SECUNDARIA",
+    texto: "Abrir o MEI é gratuito e feito pela internet, no Portal do Empreendedor, com a sua conta gov.br. O CNPJ e o Certificado do MEI saem ao fim do cadastro. Antes, confira se a sua atividade é permitida ao MEI e se você não é sócio ou titular de outra empresa.",
+    palavras: ["abrir", "abertura", "criar", "formalizar", "formalizacao", "cnpj", "portal", "empreendedor", "gov", "cadastro", "virar", "registrar", "tirar"] },
   // ───── Teto ─────
   { id: "TETO_2026", tema: "TETO", fontes: ["LC123"], vigenciaInicio: "2026-01-01", vigenciaFim: "2027-01-01", verificadoEm: D, confianca: "CONFERIDO",
     texto: "Em 2026 o teto de faturamento do MEI é de R$ 81.000 por ano. No ano de abertura, o limite é de R$ 6.750 por mês de atividade.",

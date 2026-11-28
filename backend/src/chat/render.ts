@@ -18,7 +18,7 @@ export function renderFact(f: FactDraft, origem: Fact["origem"]): string {
 export interface Evidence {
   facts: Map<string, Fact>;
   sources: Map<string, SourceRef>;
-  canonicos: Map<string, { texto: string; fonteId: string }>;
+  canonicos: Map<string, { texto: string; fonteId: string; relevancia?: number }>;
 }
 export const emptyEvidence = (): Evidence => ({ facts: new Map(), sources: new Map(), canonicos: new Map() });
 

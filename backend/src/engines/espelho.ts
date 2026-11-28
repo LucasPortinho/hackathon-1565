@@ -22,7 +22,8 @@ export function buildEspelhoNfse(p: {
   const observacoes = [OBS_SIMEI];
   if (isPF) observacoes.push(OBS_PF);
   if (e.contraparteDoc === null) observacoes.push(OBS_DOC);
-  const descricaoFatos = e.descricaoFatos.length > 200 ? e.descricaoFatos.slice(0, 200) : e.descricaoFatos;
+  // Até 200 caracteres, sem cortar palavra no meio.
+  const descricaoFatos = e.descricaoFatos.length > 200 ? e.descricaoFatos.slice(0, 199).replace(/\s+\S*$/, "") + "…" : e.descricaoFatos;
   const espelho: EspelhoNfse = {
     numeroRascunho: "RASCUNHO-" + p.runId.slice(2, 8).toUpperCase(),
     dataCompetencia: e.dataDocumento ?? p.now,
