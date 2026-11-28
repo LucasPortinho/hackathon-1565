@@ -35,7 +35,7 @@ export default function Nav() {
       <nav aria-label="Principal">{LINKS.map(([href, text]) => <a key={href} href={href}>{text}</a>)}</nav>
       <div className="nav-actions">
         <a href="/entrar" className="nav-login">Entrar</a>
-        <a href="/entrar" className="btn btn-small">Começar grátis</a>
+        <a href="/app" className="btn btn-small">Começar grátis</a>
       </div>
     </header>
   );

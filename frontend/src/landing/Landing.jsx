@@ -62,7 +62,7 @@ export default function Landing() {
             <div className="hero-pitch">
               <p>Mande a carta, o orçamento ou a pergunta. O Emprio explica e deixa o próximo passo pronto para você revisar.</p>
               <div className="hero-actions">
-                <a href="/entrar" className="btn">Começar grátis<Arrow /></a>
+                <a href="/app" className="btn">Começar grátis<Arrow /></a>
                 <a href="#como" className="link">Ver como funciona</a>
               </div>
             </div>
