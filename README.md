@@ -19,7 +19,7 @@
 | **Integrantes** | Antonio Vita, Gabriel Bravo, Lucas Portinho e Juliano Testa |
 | **Trilha** | Trilha Aberta |
 | **Deploy** | https://hackathon-1565.vercel.app/app |
-| **Vídeo demo** | https://youtu.be/D0_T6HBcvKA |
+| **Vídeo demo** | https://youtu.be/BHpadUMZVO8 |
 
 > [!IMPORTANT]
 > ## 🔑 Acesso à conta de demonstração
