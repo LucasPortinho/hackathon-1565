@@ -22,7 +22,7 @@ export interface Params {
 export const PARAM_DEFAULTS: Params = {
   tetoMeiAnual: 8_100_000,
   tetoMeiMensalProporcional: 675_000,
-  salarioMinimo: 151_800,
+  salarioMinimo: 162_100,        // 2026: R$ 1.621,00 (Agência Brasil, jan/2026; docs/fontes-de-dados.md §2)
   dasIss: 500,
   dasIcms: 100,
   selicAnualPadrao: 0.15,

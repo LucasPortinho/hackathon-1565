@@ -135,8 +135,8 @@ Base: `computeLimitStatus({ acumulado, ano: 2026, dataAbertura: "2022-03-01", no
 | T-F-008 | P1 | 3240000 com `dataAbertura "2026-07-15"` | `teto 4050000`, `pctBps 8000`, `ATENCAO`, `projecaoAnual 3888000` |
 | T-F-009 | P0 | 6515000 | `pctBps 8043`, `ATENCAO`; `mensagem` começa com `"Atenção: 80,43% do teto MEI"` |
 | T-F-010 | P0 | 7900000 / 8015000 | `9753 CRITICO` / `9895 CRITICO` |
-| T-F-011 | P0 | `dasMensal("SERVICOS"|"COMERCIO_INDUSTRIA"|"AMBOS")` | `8090` / `7690` / `8190` |
-| T-F-012 | P0 | `aporteSugerido({acumulado:6400000, now, pctPoupanca:0.10, tipo:"SERVICOS"})` | `66272` |
+| T-F-011 | P0 | `dasMensal("SERVICOS"|"COMERCIO_INDUSTRIA"|"AMBOS")` | `8605` / `8205` / `8705` (SM 2026 = R$ 1.621) |
+| T-F-012 | P0 | `aporteSugerido({acumulado:6400000, now, pctPoupanca:0.10, tipo:"SERVICOS"})` | `66787` |
 | T-F-013 | P0 | `simulateSelic({aporteMensal:10000, meses:12, selicAnual:0.15})` | `totalInvestido 120000`, `saldoBruto 129542`, `saldoLiquido 127571`, `rendimentoLiquido 7571` |
 | T-F-014 | P1 | `{10000, 6, 0.15}` | `60000 / 62509 / 61944 / 1944` |
 | T-F-015 | P0 | `{66272, 12, 0.15}` | `795264 / 858500 / 845437 / 50173` |
@@ -167,8 +167,8 @@ const C2_OK: ExtractionInput = {
 | T-L-005 | P1 | `data_ciencia:"2026-10-01"` | `finalizeRun` | `diasRestantes === -28`; `deliverable` ainda é PETICAO |
 | T-L-006 | P0 | `C2_OK` + audit do T-H-026 | `finalizeRun` | `status COMPLETED`; `kind PETICAO_ADMINISTRATIVA`; `doDireito.map(d=>d.id)` = `["LB_SIMEI_ISS_FIXO","LB_SIMPLES_ISS_UNIFICADO","LB_TRATAMENTO_DIFERENCIADO","LB_SUSPENSAO","LB_RESTITUICAO","LB_AMPLA_DEFESA"]`; `valorContestado 110400`; `dosPedidos.length 4`; `numeroAuto "2026/004417"`; `ledgerDelta null`; `textoCopiavel` contém `"03/2026 a 08/2026"`, `"48.173.629/0001-60"` e `"28 de novembro de 2026"` |
 | T-L-007 | P0 | audit com `argumento_fatos:"Cobrança indevida, pois o ISS é pago no DAS conforme LC 123/2006."` | `handleToolCall(audit)` | `BLOCKED CITATION_IN_FACTS` |
-| T-L-008 | P1 | `planoDas({competencias:["2026-08"], tipo:"SERVICOS", now})` | — | `valorOriginal 8090, multa 1618, juros 176, totalEstimado 9884` |
-| T-L-009 | P1 | `["2026-08","2026-09"]` | — | `valorOriginal 16180, multa 2659, juros 257, totalEstimado 19096` |
+| T-L-008 | P1 | `planoDas({competencias:["2026-08"], tipo:"SERVICOS", now})` | — | `valorOriginal 8605, multa 1721, juros 187, totalEstimado 10513` |
+| T-L-009 | P1 | `["2026-08","2026-09"]` | — | `valorOriginal 17210, multa 2828, juros 273, totalEstimado 20311` |
 | T-L-010 | P0 | `textoCopiavel` de T-L-006 | extrair `/(LC|CF\/88|CTN|Lei)[^()\n]*?art\.[^()\n]*/g` | cada match começa por alguma `citacao` de `LEGAL_BASIS` ou está dentro de OBS_SIMEI |
 
 ## 6. CRM e trace (`tests/engines/crm.test.ts`, `tests/harness/trace.test.ts`) · Dev 1

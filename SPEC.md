@@ -50,7 +50,7 @@ O Harness intercepta toda chamada de ferramenta antes de aceitar o resultado:
 
 2. **Aba 2: Caixa & Selic (Blindagem Financeira)**
    - **Termômetro do Teto MEI (R$ 81.000/ano):** Barra segmentada (Verde < 80%, Âmbar 80–94%, Vermelho >= 95%), faturado acumulado e saldo disponível.
-   - **Cofre Selic + Reserva DAS:** Reserva mensal obrigatória do DAS (R$ 75,90 ilustrativo) + slider interativo (% poupado) e taxa Selic configurável (padrão ilustrativo 11,25% a.a.) calculando rendimento líquido em 12 meses.
+   - **Cofre Selic + Reserva DAS:** Reserva mensal obrigatória do DAS (R$ 86,05 para serviços em 2026) + slider interativo (% poupado) e taxa Selic configurável (padrão ilustrativo 11,25% a.a.) calculando rendimento líquido em 12 meses.
 
 3. **Aba 3: CRM & Anti-Calote**
    - Carteira de clientes alimentada pelas notas lidas (LTV, qtd. de notas, badge `Recorrente` / `Novo`).

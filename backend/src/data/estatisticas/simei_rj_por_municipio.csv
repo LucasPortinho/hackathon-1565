@@ -1,0 +1,93 @@
+codigo_ibge,municipio,nome_receita,regiao_intermediaria,total_mei,pct_rj
+3304557,Rio de Janeiro,RIO DE JANEIRO,Rio de Janeiro,784520,41.67
+3301702,Duque de Caxias,DUQUE DE CAXIAS,Rio de Janeiro,99166,5.27
+3303500,Nova Iguaçu,NOVA IGUACU,Rio de Janeiro,96871,5.14
+3304904,São Gonçalo,SAO GONCALO,Rio de Janeiro,95252,5.06
+3303302,Niterói,NITEROI,Rio de Janeiro,57848,3.07
+3300456,Belford Roxo,BELFORD ROXO,Rio de Janeiro,48808,2.59
+3305109,São João de Meriti,SAO JOAO DE MERITI,Rio de Janeiro,48672,2.58
+3301009,Campos dos Goytacazes,CAMPOS DOS GOYTACAZES,Campos dos Goytacazes,40533,2.15
+3303906,Petrópolis,PETROPOLIS,Petrópolis,37163,1.97
+3302700,Maricá,MARICA,Rio de Janeiro,33932,1.80
+3300704,Cabo Frio,CABO FRIO,Macaé - Rio das Ostras - Cabo Frio,31099,1.65
+3306305,Volta Redonda,VOLTA REDONDA,Volta Redonda - Barra Mansa,26297,1.40
+3302502,Magé,MAGE,Rio de Janeiro,25954,1.38
+3302403,Macaé,MACAE,Macaé - Rio das Ostras - Cabo Frio,24629,1.31
+3303401,Nova Friburgo,NOVA FRIBURGO,Petrópolis,23875,1.27
+3301900,Itaboraí,ITABORAI,Rio de Janeiro,21241,1.13
+3304524,Rio das Ostras,RIO DAS OSTRAS,Macaé - Rio das Ostras - Cabo Frio,20228,1.07
+3305802,Teresópolis,TERESOPOLIS,Petrópolis,20095,1.07
+3302858,Mesquita,MESQUITA,Rio de Janeiro,19390,1.03
+3300100,Angra dos Reis,ANGRA DOS REIS,Rio de Janeiro,18723,0.99
+3300407,Barra Mansa,BARRA MANSA,Volta Redonda - Barra Mansa,17735,0.94
+3303203,Nilópolis,NILOPOLIS,Rio de Janeiro,16595,0.88
+3304144,Queimados,QUEIMADOS,Rio de Janeiro,15873,0.84
+3304201,Resende,RESENDE,Volta Redonda - Barra Mansa,15229,0.81
+3300209,Araruama,ARARUAMA,Macaé - Rio das Ostras - Cabo Frio,14985,0.80
+3305208,São Pedro da Aldeia,SAO PEDRO DA ALDEIA,Macaé - Rio das Ostras - Cabo Frio,12810,0.68
+3302007,Itaguaí,ITAGUAI,Rio de Janeiro,12400,0.66
+3305505,Saquarema,SAQUAREMA,Rio de Janeiro,11534,0.61
+3302205,Itaperuna,ITAPERUNA,Campos dos Goytacazes,9995,0.53
+3302270,Japeri,JAPERI,Rio de Janeiro,8526,0.45
+3300308,Barra do Piraí,BARRA DO PIRAI,Volta Redonda - Barra Mansa,8397,0.45
+3306008,Três Rios,TRES RIOS,Petrópolis,8290,0.44
+3300233,Armação dos Búzios,ARMACAO DOS BUZIOS,Macaé - Rio das Ostras - Cabo Frio,7988,0.42
+3305554,Seropédica,SEROPEDICA,Rio de Janeiro,7051,0.37
+3303807,Paraty,PARATI,Rio de Janeiro,6659,0.35
+3306107,Valença,VALENCA,Volta Redonda - Barra Mansa,6396,0.34
+3301850,Guapimirim,GUAPIMIRIM,Rio de Janeiro,5507,0.29
+3302601,Mangaratiba,MANGARATIBA,Rio de Janeiro,5353,0.28
+3300258,Arraial do Cabo,ARRAIAL DO CABO,Macaé - Rio das Ostras - Cabo Frio,5275,0.28
+3300803,Cachoeiras de Macacu,CACHOEIRAS DE MACACU,Rio de Janeiro,5069,0.27
+3304300,Rio Bonito,RIO BONITO,Rio de Janeiro,4773,0.25
+3303708,Paraíba do Sul,PARAIBA DO SUL,Petrópolis,4575,0.24
+3301306,Casimiro de Abreu,CASIMIRO DE ABREU,Macaé - Rio das Ostras - Cabo Frio,4529,0.24
+3304706,Santo Antônio de Pádua,SANTO ANTONIO DE PADUA,Campos dos Goytacazes,4160,0.22
+3301876,Iguaba Grande,IGUABA GRANDE,Macaé - Rio das Ostras - Cabo Frio,3722,0.20
+3305000,São João da Barra,SAO JOAO DA BARRA,Campos dos Goytacazes,3670,0.19
+3303609,Paracambi,PARACAMBI,Rio de Janeiro,3659,0.19
+3306206,Vassouras,VASSOURAS,Volta Redonda - Barra Mansa,3400,0.18
+3302254,Itatiaia,ITATIAIA,Volta Redonda - Barra Mansa,3262,0.17
+3303856,Paty do Alferes,PATY DO ALFERES,Volta Redonda - Barra Mansa,3123,0.17
+3300605,Bom Jesus do Itabapoana,BOM JESUS DO ITABAPOANA,Campos dos Goytacazes,3097,0.16
+3300506,Bom Jardim,BOM JARDIM,Petrópolis,2889,0.15
+3302908,Miguel Pereira,MIGUEL PEREIRA,Volta Redonda - Barra Mansa,2799,0.15
+3303005,Miracema,MIRACEMA,Campos dos Goytacazes,2786,0.15
+3305752,Tanguá,TANGUA,Rio de Janeiro,2668,0.14
+3304755,São Francisco de Itabapoana,SAO FRANCISCO DE ITABAPOANA,Campos dos Goytacazes,2652,0.14
+3303955,Pinheiral,PINHEIRAL,Volta Redonda - Barra Mansa,2499,0.13
+3301504,Cordeiro,CORDEIRO,Petrópolis,2469,0.13
+3304805,São Fidélis,SAO FIDELIS,Campos dos Goytacazes,2436,0.13
+3305158,São José do Vale do Rio Preto,SAO JOSE DO VALE DO RIO PRETO,Petrópolis,2324,0.12
+3304003,Piraí,PIRAI,Volta Redonda - Barra Mansa,2296,0.12
+3305406,Sapucaia,SAPUCAIA,Petrópolis,2284,0.12
+3302106,Itaocara,ITAOCARA,Campos dos Goytacazes,2095,0.11
+3304110,Porto Real,PORTO REAL,Volta Redonda - Barra Mansa,1960,0.10
+3301108,Cantagalo,CANTAGALO,Petrópolis,1840,0.10
+3302809,Mendes,MENDES,Volta Redonda - Barra Mansa,1817,0.10
+3304151,Quissamã,QUISSAMA,Macaé - Rio das Ostras - Cabo Frio,1729,0.09
+3304409,Rio Claro,RIO CLARO,Volta Redonda - Barra Mansa,1710,0.09
+3304102,Porciúncula,PORCIUNCULA,Campos dos Goytacazes,1686,0.09
+3305604,Silva Jardim,SILVA JARDIM,Rio de Janeiro,1671,0.09
+3300225,Areal,AREAL,Petrópolis,1567,0.08
+3301405,Conceição de Macabu,CONCEICAO DE MACABU,Macaé - Rio das Ostras - Cabo Frio,1496,0.08
+3301207,Carmo,CARMO,Petrópolis,1487,0.08
+3303104,Natividade,NATIVIDADE,Campos dos Goytacazes,1265,0.07
+3304128,Quatis,QUATIS,Volta Redonda - Barra Mansa,1251,0.07
+3305703,Sumidouro,SUMIDOURO,Petrópolis,1206,0.06
+3300902,Cambuci,CAMBUCI,Campos dos Goytacazes,1157,0.06
+3301801,Engenheiro Paulo de Frontin,ENGENHEIRO PAULO DE FRONTIN,Volta Redonda - Barra Mansa,1151,0.06
+3301603,Duas Barras,DUAS BARRAS,Petrópolis,1108,0.06
+3300159,Aperibé,APERIBE,Campos dos Goytacazes,1094,0.06
+3300936,Carapebus,CARAPEBUS,Macaé - Rio das Ostras - Cabo Frio,996,0.05
+3300951,Comendador Levy Gasparian,COMENDADOR LEVY GASPARIAN,Petrópolis,952,0.05
+3302056,Italva,ITALVA,Campos dos Goytacazes,946,0.05
+3301157,Cardoso Moreira,CARDOSO MOREIRA,Campos dos Goytacazes,912,0.05
+3302452,Macuco,MACUCO,Petrópolis,870,0.05
+3304508,Rio das Flores,RIO DAS FLORES,Volta Redonda - Barra Mansa,831,0.04
+3306156,Varre-Sai,VARRE-SAI,Campos dos Goytacazes,804,0.04
+3305901,Trajano de Moraes,TRAJANO DE MORAES,Petrópolis,793,0.04
+3304607,Santa Maria Madalena,SANTA MARIA MADALENA,Petrópolis,750,0.04
+3302304,Laje do Muriaé,LAJE DO MURIAE,Campos dos Goytacazes,629,0.03
+3305307,São Sebastião do Alto,SAO SEBASTIAO DO ALTO,Petrópolis,595,0.03
+3305133,São José de Ubá,SAO JOSE DE UBA,Campos dos Goytacazes,490,0.03
