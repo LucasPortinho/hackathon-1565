@@ -24,6 +24,8 @@ export interface MeiProfile {
   municipio: "Rio de Janeiro";
   uf: "RJ";
   chavePix: string;
+  /** true = a pessoa ainda não informou o CNPJ (pulou as boas-vindas). Os números usam valores neutros. */
+  incompleto?: boolean;
 }
 
 export interface NotaRegistrada {
@@ -256,7 +258,10 @@ export type Deliverable =
   | { kind: "PETICAO_ADMINISTRATIVA"; peticao: PeticaoAdministrativa; textoCopiavel: string }
   | { kind: "PLANO_REGULARIZACAO_DAS"; plano: PlanoRegularizacaoDas; textoCopiavel: string }
   | { kind: "ALERTA_VEDACAO"; alerta: AlertaVedacao; textoCopiavel: string }
-  | { kind: "REGISTRO_DESPESA"; despesa: DespesaRegistrada; textoCopiavel: string };
+  | { kind: "REGISTRO_DESPESA"; despesa: DespesaRegistrada; textoCopiavel: string }
+  /** Nota já emitida, lida do XML sem o modelo. */
+  | { kind: "NOTA_IMPORTADA"; papel: "RECEITA" | "DESPESA"; modelo: "NFSE_NACIONAL" | "NFE"; numero: string | null; chave: string | null;
+      data: ISODate; contraparte: { nome: string; doc: string | null }; descricao: string; valor: Cents; textoCopiavel: string };
 
 export interface LedgerDelta {
   runId: string;
@@ -288,20 +293,15 @@ export interface AuditEvent {
 }
 
 // ───────── API ─────────
-export type ScenarioId = "CASO_1_SOMA_AUTOCORRECAO" | "CASO_2_DEFESA_ISS" | "CASO_3_VEDADA_TETO";
-export type FaultInjection = "MATH_DRIFT_FIRST_CALL" | null;
-
 export type AgentInput =
   | { kind: "text"; text: string }
-  | { kind: "image"; mediaType: "image/jpeg" | "image/png"; base64: string; caption?: string };
+  | { kind: "image"; mediaType: "image/jpeg" | "image/png"; base64: string; caption?: string }
+  | { kind: "pdf"; base64: string; caption?: string };
 
 export interface AgentRunRequest {
   input: AgentInput;
   profile: MeiProfile;
   ledger: LedgerSnapshot;
-  scenarioId?: ScenarioId;
-  mode: "live" | "replay";
-  faultInjection?: FaultInjection;
   now?: ISODate;
 }
 
@@ -318,8 +318,8 @@ export interface AgentRunResponse {
   runId: string;
   status: RunStatus;
   caso: CasoTipo | null;
-  mode: "live" | "replay";
-  fallbackReason?: string;
+  /** Sempre "live": não há respostas gravadas. Análises antigas no banco podem ter "replay". */
+  mode: "live";
   deliverable: Deliverable | null;
   ledgerDelta: LedgerDelta | null;
   trace: AuditEvent[];

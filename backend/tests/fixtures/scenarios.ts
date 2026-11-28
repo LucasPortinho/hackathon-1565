@@ -1,5 +1,6 @@
 // src/demo/scenarios.ts — doc 00 §7.5. Textos EXATOS.
-import type { FaultInjection, ScenarioId } from "../contracts/index.js";
+export type ScenarioId = "CASO_1_SOMA_AUTOCORRECAO" | "CASO_2_DEFESA_ISS" | "CASO_3_VEDADA_TETO";
+export type FaultInjection = "MATH_DRIFT_FIRST_CALL" | null;
 
 export const CASO1_TEXT = `ORÇAMENTO / RECIBO DE SERVIÇO Nº 0142 — Botafogo, 28/11/2026
 Prestador: RAFAEL SOUZA INSTALACOES ELETRICAS — CNPJ 48.173.629/0001-60

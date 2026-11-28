@@ -20,7 +20,7 @@ const v = (guard: GuardName, code: string, message: string, feedback: string): V
 const NUMBER_WORDS = /(?<![a-zà-ú])(mil|milh[ãa]o|milh[õo]es|cem|cento|duzent[oa]s|trezent[oa]s|quatrocent[oa]s|quinhent[oa]s|seiscent[oa]s|setecent[oa]s|oitocent[oa]s|novecent[oa]s|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|por cento|dobro|triplo|metade)(?![a-zà-ú])/i;
 const CITATION = /(?<![a-zà-ú])(lei(\s+complementar)?|lc|decreto|resolu[çc][ãa]o|portaria|art\.?|artigo|s[úu]mula)\s*(n[º°.o]*\s*)?\d|§/i;
 const CITATION_BEFORE_REF = /(?<![a-zà-ú])(lei(\s+complementar)?|lc|decreto|resolu[çc][ãa]o|portaria|art\.?|artigo)\s*(n[º°.o]*\s*)?\{\{\s*f:/i;
-const DONE_VERBS = /(?<![a-zà-ú])(registrei|emiti|enviei|mandei|paguei|protocolei|cadastrei|salvei|lancei|anotei|gerei|agendei|cancelei|confirmei|transmiti)(?![a-zà-ú])/gi;
+const DONE_VERBS = /(?<![a-zà-ú])(registrei|emiti|enviei|mandei|paguei|protocolei|cadastrei|salvei|lancei|anotei|gerei|agendei|cancelei|confirmei|transmiti|criei|excluí|apaguei|removi|editei|alterei|atualizei|corrigi)(?![a-zà-ú])/gi;
 const DONE_PASSIVE = /(nota|nfs-e|pedido|pagamento|guia|cobran[çc]a|mensagem|peti[çc][ãa]o|despesa|receita)[^.!?]{0,40}?(?<!ainda n[ãa]o )(?<!n[ãa]o )(foi|foram|j[áa] est[áa]|est[áa] sendo)\s+(emitid|enviad|registrad|pag[oa]|protocolad|lan[çc]ad|cadastrad)/i;
 
 /** "é MEI", "não é de um MEI", "é optante pelo MEI", "está enquadrada como MEI", "se trata de um MEI". */
@@ -41,6 +41,10 @@ export interface CheckContext {
   availableTools: Set<string>;
   pendingRunIds: Set<string>;
   now: ISODate;
+  /** Cumprimento sem pedido: dispensa só a exigência de evidência por parágrafo. */
+  smallTalk?: boolean;
+  /** Números que aparecem literalmente no arquivo enviado: repeti-los não é inventar. */
+  numerosPermitidos?: Set<string>;
 }
 
 export function checkResponder(r: Responder, c: CheckContext): Violation[] {
@@ -83,7 +87,7 @@ export function checkResponder(r: Responder, c: CheckContext): Violation[] {
     const limpo = texto.replace(PLACEHOLDER, " ");
     const citacao = limpo.match(CITATION);
     if (citacao) out.push(v("CitationGrounding", "CITATION_LITERAL", `Citação digitada: ${citacao[0]}`, `Não escreva "${citacao[0]}". Cite apenas com {{s:ID}}.`));
-    const digitos = (limpo.match(/\d+(?:[.,/]\d+)*/g) ?? []).filter((d) => !anos.has(d));
+    const digitos = (limpo.match(/\d+(?:[.,/]\d+)*/g) ?? []).filter((d) => !anos.has(d) && !c.numerosPermitidos?.has(d));
     if (digitos.length) {
       out.push(v("NumericGrounding", "NUMBER_LITERAL", `Número digitado: ${digitos.slice(0, 3).join(", ")}`,
         `Não digite números (${digitos.slice(0, 3).join(", ")}). Use {{f:ID}} de um fato consultado ou {{k:ID}}. Se não houver fato, retire a afirmação.`));
@@ -93,7 +97,7 @@ export function checkResponder(r: Responder, c: CheckContext): Violation[] {
     const acao = claimsAction(limpo);
     if (acao) out.push(v("ActionClaim", "ACTION_CLAIM", `Afirmou ação não realizada: ${acao}`, `Você não executa ações. Reescreva sem "${acao}". Nada é registrado, enviado ou pago pelo chat.`));
   }
-  if (r.escopo === "MEI_RIO") {
+  if (r.escopo === "MEI_RIO" && !c.smallTalk) {
     for (const p of r.paragrafos) {
       const ids = [...p.evidencias, ...[...p.texto.matchAll(PLACEHOLDER)].map((m) => m[2])];
       const valid = ids.filter((id) => c.evidence.facts.has(id) || c.evidence.sources.has(id) || c.evidence.canonicos.has(id));

@@ -1,4 +1,4 @@
-// src/agent/model.ts — ModelClient: Anthropic (live) ou roteiro gravado (replay).
+// src/agent/model.ts — ModelClient: a API da Anthropic. Os testes injetam o próprio ModelClient roteirizado.
 import Anthropic from "@anthropic-ai/sdk";
 
 export type ContentBlock =
@@ -17,24 +17,14 @@ export function modelOptions(modelId: string, maxTokens: number): { max_tokens: 
 
 export interface AnthropicMessageLike {
   content: ContentBlock[];
-  stop_reason: "tool_use" | "end_turn" | "max_tokens" | string;
-  usage?: { input_tokens: number; output_tokens: number };
+  stop_reason: "tool_use" | "end_turn" | "max_tokens" | "refusal" | "pause_turn" | string;
+  /** Só vem preenchido quando stop_reason é "refusal". */
+  stop_details?: { category?: string | null; explanation?: string | null } | null;
+  usage?: { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number };
 }
 
 export interface ModelClient {
   createMessage(params: Record<string, unknown>): Promise<AnthropicMessageLike>;
-}
-
-/** Devolve as respostas em ordem. Acabou → lança REPLAY_EXHAUSTED. Guarda os params recebidos (útil em testes). */
-export class ReplayModelClient implements ModelClient {
-  private i = 0;
-  readonly calls: Record<string, unknown>[] = [];
-  constructor(private readonly responses: AnthropicMessageLike[]) {}
-  async createMessage(params: Record<string, unknown>): Promise<AnthropicMessageLike> {
-    this.calls.push(params);
-    if (this.i >= this.responses.length) throw new Error("REPLAY_EXHAUSTED");
-    return this.responses[this.i++];
-  }
 }
 
 export class AnthropicModelClient implements ModelClient {
@@ -54,7 +44,11 @@ export class AnthropicModelClient implements ModelClient {
         return [];
       }),
       stop_reason: r.stop_reason ?? "end_turn",
-      usage: { input_tokens: r.usage.input_tokens, output_tokens: r.usage.output_tokens },
+      stop_details: r.stop_reason === "refusal" ? ((r as unknown as { stop_details?: AnthropicMessageLike["stop_details"] }).stop_details ?? null) : null,
+      usage: {
+        input_tokens: r.usage.input_tokens, output_tokens: r.usage.output_tokens,
+        cache_read_input_tokens: r.usage.cache_read_input_tokens ?? 0, cache_creation_input_tokens: r.usage.cache_creation_input_tokens ?? 0,
+      },
     };
   }
 }

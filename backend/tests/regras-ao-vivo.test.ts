@@ -1,10 +1,11 @@
 // Falhas que só apareceram com o Haiku real: o Harness não pode depender de o modelo seguir o roteiro.
 import { describe, expect, it } from "vitest";
-import { ReplayModelClient, type AnthropicMessageLike } from "../src/agent/model.js";
+import type { AnthropicMessageLike } from "../src/agent/model.js";
+import { ReplayModelClient } from "./fixtures/model.js";
 import { runAgent } from "../src/agent/graph.js";
-import { buildReplays } from "../src/demo/replays.js";
+import { buildReplays } from "./fixtures/replays.js";
 import { defaultRules } from "../src/rules/from-defaults.js";
-import { SCENARIOS } from "../src/demo/scenarios.js";
+import { SCENARIOS } from "./fixtures/scenarios.js";
 import { NOW, fakeClock, requestFor, runReplayScenario } from "./helpers.js";
 
 const extract = (over: Record<string, unknown> = {}) => ({

@@ -1,4 +1,4 @@
-import type { AgentInput } from "../contracts/index.js";
+import type { AgentInput } from "../../src/contracts/index.js";
 
 const squash = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim();
 

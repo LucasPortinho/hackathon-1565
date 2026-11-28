@@ -6,7 +6,7 @@ import { toCents } from "../../harness/validators.js";
 import { aporteSugerido, computeAnnualRevenue, simulateSelic } from "../../engines/treasury.js";
 import { buildPlanoDas } from "../../engines/legal.js";
 import { kbById } from "../../knowledge/kb.js";
-import { SRC, anoDe, fail, obterSelic } from "./common.js";
+import { SRC, anoDe, bloqueioPlano, fail, obterSelic } from "./common.js";
 
 const palavras = (s: string) => new Set(normalizeText(s).split(/[^a-z0-9]+/).filter((t) => t.length >= 4));
 
@@ -43,6 +43,8 @@ export const simularReserva: ChatTool<{ aporteReais?: number; meses?: number }> 
     meses: z.number().int().min(1).max(60).optional(),
   }).strict(),
   async run({ aporteReais, meses: mesesIn }, ctx): Promise<ChatToolResult> {
+    const bloqueio = bloqueioPlano(ctx, "reservaSelic");
+    if (bloqueio) return bloqueio;
     const meses = mesesIn ?? 12;
     const ano = anoDe(ctx.now);
     const aporte = aporteReais !== undefined ? toCents(aporteReais)

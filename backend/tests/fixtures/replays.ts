@@ -1,6 +1,6 @@
 // src/demo/replays.ts — roteiros de resposta do modelo (replay offline). Mesmo caminho do live: só muda a origem.
-import type { AnthropicMessageLike } from "../agent/model.js";
-import type { ScenarioId } from "../contracts/index.js";
+import type { AnthropicMessageLike } from "../../src/agent/model.js";
+import type { ScenarioId } from "./scenarios.js";
 
 let n = 0;
 const toolUse = (name: string, input: unknown): AnthropicMessageLike => ({

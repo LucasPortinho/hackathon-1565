@@ -42,3 +42,19 @@ export function buildDemoLedger(): LedgerSnapshot {
     })),
   };
 }
+
+/** Conta da demonstração (criada pelo seed). Troque a senha por variável de ambiente fora do ambiente local. */
+/** Senha da conta da demonstração. Em produção, só a de DEMO_USER_PASSWORD: sem ela, "" (a conta não é criada). */
+export function demoPassword(env: NodeJS.ProcessEnv = process.env): string {
+  return env.DEMO_USER_PASSWORD?.trim() || (env.NODE_ENV === "production" ? "" : "emprio-demo");
+}
+export const DEMO_USER = {
+  email: process.env.DEMO_USER_EMAIL?.trim() || "rafael@emprio.demo",
+  nome: "Rafael Souza",
+  password: demoPassword(),
+};
+
+/** DAS pagos do MEI da demonstração: janeiro a setembro de 2026, cada um no dia 20 do mês seguinte. Outubro fica em atraso no dia da demo. */
+export const DEMO_DAS_PAGOS = Array.from({ length: 9 }, (_, i) => ({
+  competencia: `2026-${String(i + 1).padStart(2, "0")}`, pagoEm: `2026-${String(i + 2).padStart(2, "0")}-18`,
+}));

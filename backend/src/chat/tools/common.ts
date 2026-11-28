@@ -2,6 +2,7 @@
 import type { ISODate } from "../../contracts/index.js";
 import type { ChatToolContext, ChatToolResult, FactDraft, SourceRef } from "../types.js";
 import { KB_SOURCES } from "../../knowledge/kb.js";
+import { mensagemRecurso, type RecursoPlano } from "../../services/plan.service.js";
 
 export const TTL = { CNPJ: 24 * 3600_000, CNAE: 7 * 24 * 3600_000, SELIC: 6 * 3600_000 } as const;
 export const TIMEOUT_MS = 3000;
@@ -86,4 +87,18 @@ export async function obterSelic(ctx: ChatToolContext): Promise<SelicObtida> {
   const source: SourceRef = { ...motor("PARAM_SELIC", "Parâmetro de reserva do Emprio para a Selic (não é a taxa do dia)", ctx.now), confianca: "SECUNDARIA" };
   return { bps, data: null, source, reserva: true,
     fact: { tipo: "PCT", valor: bps, rotulo: "Selic de reserva usada pelo app (as fontes ao vivo não responderam)", fonteId: source.id } };
+}
+
+/**
+ * Recurso fora do plano da conta: em vez de dados, um trecho pronto ({{k:PLANO_PRO}}) que explica e convida ao Pro.
+ * null quando o plano inclui o recurso (ou quando não há plano no contexto).
+ */
+export function bloqueioPlano(ctx: ChatToolContext, recurso: RecursoPlano): ChatToolResult | null {
+  if (!ctx.plano || ctx.plano[recurso]) return null;
+  const source = motor("PLANO", "Planos do Emprio", ctx.now);
+  return {
+    ok: true, facts: [], sources: [source],
+    canonicos: [{ id: "PLANO_PRO", texto: mensagemRecurso(recurso), fonteId: "PLANO", relevancia: 10 }],
+    dados: { bloqueadoPeloPlano: true, aviso: "Não prepare nada. Responda só com {{k:PLANO_PRO}}, com gentileza." },
+  };
 }
