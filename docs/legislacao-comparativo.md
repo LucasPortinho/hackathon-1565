@@ -3,6 +3,8 @@
 Comparativo conferido no **texto compilado do Planalto** em 28/11/2026.
 A versão estruturada, usada pelo agente, está em [`backend/src/data/legislacao.ts`](../backend/src/data/legislacao.ts) (`regrasMeiPorAno(ano)` e `COMPARATIVO_MEI`).
 
+Diferenças entre as regras federais, as do Estado do RJ e as do município do Rio: [legislacao-esferas-rio.md](legislacao-esferas-rio.md).
+
 > ⚠️ Material de apoio, não substitui contador ou advogado. Regulamentações do CGSN, da Receita e do Comitê Gestor do IBS ainda podem detalhar ou mudar pontos abaixo.
 
 ## 1. As leis envolvidas
