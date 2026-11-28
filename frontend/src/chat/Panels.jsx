@@ -303,19 +303,25 @@ export function Painel({ onAsk, go }) {
         </section>
 
         <section className="d-card d-s7">
-          <div className="d-card-head"><h2>Clientes em atraso {late.length ? <span className="d-count d-num">{late.length}</span> : null}</h2></div>
+          <div className="d-card-head"><h2>Clientes {clients.length ? <span className="d-count d-num">{clients.length}</span> : null}</h2>{late.length ? <span className="d-aside">{late.length} em atraso</span> : null}</div>
           <div className="d-list">
-            {late.map((c) => (
+            {/* Todos os clientes, os atrasados primeiro e marcados com a pill amarela. */}
+            {[...late, ...clients.filter((c) => c.status !== "ATRASADO")].map((c) => (
               <React.Fragment key={c.key}>
                 <div className="d-row">
                   <span className="d-tile" aria-hidden="true">{c.nome.split(" ").slice(0, 2).map((w) => w[0]).join("")}</span>
-                  <span className="d-row-text"><span>{c.nome}</span><span>{brl(c.emAberto)} em aberto · {c.maiorAtrasoDias} {c.maiorAtrasoDias === 1 ? "dia" : "dias"} de atraso</span></span>
-                  <button type="button" className={"e-btn d-btn " + (open === c.key ? "e-tile d-btn-sec" : "e-pri")} aria-expanded={open === c.key} onClick={() => setOpen(open === c.key ? null : c.key)}>{open === c.key ? "Fechar" : "Cobrar"}</button>
+                  <span className="d-row-text">
+                    <span className="d-name">{c.nome}{c.status === "ATRASADO" ? <span className="d-pill-late">Atrasado</span> : null}</span>
+                    <span>{c.status === "ATRASADO"
+                      ? `${brl(c.emAberto)} em aberto · ${c.maiorAtrasoDias} ${c.maiorAtrasoDias === 1 ? "dia" : "dias"} de atraso`
+                      : `${c.qtdNotas ?? 0} ${c.qtdNotas === 1 ? "nota" : "notas"}${c.ltv ? ` · ${brl(c.ltv)} no total` : ""}${c.emAberto ? ` · ${brl(c.emAberto)} a receber` : ""}`}</span>
+                  </span>
+                  {c.status === "ATRASADO" ? <button type="button" className={"e-btn d-btn " + (open === c.key ? "e-tile d-btn-sec" : "e-pri")} aria-expanded={open === c.key} onClick={() => setOpen(open === c.key ? null : c.key)}>{open === c.key ? "Fechar" : "Cobrar"}</button> : null}
                 </div>
                 {open === c.key ? <Cobranca clientKey={c.key} onPaid={paid} /> : null}
               </React.Fragment>
             ))}
-            {late.length ? null : <p className="d-empty">{clients.length ? "Nenhum cliente em atraso." : "Seus clientes aparecem aqui quando você registrar notas ou cadastrar um cliente."}</p>}
+            {clients.length ? null : <p className="d-empty">Seus clientes aparecem aqui quando você registrar notas ou cadastrar um cliente.</p>}
           </div>
         </section>
 

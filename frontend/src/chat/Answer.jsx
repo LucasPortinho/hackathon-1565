@@ -153,8 +153,9 @@ function Confirm({ action, duplicate, onConfirmed, decided, onDecided }) {
   if (state === "skipped") return <p className="status">Nada foi registrado.</p>;
   return (
     <div className="confirm">
+      {danger && alvoTexto ? <p className="confirm-what">{alvoTexto}</p> : null}
       {error ? <p className="status bad" role="alert">{error}</p> : null}
-      <div>
+      <div className="confirm-row">
         <button type="button" className="btn ghost" onClick={() => settle("skipped")} disabled={state === "sending"}>Agora não</button>
         <button type="button" className="btn" onClick={go} disabled={state === "sending"}>{state === "sending" ? "Registrando…" : needsForce ? "Registrar mesmo assim" : action.rotulo}</button>
       </div>
@@ -208,6 +209,9 @@ function ActionButton({ action, decided, onDecided, onConfirmed }) {
   const settle = (next) => { setState(next); onDecided?.(key, next); };
   const danger = DANGER.has(action.tipo);
   const card = proposalRows(action);
+  // Exclusão: o botão diz só "Excluir"; o que será excluído vai no texto acima e no modal.
+  const alvo = danger ? String(action.rotulo ?? "").replace(/^Excluir\s+(?:o cadastro de|a despesa|a nota|o registro|o|a)?\s*/i, "").replace(/^de\s+/i, "") : "";
+  const alvoTexto = danger ? (action.tipo === "EXCLUIR_CLIENTE" ? `Cadastro de ${alvo}` : /despesa/i.test(action.rotulo) ? `Despesa de ${alvo}` : /nota/i.test(action.rotulo) ? `Nota de ${alvo}` : alvo) : "";
   const done = (r) => { settle("done"); onConfirmed?.(r?.limite); };
   const go = async () => {
     setState("sending"); setError("");
@@ -228,12 +232,12 @@ function ActionButton({ action, decided, onDecided, onConfirmed }) {
         <button type="button" className="btn ghost" onClick={() => settle("skipped")} disabled={state === "sending"}>Agora não</button>
         {card ? <button type="button" className="btn ghost" onClick={() => setAdjusting(true)} disabled={state === "sending"}>Ajustar</button> : null}
         <button type="button" className={"btn" + (danger ? " danger" : "")} onClick={danger ? () => setAsking(true) : go} disabled={state === "sending"}>
-          {danger ? <TrashIcon size={15} /> : null}{state === "sending" ? "Salvando…" : action.rotulo}
+          {danger ? <TrashIcon size={15} /> : null}{state === "sending" ? (danger ? "Excluindo…" : "Salvando…") : danger ? "Excluir" : action.rotulo}
         </button>
       </div>
       {danger ? (
-        <ConfirmDelete open={asking} onClose={() => setAsking(false)} title={`${action.rotulo}?`}
-          message={action.tipo === "EXCLUIR_CLIENTE" ? "O cadastro sai da sua lista. As notas desse cliente continuam no faturamento." : "O valor sai das suas contas. Isso não pode ser desfeito por aqui."}
+        <ConfirmDelete open={asking} onClose={() => setAsking(false)} title="Excluir?" confirmLabel="Excluir"
+          message={`${alvoTexto}. ` + (action.tipo === "EXCLUIR_CLIENTE" ? "O cadastro sai da sua lista. As notas desse cliente continuam no faturamento." : "O valor sai das suas contas. Isso não pode ser desfeito por aqui.")}
           onConfirm={() => runAction(action)} onDone={done} />
       ) : null}
       {card ? <AdjustModal action={action} open={adjusting} onClose={() => setAdjusting(false)} onSaved={done} /> : null}

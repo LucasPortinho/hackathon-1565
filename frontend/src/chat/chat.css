@@ -229,3 +229,20 @@
 .chat .privacy-ver { margin: 16px 0 0; font-size: 12.5px; color: var(--muted); }
 .chat .privacy-err { margin: 14px 0 0; color: var(--e-danger); font-size: 14px; }
 @media (max-width: 520px) { .chat .privacy { padding: 24px 20px; } .chat .privacy h2 { font-size: 22px; } }
+
+/* Confirmação no chat: o que será excluído em texto; botões lado a lado */
+.chat .confirm-what { margin: 0 0 10px; font-size: 14px; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+.chat .confirm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Uso da IA embaixo do nome (estilo Claude) */
+.chat .usage { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: -6px; padding: 10px 12px 12px; border: 0; border-radius: var(--e-r-sm); background: transparent; text-align: left; font: inherit; color: inherit; cursor: pointer; transition: background-color var(--e-d1); }
+.chat .usage:hover { background: var(--e-paper); }
+.chat .usage-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; }
+.chat .usage-head b { font-weight: 600; color: var(--ink); }
+.chat .usage-head span { color: var(--muted); }
+.chat .usage-row { display: flex; flex-direction: column; gap: 5px; }
+.chat .usage-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.chat .usage-bar { display: block; height: 4px; border-radius: 2px; background: var(--e-paper-deep); overflow: hidden; }
+.chat .usage-bar i { display: block; height: 100%; border-radius: 2px; background: var(--ink); transition: width var(--e-d3) var(--e-ease); }
+.chat .usage-bar i[data-tone="warn"] { background: var(--e-warn); }
+.chat .usage-bar i[data-tone="bad"] { background: var(--e-danger); }

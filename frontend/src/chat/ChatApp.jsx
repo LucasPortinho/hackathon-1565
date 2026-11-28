@@ -250,7 +250,7 @@ export default function ChatApp() {
           {convs.map((c) => (
             <div key={c.id} className="conv" data-current={view === "chat" && c.id === current}>
               <button type="button" aria-current={view === "chat" && c.id === current ? "page" : undefined} onClick={() => openConv(c.id)}>{c.title}</button>
-              <button type="button" className="del" aria-label={`Apagar a conversa ${c.title}`} onClick={() => removeConv(c.id)}><Icon d="M18 6 6 18M6 6l12 12" size={14} /></button>
+              <button type="button" className="del" aria-label={`Apagar a conversa ${c.title}`} onClick={() => removeConv(c.id)}><Icon d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" size={15} /></button>
             </div>
           ))}
           {convs.length ? null : <p className="none">Suas conversas aparecem aqui.</p>}
@@ -259,6 +259,18 @@ export default function ChatApp() {
           <span className="avatar" aria-hidden="true">{initials(me?.nome)}</span>
           <span className="who-text"><b>{me?.nome ?? " "}</b><span>{me?.email ?? " "}</span></span>
         </button>
+        {/* Uso da IA, no estilo do Claude: plano e duas barras finas (mês e semana). Clica e abre a Conta. */}
+        {quota?.perguntas ? (
+          <button type="button" className="usage" onClick={() => go("conta")} aria-label="Ver uso e plano">
+            <span className="usage-head"><b>{quota.plano === "gratis" ? "Plano Grátis" : quota.plano === "pro_anual" ? "Pro anual" : "Pro"}</b><span>Uso da IA</span></span>
+            {[["Este mês", quota.perguntas.mes], ["Esta semana", quota.perguntas.semana]].map(([rotulo, u]) => (
+              <span className="usage-row" key={rotulo}>
+                <span className="usage-label"><span>{rotulo}</span><span className="e-num">{u.usadas} de {u.limite}</span></span>
+                <span className="usage-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, u.percentual ?? 0)}%` }} data-tone={(u.percentual ?? 0) >= 90 ? "bad" : (u.percentual ?? 0) >= 80 ? "warn" : undefined} /></span>
+              </span>
+            ))}
+          </button>
+        ) : null}
       </aside>
 
       <main>
@@ -310,7 +322,6 @@ export default function ChatApp() {
             <div className="dock">
               {composer}
               {quotaLine}
-              <p>Nada é registrado sem a sua confirmação. O assistente pode errar: confira as fontes.</p>
             </div>
           </>
         ) : null}

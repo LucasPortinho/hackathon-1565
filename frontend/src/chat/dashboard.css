@@ -283,3 +283,7 @@
 
 /* Senha no modal de apagar a conta */
 .ac-confirm-pwd { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; font-size: 14px; font-weight: 500; color: var(--e-ink); }
+
+/* Pill amarela "Atrasado" na lista de clientes do Painel */
+.d-pill-late { display: inline-flex; align-items: center; margin-left: 8px; padding: 2px 9px; border-radius: var(--e-r-pill); background: #FDF1C7; color: #8A5A00; font-size: 12px; font-weight: 600; letter-spacing: 0; vertical-align: 1px; }
+.d-name .d-pill-late { margin-left: 0; }
