@@ -4,10 +4,14 @@ import cors from "@fastify/cors";
 import type { Container } from "./container.js";
 import { registerRoutes } from "./routes/index.js";
 import { HttpError } from "./services/errors.js";
+import { securityFromEnv, securityHook, type SecurityOptions } from "./security.js";
 
-export function buildApp(c: Container) {
-  const app = Fastify({ logger: false, bodyLimit: 5 * 1024 * 1024 });
-  app.register(cors, { origin: true });
+export function buildApp(c: Container, options: SecurityOptions = {}) {
+  const security = { ...securityFromEnv(), ...options };
+  // trustProxy: atrás do proxy da hospedagem, o IP real vem em x-forwarded-for.
+  const app = Fastify({ logger: false, bodyLimit: 5 * 1024 * 1024, trustProxy: process.env.TRUST_PROXY === "1" });
+  app.register(cors, { origin: security.corsOrigins });
+  app.addHook("onRequest", securityHook(security));
 
   app.setErrorHandler((err: unknown, _req, reply) => {
     if (err instanceof HttpError) return reply.code(err.status).send({ error: err.code, message: err.message });

@@ -9,8 +9,10 @@ import { TreasuryService } from "./services/treasury.service.js";
 import { CrmService } from "./services/crm.service.js";
 import { RunService } from "./services/run.service.js";
 import { DemoService } from "./services/demo.service.js";
+import { ChatService } from "./chat/service.js";
+import type { ModelClient } from "./agent/model.js";
 
-export function createContainer(db: AppDb) {
+export function createContainer(db: AppDb, overrides: { chatModel?: () => ModelClient } = {}) {
   const repos = createRepositories(db);
   const config = new ConfigService(repos);
   const settings = new SettingsService(repos);
@@ -20,7 +22,8 @@ export function createContainer(db: AppDb) {
   const crm = new CrmService({ ledger, profile });
   const runs = new RunService({ repos, config, ledger, profile, settings, treasury });
   const demo = new DemoService({ repos, settings });
-  return { repos, services: { config, settings, profile, ledger, treasury, crm, runs, demo } };
+  const chat = new ChatService({ config, ledger, profile, settings, runs, chatModel: overrides.chatModel });
+  return { repos, services: { config, settings, profile, ledger, treasury, crm, runs, demo, chat } };
 }
 export type Container = ReturnType<typeof createContainer>;
 export type Services = Container["services"];

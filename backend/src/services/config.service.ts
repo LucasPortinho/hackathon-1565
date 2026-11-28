@@ -104,6 +104,10 @@ export class ConfigService {
   deleteCnae(cnae: string) { return this.repos.cnaes.delete(cnae); }
 
   async setTerm(term: string, active: boolean) {
+    // Desativar continua permitido para qualquer termo, para dar como limpar um valor ruim já gravado.
+    if (active && !/^[\p{L}\p{N}][\p{L}\p{N} -]{1,58}[\p{L}\p{N}]$/u.test(term)) {
+      throw new HttpError(400, "BAD_REQUEST", "Termo inválido: use letras, números, espaço ou hífen.");
+    }
     const row = { term: term.toLowerCase(), active };
     await this.repos.terms.upsert(row);
     return row;

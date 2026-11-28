@@ -1,10 +1,10 @@
 import { z } from "zod";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Services } from "../container.js";
-import { isoDate, parse } from "./parse.js";
+import { dateString, parse } from "./parse.js";
 import { resolveNow } from "../services/clock.js";
 
-const nowQuery = z.object({ now: z.string().regex(isoDate).optional() });
+const nowQuery = z.object({ now: dateString.optional() });
 
 export const crmController = (s: Services) => ({
   clients: async (req: FastifyRequest, reply: FastifyReply) => {

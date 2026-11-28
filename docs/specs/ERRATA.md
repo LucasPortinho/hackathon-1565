@@ -10,3 +10,6 @@ Onde houver conflito, esta errata vale sobre os demais documentos.
 | E4 | `emissaoObrigatoria` verdadeira para tomador sem documento (implementação) | Só com CNPJ, como em 00 §1.1 P3 | Correção para seguir a spec |
 | E5 | O client aplica o `ledgerDelta` (FLOW-04 §7) | A API só registra em `POST /api/runs/:id/confirm` (ver `backend/README.md`) | Nada é registrado sem o ok da pessoa |
 | E6 | Replay para qualquer entrada com `scenarioId` (FLOW-01 §4) | Só quando a entrada é o texto do próprio cenário | Outro texto recebia a resposta gravada |
+| E7 | Modelo único `claude-haiku-4-5-20251001` | `claude-haiku-5-5` (decisão do usuário), com `effort: low` | Teste ao vivo no pipeline: 12/12 contra 11/12, ~40% mais rápido |
+| E8 | Selic 15% | 13,75% (BCB SGS 432, 28/11/2026) | Valor desatualizado |
+| E9 | PLANO-FASE-2: tabela `chat_turns` e `GET /api/chat/:id` | Não construídos; o cliente envia o histórico | Ordem de corte (R4) |

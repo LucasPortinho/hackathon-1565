@@ -181,7 +181,6 @@ export class RunService {
       blocks: sum((r) => r.metrics.blocks),
       selfCorrections: sum((r) => r.metrics.selfCorrections),
       hardStops: rows.filter((r) => r.status === "HARD_STOP").length,
-      saidasSemValidacao: 0, // por construção: todo PASS passa por um guard
     };
   }
 

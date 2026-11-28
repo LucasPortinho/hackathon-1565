@@ -103,6 +103,10 @@ export function buildPeticaoIss(p: {
   return { peticao, textoCopiavel: texto };
 }
 
+/** Aviso fixo da LC 238/2026 no plano de DAS. A leitura da remissão é controversa (ver knowledge/kb.ts, DIVIDAS_REMISSAO). */
+export const AVISO_LC238_PLANO_DAS =
+  "Atenção: a LC 238/2026 prevê perdão (remissão) de dívidas do INSS do MEI, mas o alcance ainda é controverso (quais datas valem e se é preciso pedir). Antes de pagar INSS de competências antigas, confirme com um contador. O ICMS e o ISS do DAS continuam devidos, e o que já foi pago não é devolvido.";
+
 export function buildPlanoDas(p: {
   competencias: string[]; profile: MeiProfile; now: ISODate;
   params: Pick<Params, "salarioMinimo" | "dasIss" | "dasIcms" | "selicAnualPadrao">;
@@ -127,6 +131,7 @@ export function buildPlanoDas(p: {
     `Selecione as competências ${lista}; o sistema recalcula multa e juros na data de pagamento.`,
     "Sem caixa para pagar à vista? Solicite o parcelamento do MEI no Portal do Simples Nacional.",
     "Valores estimados. O valor oficial é o calculado pelo PGMEI.",
+    AVISO_LC238_PLANO_DAS,
   ];
   const plano: PlanoRegularizacaoDas = {
     competencias: p.competencias, valorOriginal: original, multa: multaTotal, juros: jurosTotal,

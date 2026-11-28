@@ -7,6 +7,7 @@ import { ledgerController } from "../controllers/ledger.controller.js";
 import { treasuryController } from "../controllers/treasury.controller.js";
 import { crmController } from "../controllers/crm.controller.js";
 import { configController } from "../controllers/config.controller.js";
+import { chatController } from "../controllers/chat.controller.js";
 import { profileController, settingsController, demoController } from "../controllers/profile.controller.js";
 
 export function registerRoutes(app: FastifyInstance, s: Services) {
@@ -15,6 +16,8 @@ export function registerRoutes(app: FastifyInstance, s: Services) {
   const agent = agentController(s);
   app.get("/api/scenarios", agent.scenarios);
   app.post("/api/agent", agent.run);
+
+  app.post("/api/chat", chatController(s).send);
 
   const runs = runsController(s);
   app.get("/api/runs", runs.list);

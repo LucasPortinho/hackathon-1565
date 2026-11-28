@@ -3,7 +3,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Services } from "../container.js";
 import type { ScenarioId } from "../contracts/index.js";
 import { SCENARIO_IDS } from "../demo/scenarios.js";
-import { isoDate, parse } from "./parse.js";
+import { dateString, parse } from "./parse.js";
 
 const runBody = z.object({
   input: z.discriminatedUnion("kind", [
@@ -13,7 +13,7 @@ const runBody = z.object({
   mode: z.enum(["live", "replay"]),
   scenarioId: z.enum(SCENARIO_IDS as [string, ...string[]]).optional(),
   faultInjection: z.enum(["MATH_DRIFT_FIRST_CALL"]).nullable().optional(),
-  now: z.string().regex(isoDate).optional(),
+  now: dateString.optional(),
 }).refine((b) => b.mode !== "replay" || !!b.scenarioId, { message: "mode=replay exige scenarioId", path: ["scenarioId"] });
 
 export const agentController = (s: Services) => ({
