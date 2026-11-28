@@ -17,9 +17,9 @@
 |---|---|
 | **Time** | Emprio |
 | **Integrantes** | Antonio Vita, Gabriel Bravo, Lucas Portinho e Juliano Testa |
-| **Trilha** | Prefeitura do Rio |
+| **Trilha** | Trilha Aberta |
 | **Deploy** | https://hackathon-1565.vercel.app/app |
-| **Vídeo demo** | _em breve_ |
+| **Vídeo demo** | https://youtu.be/D0_T6HBcvKA |
 
 ### Problema
 
