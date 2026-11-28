@@ -346,7 +346,7 @@ export type Deliverable =
   /** Nota (NFS-e) lida de foto/PDF: o que foi lido, o papel em relação ao MEI, avisos e ações propostas. Nada é registrado sozinho. */
   | { kind: "NOTA_LIDA"; lida: NotaLida; textoCopiavel: string }
   /** Nota já emitida, lida do XML sem o modelo. */
-  | { kind: "NOTA_IMPORTADA"; papel: "RECEITA" | "DESPESA"; modelo: "NFSE_NACIONAL" | "NFE"; numero: string | null; chave: string | null;
+  | { kind: "NOTA_IMPORTADA"; papel: "RECEITA" | "DESPESA"; modelo: "NFSE_NACIONAL" | "NFSE_ABRASF" | "NFE"; numero: string | null; chave: string | null;
       data: ISODate; contraparte: { nome: string; doc: string | null }; descricao: string; valor: Cents; textoCopiavel: string };
 
 /** Ação que o botão do chat executa (mesmo formato de AcaoChat REGISTRAR_NOTA / REGISTRAR_DESPESA; valores em centavos). */

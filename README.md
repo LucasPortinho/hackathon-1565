@@ -11,7 +11,59 @@
 
 ---
 
+## Hackathon
+
+| | |
+|---|---|
+| **Time** | Emprio |
+| **Integrantes** | Antonio Vita, Gabriel Bravo, Lucas Portinho e Juliano Testa |
+| **Trilha** | Prefeitura do Rio |
+| **Deploy** | https://hackathon-1565.vercel.app/app |
+| **Vídeo demo** | _em breve_ |
+
+### Problema
+
+**Quem tem a dor.** O microempreendedor individual (MEI) do Rio de Janeiro: eletricista, cabeleireira, confeiteira, entregador. Ele cuida sozinho da parte fiscal e não tem formação nem tempo para isso.
+
+**Como resolve hoje.** Faz tudo por conta própria: lembra do DAS de cabeça, emite nota no portal sem saber se a atividade é permitida e controla o faturamento numa planilha ou de memória. Quando chega uma carta da Prefeitura, pergunta para um conhecido, procura no Google ou paga um contador. Um serviço de contabilidade para MEI custa a partir de cerca de R$ 50 por mês (Qipu MEI Completo: R$ 49,90).
+
+**Quanto custa errar.**
+- DAS pago com atraso: multa de 0,33% ao dia, até 20%, mais juros pela Selic. Sem o DAS em dia, o MEI perde benefícios do INSS.
+- Faturar acima do teto (R$ 81 mil por ano): até 20% acima, desenquadramento no ano seguinte; acima disso, retroativo a janeiro, com imposto cobrado como empresa comum.
+- Nota emitida no sistema errado ou com atividade não permitida gera cobrança de ISS e autuação da Prefeitura.
+- O MEI do Rio tem inadimplência de crédito de 13,4% (Banco Central, 2º tri de 2023): o erro fiscal vira problema de caixa.
+
+### Resumo
+
+O Emprio é um assistente em forma de chat. O MEI pergunta em português simples ou manda a foto da nota, o PDF ou a carta. O assistente consulta as regras do MEI e do Rio e os dados da própria conta, explica com fontes e deixa pronto o próximo passo: o espelho da nota, a cobrança do cliente, a minuta de contestação, o registro no faturamento. Ao lado do chat ficam o painel do mês (DAS, teto, clientes em atraso), as finanças do ano e uma biblioteca de documentos.
+
+### Arquitetura e abordagem
+
+**Como os agentes atuam.**
+- **Chat (loop agêntico com ferramentas).** O Claude Haiku 5.5 decide quais ferramentas chamar (calcular DAS, consultar teto, listar clientes, buscar legislação, ler documento, preparar cobrança ou registro) e entrega a resposta por uma ferramenta final. O texto cita fatos e fontes por ids que o código troca pelos valores reais. Um **harness** em código recusa a resposta sem evidência, com número digitado pelo modelo ou com citação legal inventada, e pede outra.
+- **Pipeline de documentos.** A leitura de nota fiscal é extração estruturada, conferida em código (soma, CNPJ/CPF pelo dígito verificador, chave de acesso). Se alguma conferência falha, o documento é relido com o Claude Sonnet 5.5. Quem decide se a nota foi emitida, recebida ou é de terceiros é o código, não o modelo.
+- **Sem IA quando dá.** Perguntas diretas ("quanto é meu DAS?") são respondidas pelos motores de cálculo, sem chamar o modelo. Cálculos (DAS, teto, alertas, projeção) são sempre código determinístico.
+
+**Onde entra a decisão humana.** Nada é salvo, enviado ou pago sem um clique de confirmação: registrar nota ou despesa, cadastrar ou excluir cliente, marcar DAS como pago, usar a cobrança ou a minuta. Toda ação confirmada pode ser desfeita. Minutas saem marcadas como rascunho para revisão. Casos complexos (desenquadramento, venda acima do teto) são encaminhados a um contador.
+
+**Como a IA foi usada para construir.** O produto foi feito com o Claude Code (Claude Opus 5.5), com vários agentes em paralelo: frentes separadas de backend, frontend, revisão de segurança, teste ponta a ponta e avaliação. O design passou pelo plugin Impeccable e por capturas de tela com Playwright em desktop e celular. A qualidade da IA foi medida com avaliações próprias: 30 casos do chat com e sem o harness (86/90 contra 64/90) e 18 imagens de nota fiscal com acerto por campo.
+
+### O que veio pronto
+
+Não foi feito no dia:
+
+- **Bibliotecas:** Next.js, React, Fastify, Drizzle ORM, Zod, Anthropic SDK, LangGraph, Neon serverless driver, PGlite, Vercel Blob SDK, sharp, Vitest e a fonte Geist.
+- **Serviços:** Claude (Anthropic), Neon (Postgres), Vercel (frontend e arquivos) e Render (API).
+- **Dados públicos:** lista oficial de ocupações permitidas ao MEI (Portal do Empreendedor), textos legais compilados do Planalto (LC 123/2006 e normas do Simples), consulta de CNPJ e Selic pela BrasilAPI e pela série 432 do Banco Central, e estatísticas do Banco Central e da SEFAZ-RJ.
+- **Imagens:** as fotos da landing e da tela de entrar são de banco de imagens.
+
+Nenhum template de projeto foi usado: o código, o design system e as telas foram feitos no hackathon.
+
+---
+
 ## Sumário
+
+- [Hackathon](#hackathon)
 
 - [O que é](#o-que-é)
 - [Funcionalidades](#funcionalidades)

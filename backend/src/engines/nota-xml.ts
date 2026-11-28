@@ -10,7 +10,7 @@ import { toCents } from "../harness/validators.js";
 export const MAX_XML_BYTES = 1_000_000;
 
 export interface NotaXml {
-  modelo: "NFSE_NACIONAL" | "NFE";
+  modelo: "NFSE_NACIONAL" | "NFSE_ABRASF" | "NFE";
   /** Chave de acesso (50 dígitos na NFS-e nacional, 44 na NF-e), sem o prefixo. Serve para deduplicar. */
   chave: string | null;
   numero: string | null;
@@ -27,8 +27,8 @@ export interface NotaXml {
 export type NotaXmlResult = { ok: true; nota: NotaXml } | { ok: false; erro: string };
 
 /** Conteúdo do primeiro elemento com esse nome local (ignora prefixo de namespace), dentro de `xml`. */
-function el(xml: string, name: string): string | null {
-  const re = new RegExp(`<(?:[\\w-]+:)?${name}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w-]+:)?${name}>`);
+function el(xml: string, name: string, flags = ""): string | null {
+  const re = new RegExp(`<(?:[\\w-]+:)?${name}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w-]+:)?${name}>`, flags);
   const m = xml.match(re);
   return m ? m[1] : null;
 }
@@ -48,10 +48,10 @@ function text(raw: string | null): string | null {
   return t || null;
 }
 
-function doc(block: string | null): string | null {
+function doc(block: string | null, flags = ""): string | null {
   if (!block) return null;
   for (const tag of ["CNPJ", "CPF"]) {
-    const v = text(el(block, tag));
+    const v = text(el(block, tag, flags));
     if (v) {
       const d = classifyDoc(v);
       return d?.valid ? d.normalized : null;
@@ -73,7 +73,48 @@ function money(raw: string | null): Cents | null {
 
 export function looksLikeNotaXml(content: string): boolean {
   const head = content.slice(0, 2000);
-  return /<(?:[\w-]+:)?(NFSe|nfeProc|NFe|CompNfse)[\s>]/.test(head);
+  return /<(?:[\w-]+:)?(NFSe|nfeProc|NFe|CompNfse|ConsultarNfseResposta|ListaNfse|Nfse|InfNfse|GerarNfseResposta)[\s>]/.test(head);
+}
+
+/** Valor com ponto ou vírgula decimal ("416.88", "1.234,56", "416,88"). */
+function moneyLoose(raw: string | null): Cents | null {
+  if (!raw) return null;
+  const t = raw.trim().replace(/^R\$\s*/, "");
+  const n = /^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(t) ? t.replace(/\./g, "").replace(",", ".") : /^\d+,\d{1,2}$/.test(t) ? t.replace(",", ".") : t;
+  return money(n);
+}
+
+/** NFS-e municipal no leiaute ABRASF (Nota Carioca e outras): <CompNfse>/<Nfse>/<InfNfse>. Tags sem diferenciar maiúsculas. */
+function parseAbrasf(content: string): NotaXmlResult | null {
+  const inf = el(content, "InfNfse", "i");
+  if (inf === null) return null;
+  const decl = el(inf, "InfDeclaracaoPrestacaoServico", "i") ?? inf;
+  const serv = el(decl, "Servico", "i") ?? "";
+  const valores = el(serv, "Valores", "i") ?? "";
+  const valor = moneyLoose(text(el(valores, "ValorServicos", "i"))) ?? moneyLoose(text(el(valores, "ValorLiquidoNfse", "i")));
+  const dataEmissao = isoDate(text(el(inf, "DataEmissao", "i"))) ?? isoDate(text(el(decl, "Competencia", "i")));
+  if (valor === null || !dataEmissao) return { ok: false, erro: "NFS-e sem valor do serviço ou sem data de emissão." };
+  const prest = el(inf, "PrestadorServico", "i") ?? el(inf, "Prestador", "i") ?? el(decl, "Prestador", "i");
+  const toma = el(inf, "TomadorServico", "i") ?? el(inf, "Tomador", "i") ?? el(decl, "Tomador", "i");
+  const nome = (b: string | null) => text(el(b ?? "", "RazaoSocial", "i")) ?? text(el(b ?? "", "NomeFantasia", "i"));
+  const numero = text(el(inf, "Numero", "i"));
+  const cod = text(el(inf, "CodigoVerificacao", "i"));
+  const id = attr(content, "InfNfse", "Id") ?? null;
+  return {
+    ok: true,
+    nota: {
+      modelo: "NFSE_ABRASF",
+      chave: id ?? (numero && cod ? `ABRASF:${doc(prest, "i") ?? "?"}:${numero}:${cod}` : null),
+      numero,
+      dataEmissao,
+      dataCompetencia: isoDate(text(el(decl, "Competencia", "i"))) ?? dataEmissao,
+      emitente: { doc: doc(prest, "i"), nome: nome(prest) },
+      destinatario: { doc: doc(toma, "i"), nome: nome(toma) },
+      descricao: text(el(serv, "Discriminacao", "i")),
+      codigoServico: text(el(serv, "ItemListaServico", "i")) ?? text(el(serv, "CodigoTributacaoMunicipio", "i")),
+      valor,
+    },
+  };
 }
 
 export function parseNotaXml(content: string): NotaXmlResult {
@@ -108,6 +149,9 @@ export function parseNotaXml(content: string): NotaXmlResult {
     };
   }
 
+  const abrasf = parseAbrasf(content);
+  if (abrasf) return abrasf;
+
   const nfe = el(content, "infNFe");
   if (nfe !== null) {
     const ide = el(nfe, "ide") ?? "";
@@ -134,7 +178,7 @@ export function parseNotaXml(content: string): NotaXmlResult {
       },
     };
   }
-  return { ok: false, erro: "Não reconheci o XML como NFS-e nacional nem NF-e." };
+  return { ok: false, erro: "Não reconheci esse XML como NFS-e (padrão nacional, ABRASF/Nota Carioca) nem NF-e." };
 }
 
 /** Quem é o MEI na nota: emitente = receita; destinatário = despesa; nenhum dos dois = nota de outra pessoa. */

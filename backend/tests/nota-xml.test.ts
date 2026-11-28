@@ -78,3 +78,32 @@ describe("segurança e reconhecimento", () => {
     expect(parseNotaXml("<pedido><valor>10</valor></pedido>").ok).toBe(false);
   });
 });
+
+// Estrutura do XML fictício real do usuário (Nota Carioca / ABRASF, CompNfse > Nfse > InfNfse), anonimizada.
+const ABRASF = `<?xml version="1.0" encoding="utf-8"?>
+<CompNfse>
+  <!--NOTA FICTÍCIA PARA TESTE.-->
+  <Nfse><InfNfse>
+    <Numero>5</Numero><CodigoVerificacao>FIC000005</CodigoVerificacao><DataEmissao>2026-11-06T10:00:00</DataEmissao>
+    <Prestador><CpfCnpj><Cnpj>48173629000160</Cnpj></CpfCnpj><RazaoSocial>MEI FICTICIO Ateliê Exemplo</RazaoSocial></Prestador>
+    <Tomador><IdentificacaoTomador><CpfCnpj><Cnpj>37291584000101</Cnpj></CpfCnpj></IdentificacaoTomador><RazaoSocial>Empresa Fictícia 11 Ltda</RazaoSocial></Tomador>
+    <Servico><Discriminacao>Suporte técnico em informática</Discriminacao><ItemListaServico>1.07</ItemListaServico>
+      <Valores><ValorServicos>416.88</ValorServicos><ValorIss>8.34</ValorIss></Valores></Servico>
+  </InfNfse></Nfse>
+</CompNfse>`;
+
+describe("NFS-e ABRASF / Nota Carioca", () => {
+  it("lê o leiaute CompNfse/InfNfse, inclusive fictício", () => {
+    expect(looksLikeNotaXml(ABRASF)).toBe(true);
+    const r = parseNotaXml(ABRASF);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.nota).toMatchObject({ modelo: "NFSE_ABRASF", numero: "5", dataEmissao: "2026-11-06", valor: 41_688, codigoServico: "1.07",
+      emitente: { doc: MEI, nome: "MEI FICTICIO Ateliê Exemplo" }, destinatario: { doc: "37291584000101", nome: "Empresa Fictícia 11 Ltda" } });
+    expect(papelDoMei(r.nota, MEI)).toBe("RECEITA");
+  });
+  it("CNPJ com dígito inválido não derruba a leitura (o documento fica nulo)", () => {
+    const r = parseNotaXml(ABRASF.replace(MEI, "00000000000101"));
+    expect(r.ok && r.nota.emitente.doc).toBeNull();
+  });
+});

@@ -331,6 +331,8 @@ type Rota =
   | { tipo: "PERGUNTA_COM_ARQUIVO"; arquivo: ArquivoChat }
   | { tipo: "PERGUNTA_SEM_ARQUIVO" };
 
+const semAcento = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
 /**
  * Para onde vai a mensagem com anexo. Nota fiscal em XML, e documento fiscal sem pergunta, vão ao pipeline (que lê,
  * confere e propõe registro). Pergunta sobre o arquivo, ou arquivo que não é fiscal, vai ao chat, com o arquivo como dado.
@@ -365,6 +367,10 @@ export function routeAttachment(req: ChatRequest): Rota {
   const lido = lerArquivo(a.nome, buf);
   if (!lido.ok) throw new HttpError(400, "UNSUPPORTED_FILE", lido.erro);
   if (lido.formato === "XML" && looksLikeNotaXml(lido.texto)) return { tipo: "DOCUMENTO", req: { ...req, anexo: { kind: "xml", texto: lido.texto } } };
+  // Pediu para registrar/importar a nota, mas o XML não é de nota fiscal: resposta clara, sem turno do modelo.
+  if (lido.formato === "XML" && !pergunta && /regist|lanc|import|nota|nfs|fiscal/.test(semAcento(req.mensagem))) {
+    throw new HttpError(400, "UNSUPPORTED_FILE", `Não reconheci "${a.nome}" como XML de nota fiscal (NFS-e ou NF-e). O arquivo pode estar corrompido ou não ser uma nota. Baixe o XML de novo e envie outra vez.`);
+  }
   if (!pergunta && pareceDocumentoFiscal(lido.texto)) return { tipo: "DOCUMENTO", req: { ...req, anexo: { kind: "text", texto: lido.texto.slice(0, 6000) } } };
   return { tipo: "PERGUNTA_COM_ARQUIVO", arquivo: { kind: "texto", nome: a.nome, formato: lido.formato, texto: lido.texto, truncado: lido.truncado } };
 }

@@ -88,6 +88,16 @@ describe("roteamento: pergunta sobre o arquivo × documento fiscal", () => {
     expect(routeAttachment({ mensagem: "segue", anexo: { kind: "file", nome: "recibo.txt", base64: b64(recibo) } })).toMatchObject({ tipo: "DOCUMENTO", req: { anexo: { kind: "text" } } });
     expect(routeAttachment({ mensagem: "segue", anexo: { kind: "file", nome: "nota.xml", base64: b64("<NFSe><infNFSe Id='NFS1'></infNFSe></NFSe>") } })).toMatchObject({ tipo: "DOCUMENTO", req: { anexo: { kind: "xml" } } });
   });
+  it("XML ABRASF anexado como arquivo, 'registre essa nota fiscal' → pipeline; XML quebrado → mensagem clara, sem modelo", () => {
+    const nfse = `<CompNfse><Nfse><InfNfse><Numero>5</Numero><DataEmissao>2026-11-06T10:00:00</DataEmissao><Servico><Valores><ValorServicos>416.88</ValorServicos></Valores></Servico></InfNfse></Nfse></CompNfse>`;
+    expect(routeAttachment({ mensagem: "registre essa nota fiscal", anexo: { kind: "file", nome: "FICTICIA_NFSE_0005.xml", base64: b64(nfse) } }))
+      .toMatchObject({ tipo: "DOCUMENTO", req: { anexo: { kind: "xml" } } });
+    // O arquivo do relato tinha só "Internal Server Error" (download que falhou)
+    expect(() => routeAttachment({ mensagem: "registre essa nota fiscal", anexo: { kind: "file", nome: "FICTICIA_NFSE_0005-2.xml", base64: b64("Internal Server Error") } }))
+      .toThrow(/não reconheci .*XML de nota fiscal/i);
+    // pergunta sobre um XML qualquer continua indo ao chat
+    expect(routeAttachment({ mensagem: "o que é esse arquivo?", anexo: { kind: "file", nome: "x.xml", base64: b64("Internal Server Error") } }).tipo).toBe("PERGUNTA_COM_ARQUIVO");
+  });
   it("arquivo inválido → 400 antes do modelo", () => {
     expect(() => routeAttachment({ mensagem: "o que é isso?", anexo: { kind: "file", nome: "x.exe", base64: b64("MZ") } })).toThrow(/Formato não aceito/);
     expect(() => routeAttachment({ mensagem: "o que é isso?", anexo: { kind: "pdf", base64: b64("não é pdf") } })).toThrow();

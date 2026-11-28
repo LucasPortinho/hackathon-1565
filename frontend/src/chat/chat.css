@@ -66,7 +66,11 @@
 .chat .user-msg { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: 100%; }
 .chat .user-msg > img, .chat .user-msg .att-thumb img { display: block; max-width: 240px; max-height: 260px; object-fit: cover; border-radius: var(--e-r-md); border: 1px solid var(--e-line); }
 .chat .user-msg .att-link { text-decoration: none; color: inherit; cursor: pointer; }
-.chat .user-msg .att-thumb, .chat .user-msg .att-chip { display: block; animation: none; }
+.chat .user-msg .att-thumb { display: block; animation: none; }
+/* Arquivo enviado (não imagem): ícone, nome e tamanho lado a lado, num cartão compacto */
+.chat .user-msg .att-chip { display: flex; align-items: center; gap: 12px; height: auto; min-width: 220px; max-width: 320px; padding: 10px 16px 10px 10px; animation: none; transition: border-color var(--e-d1), box-shadow var(--e-d2) var(--e-ease); }
+.chat .user-msg .att-chip:hover { border-color: var(--e-line-strong); box-shadow: var(--e-shadow-1); }
+.chat .user-msg .att-chip .att-text { gap: 2px; }
 .chat .user-msg .attached { font-size: 12.5px; color: var(--muted); }
 .chat .bubble img { max-width: 220px; border-radius: var(--e-r-sm); }
 .chat .bubble .attached { font-size: 12.5px; color: var(--muted); }

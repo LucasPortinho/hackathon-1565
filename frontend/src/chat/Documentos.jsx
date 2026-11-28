@@ -2,6 +2,7 @@
 // Aba Documentos: os arquivos que a pessoa mandou no chat e os que enviou direto. Salvar guarda no Emprio
 // (o arquivo sobrevive à conversa). Os bytes ficam no armazenamento privado; aqui só a lista e as ações.
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import "./documentos.css";
 import { ACCEPT_FILES, deleteDocumento, listDocumentos, patchDocumento, readAttachment, uploadDocumento } from "./api";
 import { Actions, ConfirmDelete, Field, FormError, Modal } from "./Records";
@@ -130,6 +131,13 @@ export default function Documentos({ onOpenConversation }) {
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
+  // Toast: confirmações somem sozinhas; erro fica até fechar.
+  const [noticeBad, setNoticeBad] = useState(false);
+  useEffect(() => {
+    if (!notice || noticeBad) return;
+    const t = setTimeout(() => setNotice(""), 3500);
+    return () => clearTimeout(t);
+  }, [notice, noticeBad]);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -167,8 +175,8 @@ export default function Documentos({ onOpenConversation }) {
   };
   const toggle = async (d) => {
     setBusy(d.id); setNotice("");
-    try { touch((await patchDocumento(d.id, { salvo: !d.salvo })).documento); if (!d.salvo) setNotice("Salvo em Documentos."); }
-    catch (e) { setNotice(e.message); } finally { setBusy(""); }
+    try { touch((await patchDocumento(d.id, { salvo: !d.salvo })).documento); if (!d.salvo) { setNoticeBad(false); setNotice("Salvo em Documentos."); } }
+    catch (e) { setNoticeBad(true); setNotice(e.message); } finally { setBusy(""); }
   };
   const afterDelete = (d) => {
     invalidateDocumentos();
@@ -183,9 +191,9 @@ export default function Documentos({ onOpenConversation }) {
       const { anexo } = await readAttachment(f);
       await uploadDocumento(anexo);
       invalidateDocumentos();
-      setNotice(`"${f.name}" foi salvo em Documentos.`);
+      setNoticeBad(false); setNotice(`"${f.name}" foi salvo em Documentos.`);
       if (filtro !== "salvos") setFiltro("salvos"); else load();
-    } catch (err) { setNotice(err.message); } finally { setUploading(false); }
+    } catch (err) { setNoticeBad(true); setNotice(err.message); } finally { setUploading(false); }
   };
 
   const list = state?.documentos ?? [];
@@ -210,7 +218,13 @@ export default function Documentos({ onOpenConversation }) {
           {CATEGORIAS.map(([k, label]) => <button key={k} type="button" aria-pressed={categoria === k} onClick={() => setCategoria(categoria === k ? "" : k)}>{label}</button>)}
         </div>
 
-        {notice ? <p className="doc-notice" role="status">{notice} <button type="button" onClick={() => setNotice("")}>Fechar</button></p> : null}
+        {/* No body: a animação de entrada da tela criaria um bloco de contenção para o position: fixed. */}
+        {notice && typeof document !== "undefined" ? createPortal(
+          <div className="doc-toast" role={noticeBad ? "alert" : "status"} data-tone={noticeBad ? "bad" : undefined}>
+            {noticeBad ? null : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>}
+            <span>{notice}</span>
+            <button type="button" onClick={() => setNotice("")} aria-label="Fechar aviso">Fechar</button>
+          </div>, document.body) : null}
         {error ? <div className="d-fail" role="alert"><span>{error}</span><button type="button" className="e-btn e-tile d-btn d-btn-sec" onClick={load}>Tentar de novo</button></div> : null}
 
         {!state && !error ? (
