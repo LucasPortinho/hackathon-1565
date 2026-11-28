@@ -305,7 +305,14 @@ export interface AgentRunRequest {
 
 export type RunStatus = "COMPLETED" | "HARD_STOP" | "NEEDS_REVIEW" | "ERROR";
 
+/** PENDENTE: há nota ou despesa aguardando o ok da pessoa (POST /api/runs/:id/confirm). */
+export type Confirmacao = "PENDENTE" | "CONFIRMADA" | "NAO_SE_APLICA";
+
 export interface AgentRunResponse {
+  /** Preenchido pela API. Enquanto PENDENTE, `ledgerDelta` é só uma prévia. */
+  confirmacao?: Confirmacao;
+  /** Registro já existente com mesmo cliente, valor e data. null = nenhum. */
+  possivelDuplicata?: { id: string } | null;
   runId: string;
   status: RunStatus;
   caso: CasoTipo | null;

@@ -18,7 +18,7 @@ export function createContainer(db: AppDb) {
   const ledger = new LedgerService(repos);
   const treasury = new TreasuryService({ profile, ledger, config, settings, repos });
   const crm = new CrmService({ ledger, profile });
-  const runs = new RunService({ repos, config, ledger, profile, settings });
+  const runs = new RunService({ repos, config, ledger, profile, settings, treasury });
   const demo = new DemoService({ repos, settings });
   return { repos, services: { config, settings, profile, ledger, treasury, crm, runs, demo } };
 }

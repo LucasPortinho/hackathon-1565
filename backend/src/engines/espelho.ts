@@ -59,7 +59,7 @@ export function buildEspelhoNfse(p: {
 
 // Emissão é obrigatória para PJ; PF é facultativa (FLOW-01 §7.8 / T-H-050).
 function isEmissaoObrigatoria(e: NormalizedExtraction): boolean {
-  return e.contraparteDocTipo !== "CPF";
+  return e.contraparteDocTipo === "CNPJ";
 }
 
 export type EspelhoDeliverable = Extract<Deliverable, { kind: "ESPELHO_NFSE" }>;

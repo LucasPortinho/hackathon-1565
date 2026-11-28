@@ -33,7 +33,7 @@ export function competenciasFmt(comps: string[]): string {
 }
 
 export function buildPeticaoIss(p: {
-  extraction: NormalizedExtraction; profile: MeiProfile; argumentoFatos: string | null;
+  extraction: NormalizedExtraction; profile: MeiProfile;
   competenciasSimei: number; competenciasTotais: number; now: ISODate;
   legalBasis: Record<string, LegalBasisEntry>; fundamentos: string[]; params: Pick<Params, "prazoImpugnacaoDias">;
 }): { peticao: PeticaoAdministrativa; textoCopiavel: string } {
@@ -53,14 +53,24 @@ export function buildPeticaoIss(p: {
   const titulo = "IMPUGNAÇÃO ADMINISTRATIVA DE LANÇAMENTO DE ISS";
   const enderecamento = "À Secretaria Municipal de Fazenda do Município do Rio de Janeiro — Instância competente para julgamento de impugnações de lançamento";
   const qualificacao = `${profile.nomeEmpresarial}, inscrita no CNPJ sob nº ${cnpjFmt}, Microempreendedor Individual optante pelo SIMEI desde ${dataCurtaBr(profile.optanteSimeiDesde)}, estabelecida em ${profile.bairro}, Rio de Janeiro/RJ, vem, respeitosamente, apresentar IMPUGNAÇÃO à Notificação de Lançamento nº ${numeroAuto ?? "—"}, pelos fatos e fundamentos a seguir.`;
-  const dosFatos = `${p.argumentoFatos ?? ""}\n\nA notificação exige o total de ${formatBrl(valorTotal)} a título de ISS das competências ${comps}, apurado sobre base de cálculo de ${base}. Nessas competências a contribuinte já se encontrava enquadrada no SIMEI, recolhendo o ISS em valor fixo por meio do DAS.`;
+  // Os fatos vêm só da notificação lida e do perfil. O texto livre do modelo não entra na peça, e
+  // o pagamento do DAS não é afirmado: ele depende dos comprovantes, que só a pessoa pode conferir.
+  const inicioSimei = mesOf(profile.optanteSimeiDesde);
+  const dentro = e.competencias.filter((c) => c >= inicioSimei);
+  const fora = e.competencias.filter((c) => c < inicioSimei);
+  const dosFatos = [
+    `A contribuinte recebeu a Notificação de Lançamento nº ${numeroAuto ?? "—"}${dataCiencia ? `, com ciência em ${dataCurtaBr(dataCiencia)}` : ""}, que exige o total de ${formatBrl(valorTotal)} a título de ISS das competências ${comps}${e.baseCalculo !== null ? `, apurado sobre base de cálculo de ${base}` : ""}.`,
+    `A contribuinte é optante pelo SIMEI desde ${dataCurtaBr(profile.optanteSimeiDesde)}. Nas competências ${competenciasFmt(dentro)} já estava enquadrada nesse regime, em que o ISS é devido em valor fixo mensal, incluído no DAS.`,
+    "Por isso, a cobrança em separado de ISS sobre receitas abrangidas pelo regime é indevida.",
+    ...(fora.length ? [`As competências ${competenciasFmt(fora)} são anteriores ao enquadramento e não são abrangidas por esta impugnação.`] : []),
+  ].join("\n\n");
   const doDireito = p.fundamentos
     .map((id) => p.legalBasis[id])
     .filter((l): l is LegalBasisEntry => !!l)
     .map((l) => ({ id: l.id, citacao: l.citacao, texto: l.texto }));
   const dosPedidos = [
     "O recebimento desta impugnação, com a suspensão da exigibilidade do crédito durante sua apreciação.",
-    `O cancelamento integral do lançamento nº ${numeroAuto ?? "—"}, no valor de ${formatBrl(valorContestado)}, por exigir ISS já recolhido em regime de valor fixo.`,
+    `O cancelamento integral do lançamento nº ${numeroAuto ?? "—"}, no valor de ${formatBrl(valorContestado)}, por exigir em separado ISS abrangido pelo regime de valor fixo.`,
     "Subsidiariamente, havendo pagamento, a restituição do valor pago indevidamente, devidamente atualizado.",
     "A intimação da contribuinte de todos os atos do processo.",
   ];
@@ -71,6 +81,7 @@ export function buildPeticaoIss(p: {
     "Documento de identificação do titular",
   ];
   const instrucoesProtocolo = [
+    `Antes de protocolar, confira nos comprovantes se os DAS das competências ${competenciasFmt(dentro)} foram pagos. Se algum estiver em aberto, fale com um contador.`,
     "Protocole pelo canal indicado na própria notificação (em regra, Carioca Digital ou atendimento da SMF).",
     "Anexe os documentos listados, em PDF.",
     "Guarde o número de protocolo e acompanhe o prazo de resposta.",

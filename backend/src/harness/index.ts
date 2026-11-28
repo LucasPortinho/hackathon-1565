@@ -97,12 +97,29 @@ function handleExtract(input: ExtractionInput, ctx: RunContext): HarnessDecision
 
   const extraction = normalizeExtraction(input);
   const nextState: RunState = { ...ctx.state, caso: input.caso, extraction, audit: null, sync: null };
+
+  // Receita com termo vedado para aqui: não depende de o modelo chegar à auditoria.
+  if (input.caso === "NOTA_SERVICO_RECEITA") {
+    const { hard } = boundaryCheck(extraction, ctx, null);
+    if (hard) return hardStopped(tool, hard, nextState);
+  }
   return passed(tool, results, nextState, {
     caso: input.caso,
     valor_total_reais: input.valor_total,
     contraparte_doc_verificado: extraction.contraparteDocTipo !== null,
     itens: input.itens.length,
   });
+}
+
+/** Varre o que a pessoa escreveu e o que o modelo leu (descrição, itens e atividade). */
+function boundaryCheck(e: NormalizedExtraction, ctx: RunContext, cnae: string | null, extra: string[] = []) {
+  const rawText = [ctx.rawInputText, e.descricaoFatos, ...e.itens.map((it) => it.descricao), ...extra].join("\n");
+  return meiLegalBoundaryGuard({ cnae, rawText, cnaesVedados: ctx.rules.cnaesVedados, palavrasVedadas: ctx.rules.palavrasVedadas });
+}
+
+function hardStopped(tool: string, result: GuardResult, state: RunState): HarnessDecision {
+  const hardStop = result as Extract<GuardResult, { ok: false }>;
+  return { tool, status: "HARD_STOP", guardResults: [hardStop], toolResultContent: hardStop.feedbackToModel, isError: true, nextState: { ...state, hardStop } };
 }
 
 // ───────── Ferramenta 2: auditoria ─────────
@@ -133,16 +150,8 @@ function handleAudit(input: AuditInput, ctx: RunContext): HarnessDecision {
   }
 
   // Receita: barreira de vedação primeiro (HARD_STOP), depois a tabela de CNAEs (CORRECTABLE).
-  const rawText = [ctx.rawInputText, e.descricaoFatos, input.descricao_atividade].join("\n");
-  const boundary = meiLegalBoundaryGuard({
-    cnae: input.cnae_sugerido, rawText,
-    cnaesVedados: ctx.rules.cnaesVedados, palavrasVedadas: ctx.rules.palavrasVedadas,
-  });
-  if (boundary.hard) {
-    const hardStop = boundary.hard as Extract<GuardResult, { ok: false }>;
-    const nextState: RunState = { ...ctx.state, hardStop };
-    return { tool, status: "HARD_STOP", guardResults: [hardStop], toolResultContent: hardStop.feedbackToModel, isError: true, nextState };
-  }
+  const boundary = boundaryCheck(e, ctx, input.cnae_sugerido, [input.descricao_atividade]);
+  if (boundary.hard) return hardStopped(tool, boundary.hard, ctx.state);
   const tableCheck = meiCnaeTableGuard(input.cnae_sugerido, ctx.rules.cnaesPermitidos);
   if (!tableCheck.ok) return blocked(tool, [tableCheck], ctx.state, tool);
 
@@ -189,6 +198,24 @@ export function isRunComplete(state: RunState): boolean {
 // ───────── Entregável + ledgerDelta ─────────
 type Final = Pick<AgentRunResponse, "status" | "deliverable" | "ledgerDelta"> & { errorMessage?: string };
 
+const TERMOS_ENGENHARIA = ["engenharia", "engenheiro", "laudo tecnico", "responsabilidade tecnica", "ART"];
+
+function alternativasVedacao(termos: string[], cnaePrincipal: string): string[] {
+  const migracao = "Se essa demanda for recorrente, avalie com um contador a migração para ME (Simples Nacional).";
+  if (termos.some((t) => TERMOS_ENGENHARIA.includes(t))) {
+    return [
+      `Emita como MEI apenas a parte de execução/instalação (CNAE ${cnaePrincipal}), com valor próprio.`,
+      "O projeto e o laudo com ART devem ser emitidos por engenheiro habilitado ou por empresa fora do SIMEI.",
+      migracao,
+    ];
+  }
+  return [
+    "Não emita esta atividade como MEI.",
+    `Se houver uma parte do serviço dentro das suas ocupações de MEI (CNAE ${cnaePrincipal}), emita só essa parte, com valor próprio.`,
+    migracao,
+  ];
+}
+
 export function finalizeRun(ctx: RunContext): Final {
   const { state, runId, profile, ledger, now, rules } = ctx;
   const acumulado = computeAnnualRevenue(ledger, ledger.ano);
@@ -205,11 +232,7 @@ export function finalizeRun(ctx: RunContext): Final {
       termosDetectados: termos,
       valorPretendido: valor,
       impactoTeto: impacto,
-      alternativas: [
-        `Emita como MEI apenas a parte de execução/instalação (CNAE ${profile.cnaePrincipal}), com valor próprio.`,
-        "O projeto e o laudo com ART devem ser emitidos por engenheiro habilitado ou por empresa fora do SIMEI.",
-        "Se essa demanda for recorrente, avalie com um contador a migração para ME (Simples Nacional).",
-      ],
+      alternativas: alternativasVedacao(termos, profile.cnaePrincipal),
     };
     const deliverable: Deliverable = {
       kind: "ALERTA_VEDACAO", alerta,
@@ -229,7 +252,7 @@ export function finalizeRun(ctx: RunContext): Final {
     const { competenciasSimei, competenciasTotais } = classificarNotificacao(e, profile);
     if (tipo === "ISS_AVULSO_MEI") {
       const { peticao, textoCopiavel } = buildPeticaoIss({
-        extraction: e, profile, argumentoFatos: state.audit?.argumentoFatos ?? null,
+        extraction: e, profile,
         competenciasSimei, competenciasTotais, now,
         legalBasis: rules.legalBasis, fundamentos: rules.peticaoIssFundamentos, params: rules.params,
       });
@@ -252,6 +275,11 @@ export function finalizeRun(ctx: RunContext): Final {
     : computeLimitStatus({ params: rules.params,  acumulado: acumulado + valor, ano: ledger.ano, dataAbertura: profile.dataAbertura, now });
 
   if (e.caso === DESPESA) {
+    // Pode ser uma compra legítima (ex.: pagar o contador) ou um serviço lido como despesa: uma pessoa decide.
+    if (boundaryCheck(e, ctx, null).hard) {
+      return { status: "NEEDS_REVIEW", deliverable: null, ledgerDelta: null,
+        errorMessage: "O texto cita atividade vedada ao MEI e foi lido como despesa. Confira se não é um serviço que você prestaria." };
+    }
     const despesa: DespesaRegistrada = {
       id: "d_" + runId, runId, data: now,
       fornecedorNome: e.contraparteNome ?? "Não identificado", fornecedorDoc: e.contraparteDoc,

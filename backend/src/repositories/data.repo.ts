@@ -1,5 +1,5 @@
 // Repositórios de dados do negócio: perfil, notas (receitas), despesas e runs do agente.
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "../db/client.js";
 import { despesas, notas, profile, runs } from "../db/schema.js";
 import type { DespesaRegistrada, MeiProfile, NotaRegistrada } from "../contracts/index.js";
@@ -54,6 +54,10 @@ export class RunRepo {
   }
   list(limit: number): Promise<RunRow[]> {
     return this.db.select().from(runs).orderBy(desc(runs.createdAt)).limit(limit);
+  }
+  /** Marca a confirmação só na primeira vez. */
+  async markConfirmed(id: string): Promise<void> {
+    await this.db.update(runs).set({ confirmedAt: new Date() }).where(and(eq(runs.id, id), isNull(runs.confirmedAt)));
   }
   all(): Promise<RunRow[]> { return this.db.select().from(runs) as Promise<RunRow[]>; }
   async clear(): Promise<void> { await this.db.delete(runs); }

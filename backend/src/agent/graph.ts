@@ -75,7 +75,6 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
     const resp: AnthropicMessageLike = await deps.model.createMessage({
       model: rules.params.modelId,
       max_tokens: rules.params.maxTokens,
-      temperature: 0,
       system: rules.prompts.system,
       tools,
       tool_choice: step === 1 ? { type: "tool", name: "classify_and_extract_document" } : { type: "auto" },

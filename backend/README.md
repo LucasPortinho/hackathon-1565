@@ -54,6 +54,7 @@ Parâmetros inválidos são rejeitados (400). Ver tudo: `GET /api/config`.
 | POST | `/api/agent` | roda o agente (`mode` live/replay, `scenarioId`, `input`) |
 | GET | `/api/scenarios` | os 3 casos da demo |
 | GET | `/api/runs`, `/api/runs/:id` | histórico e Audit Trail de cada run |
+| POST | `/api/runs/:id/confirm` | registra a nota ou despesa da análise (`{permitirDuplicata?}`) |
 | GET | `/api/audit/summary` | placar do Audit Trail |
 | GET | `/api/ledger?ano=` | notas e despesas |
 | POST | `/api/ledger/notas/:id/pagar` | marca nota como paga |
@@ -64,10 +65,27 @@ Parâmetros inválidos são rejeitados (400). Ver tudo: `GET /api/config`.
 | POST | `/api/demo/reset` | volta notas, perfil e settings ao seed (não mexe nas regras) |
 | GET | `/api/config` | todas as regras e o hash |
 
+## Confirmação
+
+`POST /api/agent` **não registra nada**. Quando há nota ou despesa, a resposta vem com `confirmacao: "PENDENTE"` e o `ledgerDelta` é só uma prévia. O registro acontece em `POST /api/runs/:id/confirm`:
+
+| Resposta | Quando |
+|---|---|
+| 200 `{runId, confirmacao, jaConfirmado, limite}` | registrado; repetir não duplica (`jaConfirmado: true`) |
+| 409 `POSSIBLE_DUPLICATE` | já há registro com mesmo cliente, valor e data. Para registrar mesmo assim: `{"permitirDuplicata": true}` |
+| 409 `NOTHING_TO_CONFIRM` | petição, bloqueio ou run sem sucesso |
+| 404 | run inexistente |
+
+`possivelDuplicata` na resposta de `/api/agent` permite avisar antes do clique. "Agora não" é simplesmente não confirmar.
+
+## Replay
+
+O replay (explícito ou como reserva do live) e o Chaos Mode do cenário só valem quando a entrada é o **texto do próprio cenário**; espaços e quebras de linha podem variar. Texto diferente ou foto: `mode: "replay"` responde 400 `REPLAY_INPUT_MISMATCH`, e uma falha no live não usa resposta gravada.
+
 ## Neon
 
 Crie um projeto no Neon, copie a connection string para `DATABASE_URL` e rode `npm run db:setup`. O driver é o HTTP serverless do Neon. Migrações ficam em `src/db/migrations` (`npm run db:generate` após mudar o schema).
 
 ## Modo live
 
-Sem `ANTHROPIC_API_KEY`, ou se o live falhar, o run cai para replay quando há `scenarioId`, com `fallbackReason` preenchido.
+Sem `ANTHROPIC_API_KEY`, ou se o live falhar, o run cai para replay quando há `scenarioId` **e a entrada é o texto dele**, com `fallbackReason` preenchido.
