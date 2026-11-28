@@ -17,7 +17,7 @@ export default function Finale() {
       <div className="finale-copy">
         <h2 id="finale-title">Deixa a burocracia com a gente.</h2>
         <p>Grátis para começar. No celular ou no computador.</p>
-        <a href="/entrar" className="btn btn-light">Começar grátis<Arrow /></a>
+        <a href="/app" className="btn btn-light">Começar grátis<Arrow /></a>
       </div>
       <svg className="finale-hill" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
         <path className="hill-back" d="M0 420V350C120 340 190 255 300 255c90 0 140 70 215 90 40 10 80 6 120-20 65-45 100-250 268-250 150 0 200 190 297 285v60Z" />

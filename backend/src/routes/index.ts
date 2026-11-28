@@ -19,6 +19,7 @@ export function registerRoutes(app: FastifyInstance, s: Services) {
   const runs = runsController(s);
   app.get("/api/runs", runs.list);
   app.get("/api/runs/:id", runs.get);
+  app.post("/api/runs/:id/confirm", runs.confirm);
   app.get("/api/audit/summary", runs.audit);
 
   const ledger = ledgerController(s);

@@ -53,7 +53,7 @@ describe("loop agêntico com roteiro (FLOW-01 / TEST-PLAN §7)", () => {
     const r = await runReplayScenario("CASO_3_VEDADA_TETO");
     expect(r.status).toBe("HARD_STOP");
     expect(r.ledgerDelta).toBeNull();
-    expect(r.metrics.modelCalls).toBe(2);
+    expect(r.metrics.modelCalls).toBe(1); // bloqueia já na leitura
     expect(r.trace.find((e) => e.type === "HARD_STOP")?.guard).toBe("MeiLegalBoundaryGuard");
     if (r.deliverable?.kind === "ALERTA_VEDACAO") {
       expect(r.deliverable.alerta.impactoTeto?.pctBps).toBe(9753);
@@ -98,10 +98,12 @@ describe("loop agêntico com roteiro (FLOW-01 / TEST-PLAN §7)", () => {
     expect(r.errorMessage).toContain("REPLAY_EXHAUSTED");
   });
 
-  it("T-A-007: step 1 força a extração; depois tool_choice auto e temperature 0", async () => {
+  it("T-A-007: step 1 força a extração; depois tool_choice auto; sem parâmetros de amostragem", async () => {
     const model = new ReplayModelClient(buildReplays().CASO_1_SOMA_AUTOCORRECAO);
     await runAgent(requestFor("CASO_1_SOMA_AUTOCORRECAO"), { rules: defaultRules(), model, now: NOW, runId: "r_t7", clock: fakeClock() });
-    expect(model.calls[0]).toMatchObject({ tool_choice: { type: "tool", name: "classify_and_extract_document" }, temperature: 0 });
+    expect(model.calls[0]).toMatchObject({ tool_choice: { type: "tool", name: "classify_and_extract_document" } });
+    // A API na versão 2026-10-21 responde 400 a qualquer um destes.
+    for (const call of model.calls) for (const k of ["temperature", "top_p", "top_k"]) expect(call).not.toHaveProperty(k);
     expect(model.calls[1]).toMatchObject({ tool_choice: { type: "auto" } });
     expect(model.calls[0].model).toBe("claude-haiku-4-5-20251001");
   });

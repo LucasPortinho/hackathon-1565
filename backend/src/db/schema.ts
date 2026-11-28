@@ -44,6 +44,8 @@ export const runs = pgTable("runs", {
   ledgerDelta: jsonb("ledger_delta").$type<AgentRunResponse["ledgerDelta"]>(),
   trace: jsonb("trace").$type<AuditEvent[]>().notNull(),
   metrics: jsonb("metrics").$type<AgentRunResponse["metrics"]>().notNull(),
+  /** Quando a pessoa confirmou o registro no ledger. null = nada foi registrado. */
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 

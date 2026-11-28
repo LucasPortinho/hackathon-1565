@@ -1,7 +1,12 @@
 import Onboarding from "../../screens/Onboarding";
+import SimulationShell from "../../lib/SimulationShell";
 
 export const metadata = { title: "Emprio — Primeiros passos" };
 
 export default function Page() {
-  return <div style={{ display: "flex", justifyContent: "center" }}><Onboarding /></div>;
+  return (
+    <SimulationShell notice={<><b>Demonstração:</b> nada é salvo e a busca do CNPJ é simulada. Não use dados reais.</>}>
+      <Onboarding />
+    </SimulationShell>
+  );
 }

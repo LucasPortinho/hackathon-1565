@@ -24,6 +24,9 @@ npm run build
 - `src/screens/*.jsx`: uma tela por arquivo, com a marcação e a lógica. Foram geradas a partir do design e podem ser editadas.
 - `src/lib/dc-logic.js`: base que mantém `this.state` atualizado logo após `setState`.
 
+- Na landing, **"Começar grátis" vai direto para `/app`**. O link "Entrar" abre as telas de acesso.
+- `/entrar` e `/onboarding` mostram um aviso fixo de demonstração (`src/lib/SimulationShell.jsx`).
+
 **Estado atual: protótipo.** Nenhuma tela chama o `backend/`. Respostas, login, consultas ao gov.br, Pix, emissão de nota e envios à Prefeitura são **simulados**, e os dados são fixos no código.
 
 **Licença do Remotion:** gratuita para indivíduos, organizações sem fins lucrativos e empresas com até 3 funcionários. Acima disso é preciso a licença comercial (https://www.remotion.dev/docs/license).
