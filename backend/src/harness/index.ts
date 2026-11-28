@@ -210,6 +210,22 @@ function handleSync(input: SyncInput, ctx: RunContext): HarnessDecision {
 }
 
 // ───────── Ciclo de vida ─────────
+/**
+ * Próxima ferramenta que o fluxo exige quando o modelo para antes da hora (ex.: extraiu um pedido de nota e encerrou).
+ * null quando não falta nada que o modelo possa fazer: fluxo completo, parada obrigatória, nota fiscal lida ou
+ * auditoria que não permitiu a atividade.
+ */
+export function proximaEtapa(state: RunState): ToolName | null {
+  const e = state.extraction;
+  if (!e || state.hardStop || e.papel || isRunComplete(state)) return null;
+  switch (e.caso) {
+    case RECEITA: return !state.audit ? "audit_rio_fiscal_compliance" : state.audit.enquadramento === "PERMITIDO" ? "sync_crm_and_treasury" : null;
+    case DESPESA: return "sync_crm_and_treasury";
+    case NOTIF: return "audit_rio_fiscal_compliance";
+    default: return null;
+  }
+}
+
 export function isRunComplete(state: RunState): boolean {
   if (state.hardStop) return true;
   if (!state.extraction) return false;
@@ -245,6 +261,38 @@ function alternativasVedacao(termos: string[], cnaePrincipal: string): string[] 
 
 /** Abaixo disso a extração não vira registro: a pessoa confere e manda de novo. */
 export const MIN_CONFIANCA_LEITURA = 0.6;
+
+/** Valores em reais escritos num texto, em centavos: "620", "620,00", "1.150,00", "620.50", "2 mil". */
+export function valoresNoTexto(texto: string): Set<number> {
+  const out = new Set<number>();
+  for (const m of texto.matchAll(/\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?/g)) {
+    const t = m[0];
+    const reais = /,\d{1,2}$/.test(t) ? Number(t.replace(/\./g, "").replace(",", "."))
+      : /^\d{1,3}(?:\.\d{3})+$/.test(t) ? Number(t.replace(/\./g, ""))
+      : Number(t);
+    if (Number.isFinite(reais)) out.add(Math.round(reais * 100));
+  }
+  for (const m of texto.matchAll(/(\d+(?:,\d{1,3})?)\s*mil\b/gi)) {
+    const reais = Number(m[1].replace(",", ".")) * 1000;
+    if (Number.isFinite(reais)) out.add(Math.round(reais * 100));
+  }
+  return out;
+}
+
+/**
+ * A leitura ficou incerta? Em foto e PDF vale a confiança que o modelo declarou (SPEC §7.3 CA-DOC-3).
+ * Texto digitado ou colado não tem leitura incerta: os caracteres chegam exatos. Ali, confiança baixa só é aceita
+ * se o código achar o valor extraído escrito no próprio texto. Um pedido como "nota de 620 pro cliente X" não traz
+ * número de nota nem CNPJ, e o modelo baixa a confiança por isso, não por ter lido mal.
+ */
+export function leituraIncerta(
+  e: Pick<NormalizedExtraction, "confiancaLeitura" | "valorTotal">,
+  ctx: { inputKind?: "text" | "image" | "pdf"; rawInputText: string },
+): boolean {
+  if (e.confiancaLeitura >= MIN_CONFIANCA_LEITURA) return false;
+  if (ctx.inputKind !== "text" || e.valorTotal === null) return true;
+  return !valoresNoTexto(ctx.rawInputText).has(e.valorTotal);
+}
 
 /**
  * Data em que o registro entra no ledger: a do documento, se for uma data válida, não futura e de até 5 anos atrás;
@@ -330,7 +378,7 @@ export function finalizeRun(ctx: RunContext): Final {
     return { status: "NEEDS_REVIEW", deliverable: null, ledgerDelta: null,
       errorMessage: "Não encontrei o valor total no documento. Digite o valor, o cliente e a data, ou mande uma foto mais nítida." };
   }
-  if (e.confiancaLeitura < MIN_CONFIANCA_LEITURA) {
+  if (leituraIncerta(e, ctx)) {
     return { status: "NEEDS_REVIEW", deliverable: null, ledgerDelta: null,
       errorMessage: `A leitura ficou incerta (confiança de ${Math.round(e.confiancaLeitura * 100)}%). Confira valor, cliente e data e mande de novo, ou digite os dados.` };
   }

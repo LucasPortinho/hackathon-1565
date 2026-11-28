@@ -20,6 +20,8 @@ export const chatRequestSchema = z.object({
   now: z.iso.date().optional(),
   /** Conversa em andamento. Sem ela, o primeiro turno cria uma nova. */
   conversationId: z.string().regex(/^cv_[0-9a-f]{16}$/).optional(),
+  /** Documentos da pessoa citados com @ (ids de anexos). No máximo 3; todos precisam ser dela. */
+  documentos: z.array(z.string().trim().min(1).max(40)).max(3).optional(),
 });
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 
@@ -34,6 +36,8 @@ export interface ChatResponse {
   cobrancas?: { cliente: string; mensagem: string; waLink: string }[];
   /** Presente quando a mensagem passou pelo pipeline de documento (cartões e conferência). */
   documento?: AgentRunResponse;
+  /** Documentos que o modelo abriu sozinho neste turno (ler_documento). Já pagos na cota desta conversa. */
+  documentosLidos?: string[];
   trace: AuditEvent[];
   metrics: { modelCalls: number; toolCalls: number; blocks: number; fallbacks: number; latencyMs: number; inputTokens: number; outputTokens: number; cacheReadTokens?: number; cacheWriteTokens?: number; modelId: string };
 }

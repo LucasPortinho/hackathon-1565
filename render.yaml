@@ -1,0 +1,22 @@
+# Referência do serviço Node do Render (o serviço já existe; este arquivo só documenta a configuração, não precisa ser aplicado). Valores das variáveis (sync: false) são pedidos no painel.
+services:
+  - type: web
+    name: emprio-backend
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: TRUST_PROXY, value: "2" }
+      - { key: BILLING_MODE, value: mock }
+      - { key: DATABASE_URL, sync: false }
+      - { key: ANTHROPIC_API_KEY, sync: false }
+      - { key: ADMIN_TOKEN, sync: false }
+      - { key: CORS_ORIGINS, sync: false }
+      - { key: DEMO_USER_PASSWORD, sync: false }
+      - { key: BLOB_READ_WRITE_TOKEN, sync: false }
+      - { key: DAILY_CREDIT_CAP, value: "300" }
+      - { key: CNPJ_PER_MINUTE, value: "10" }

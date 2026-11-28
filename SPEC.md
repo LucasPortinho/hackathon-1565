@@ -216,7 +216,7 @@ Cada critério vira pelo menos um teste automatizado. Os ids seguem o padrão do
 ### 7.3 Documentos e notas (P0/P1)
 - **CA-DOC-1 (P0)** O registro usa `data_documento` quando ela é válida e está no passado. Sem data, pergunta à pessoa. Teste: documento de 2026-12-20 analisado em 2027-01-05 entra no teto de 2026.
 - **CA-DOC-2 (P0)** A deduplicação usa o hash SHA-256 do arquivo e, quando existir, o número ou chave da nota. Teste: a mesma foto em dias diferentes → `possivelDuplicata`.
-- **CA-DOC-3 (P1)** `confianca_leitura < 0,6` ou campo obrigatório nulo → `NEEDS_REVIEW` com a lista de campos a conferir. Nada é proposto para registro.
+- **CA-DOC-3 (P1)** `confianca_leitura < 0,6` ou campo obrigatório nulo → `NEEDS_REVIEW` com a lista de campos a conferir. Nada é proposto para registro. Texto digitado ou colado não tem leitura incerta: ali, confiança baixa só passa se o código achar o valor extraído escrito no próprio texto. Teste: "Emite uma nota de 620 pro Condomínio Mar Azul" com confiança 0,5 → espelho; o mesmo valor numa foto com confiança 0,5 → `NEEDS_REVIEW`.
 - **CA-DOC-4 (P1)** O chat aceita PDF de até 10 páginas e 10 MB. Arquivo com tipo real diferente do declarado → 400 `UNSUPPORTED_FILE`.
 - **CA-DOC-5 (P1)** XML da NFS-e nacional é lido **sem o modelo** (parser determinístico): número, data, prestador, tomador, valor e código de serviço. Teste com XMLs de exemplo do padrão nacional.
 - **CA-DOC-6 (P1)** Todo arquivo aceito vira um registro em `documentos` (dono, tipo, hash, data, run, status) e pode ser consultado pela ferramenta `buscar_documentos`.

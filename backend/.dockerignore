@@ -1,0 +1,11 @@
+node_modules
+.env
+.data
+.data-demo
+.data-uploads
+eval/resultados
+tests
+postman
+examples
+.git
+Dockerfile

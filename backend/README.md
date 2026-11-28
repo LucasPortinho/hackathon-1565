@@ -132,8 +132,36 @@ Cada anexo é guardado fora do banco (`src/storage/`), na chave `u/<conta>/c/<co
 
 Em produção (grátis, plano Hobby da Vercel): no painel da Vercel, **Storage → Create → Blob**, escolha acesso **Private**, e conecte a loja ao projeto do backend (*Connect Project*). A Vercel cria `BLOB_READ_WRITE_TOKEN` nas variáveis do projeto; faça um novo deploy. Para testar a loja de fora da Vercel, copie o token para o `.env` (`vercel env pull`). A loja precisa ser **privada**: o servidor lê com o token e nunca expõe a URL do blob.
 
-## Deploy (Vercel, não testado)
-Projeto com *Root Directory* `backend` (`api/index.ts`, `vercel.json`). Variáveis: `DATABASE_URL` (Postgres; PGlite não roda lá), `ANTHROPIC_API_KEY`, `ADMIN_TOKEN`, `CORS_ORIGINS` (URL do frontend), `TRUST_PROXY=1` (número de proxies confiáveis na frente da API; vazio = não confia em x-forwarded-for), `BILLING_MODE=mock` (libera o checkout simulado dos planos pagos em produção; sem ele, 501 BILLING_UNAVAILABLE), `DEMO_USER_PASSWORD` (em produção, sem ela a conta de demonstração não é criada). Rode `npm run db:setup` uma vez contra o banco antes. Em outro host Node: `npm ci --omit=dev && npm start`.
+## Deploy
+Arquitetura: **frontend na Vercel** (Root Directory `frontend`) e **backend como servidor Node de longa duração** em outro host (Render, Railway, Fly, Koyeb). O navegador fala só com o frontend; o Next repassa `/api/*` ao backend (`BACKEND_URL` no frontend), então o cookie `emprio_session` (HttpOnly, SameSite=Lax, `Secure` em produção, sem `Domain`) fica no domínio do frontend e CORS quase não entra em cena.
+
+Ordem:
+1. **Banco:** crie o projeto no Neon e rode **uma vez** `DATABASE_URL=... npm run db:setup` (migra e faz seed). Migração nunca roda sozinha no servidor, a não ser com `MIGRATE_ON_BOOT=1`.
+2. **Backend (Render, runtime Node):** Root Directory `backend`, Build Command `npm ci`, Start Command `npm start`, Health Check Path `/health` (o `render.yaml` na raiz só documenta isso). Preencha as variáveis abaixo em Environment. Migrações: rode `npm run db:setup` do seu computador com a `DATABASE_URL` do Neon, ou no Shell do Render. `npm start` sobe `src/server.ts`: seed idempotente, escuta em `PORT` (host `0.0.0.0`), retenção LGPD a cada 24 h e desligamento limpo no SIGTERM. Outro host Node: `npm ci --omit=dev && npm start` (o `tsx` é dependência de produção).
+3. **Frontend (Vercel):** defina `BACKEND_URL` com a URL pública do backend e faça o deploy.
+4. Volte ao backend e ajuste `CORS_ORIGINS` para a URL do frontend.
+
+Variáveis do backend (Environment no painel do Render; no frontend da Vercel, `BACKEND_URL` = URL do Render):
+
+| Variável | Produção |
+|---|---|
+| `DATABASE_URL` | Postgres do Neon (PGlite não é usado em produção) |
+| `ANTHROPIC_API_KEY` | chave da Anthropic |
+| `ADMIN_TOKEN` | token das rotas de administração (`x-admin-token`) |
+| `CORS_ORIGINS` | URL do frontend |
+| `TRUST_PROXY` | `2` (borda da Vercel + proxy do host); veja abaixo |
+| `BILLING_MODE` | `mock` (checkout simulado; sem isso, 501 `BILLING_UNAVAILABLE`) |
+| `DEMO_USER_PASSWORD` | sem ela a conta de demonstração não é criada em produção |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob privado; funciona de qualquer host |
+| `DAILY_CREDIT_CAP`, `CNPJ_PER_MINUTE` | opcionais (padrões 300 e 10) |
+| `MIGRATE_ON_BOOT` | deixe vazio; use `npm run db:setup` |
+| `NODE_ENV` | `production` (cookie `Secure`); `PORT` o host define |
+
+**IP e limites:** o limite por minuto de `/api/chat`, `/api/agent` e login é por IP, em memória. Atrás do rewrite do Next o IP vem de `x-forwarded-for` (Vercel, depois o proxy do host), por isso `TRUST_PROXY=2`. Se o rewrite não repassar o IP do usuário, a API enxerga sempre o IP da Vercel e o limite por IP vira compartilhado entre todos; o login segue protegido por tentativas por e-mail e os tetos por conta (`LIMIT_PER_DAY`, `DAILY_CREDIT_CAP`) não dependem de IP. Confira o IP visto pela API após o primeiro deploy. Não use um número maior que o real de proxies: o IP pode ser forjado. O plano free do Render dorme sem tráfego e a primeira chamada leva ~50 s para acordar; o proxy do Next (`experimental.proxyTimeout`, 60 s em `frontend/next.config.mjs`) tolera isso por pouco, e o primeiro pedido após o sono pode falhar: tente de novo ou use um ping externo no `/health`.
+
+**Corpo dos pedidos:** limite de 4,5 MB (arquivos: 3 MB, ~4 MB em base64); acima disso a API responde 413 `PAYLOAD_TOO_LARGE` em português. O rewrite da Vercel também recusa corpos acima de ~4,5 MB.
+
+**Serverless opcional:** `api/index.ts` + `vercel.json` rodam a API como função da Vercel (Root Directory `backend`), sem migração; seed só com `SEED_ON_BOOT=1`; sem timer de retenção (agende `POST /api/admin/retencao` com `x-admin-token`). Não é o caminho recomendado.
 
 ## Banco já existente
 O seed não sobrescreve valores gravados. Banco criado antes de 28/11 à tarde continua com o modelo antigo e Selic 15%: atualize por `PUT /api/config/parameters/modelId`, `.../selicAnualPadrao` e `PUT /api/settings`.

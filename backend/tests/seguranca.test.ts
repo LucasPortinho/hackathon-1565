@@ -27,7 +27,7 @@ const admin = { "x-admin-token": "segredo" };
 
 beforeAll(async () => {
   delete process.env.ANTHROPIC_API_KEY;
-  handle = createDb("pglite:memory");
+  handle = await createDb("pglite:memory");
   await handle.migrate();
   const c = createContainer(handle.db, TEST_DEPS);
   await seedDefaults(c.repos);

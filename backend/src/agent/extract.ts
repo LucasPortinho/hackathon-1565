@@ -47,7 +47,7 @@ export async function extractDocument(
   const now = opts.now ?? new Date().toISOString().slice(0, 10);
   const ctx = {
     runId: "r_extract", profile, ledger: opts.ledger ?? { ano: Number(now.slice(0, 4)), notas: [], despesas: [] }, now,
-    rawInputText: input.kind === "text" ? input.text : (input.caption ?? ""), state: initialRunState(), rules,
+    rawInputText: input.kind === "text" ? input.text : (input.caption ?? ""), inputKind: input.kind, state: initialRunState(), rules,
   };
   const tools = buildTools(rules);
   let messages: { role: "user" | "assistant"; content: unknown }[] = [buildUserContent(input, profile)];

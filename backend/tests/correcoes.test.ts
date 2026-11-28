@@ -42,7 +42,7 @@ async function conta(email: string, privacidade = true) {
 
 beforeAll(async () => {
   delete process.env.ANTHROPIC_API_KEY;
-  handle = createDb("pglite:memory");
+  handle = await createDb("pglite:memory");
   await handle.migrate();
   c = createContainer(handle.db, { agentDriver: scenarioDriver, http });
   await seedDefaults(c.repos);
@@ -58,7 +58,7 @@ describe("1. conta da demonstração em produção", () => {
     expect(demoPassword({ NODE_ENV: "production" })).toBe("");
     expect(demoPassword({ NODE_ENV: "production", DEMO_USER_PASSWORD: "segredo-de-prod" })).toBe("segredo-de-prod");
     expect(demoPassword({ NODE_ENV: "test" })).toBe("emprio-demo");
-    const h = createDb("pglite:memory");
+    const h = await createDb("pglite:memory");
     try {
       await h.migrate();
       const cc = createContainer(h.db, { agentDriver: scenarioDriver, http });

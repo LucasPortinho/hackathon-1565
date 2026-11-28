@@ -40,7 +40,7 @@ const api = (cookie: string, method: string, url: string, payload?: object) =>
 
 beforeAll(async () => {
   delete process.env.ANTHROPIC_API_KEY;
-  handle = createDb("pglite:memory");
+  handle = await createDb("pglite:memory");
   await handle.migrate();
   c = createContainer(handle.db, TEST_DEPS);
   await seedDefaults(c.repos);

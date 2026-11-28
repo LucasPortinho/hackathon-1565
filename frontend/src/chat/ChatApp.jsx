@@ -8,6 +8,7 @@ import { ACCEPT_FILES, deleteConversation, patchDocumento, getConversation, getM
 import Privacy from "./Privacy";
 import { ConfirmDelete } from "./Records";
 import Documentos, { Bookmark, invalidateDocumentos } from "./Documentos";
+import MentionMenu, { MAX_MENCOES, MessageDocs, RefChips, tituloCurto, tokenArroba, useDocumentosBusca } from "./Mencoes";
 
 const SUGGESTIONS = [
   ["Quanto falta pro teto?", "Meu faturamento do ano", "M3 3v18h18M7 15l4-4 3 3 5-6"],
@@ -24,9 +25,10 @@ const VIEWS = {
 };
 const Icon = ({ d, size = 18 }) => <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 const PLUS = "M12 5v14M5 12h14";
+const AT = "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1";
 export const initials = (nome = "") => nome.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
 const fromServer = (m) => (m.role === "user"
-  ? { id: m.id, role: "user", text: m.text, hasAttachment: m.hasAttachment, anexo: m.anexo ?? undefined }
+  ? { id: m.id, role: "user", text: m.text, hasAttachment: m.hasAttachment, anexo: m.anexo ?? undefined, documentos: m.documentos ?? [] }
   : { id: m.id, role: "ai", data: m.data, decided: m.decided ?? {} });
 
 const fileSize = (n) => (n >= 1_048_576 ? `${(n / 1_048_576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
@@ -112,6 +114,11 @@ export default function ChatApp() {
   const [loadingConv, setLoadingConv] = useState(false);
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState(null); // anexo pronto: { anexo, preview?, label }
+  const [refs, setRefs] = useState([]); // documentos citados com @ (no máximo 3): { id, titulo, nome, mime, categoria }
+  const [mention, setMention] = useState(null); // "@token" sob o cursor: { start, query } ou null
+  const [mentionActive, setMentionActive] = useState(0);
+  const dismissed = useRef(-1); // posição do "@" que a pessoa fechou com Esc: não reabre até mudar de token
+  const ta = useRef(null);
   const [privacy, setPrivacy] = useState(null); // aviso a aceitar (LGPD), ou null
   const [busy, setBusy] = useState(null); // { gen, label }
   const [notice, setNotice] = useState("");
@@ -150,7 +157,7 @@ export default function ChatApp() {
   }, [messages.length, busyHere, view, current]);
 
   const switchTo = (id) => { gen.current += 1; setCurrent(id); setMessages([]); setView("chat"); setDrawer(false); };
-  const newChat = () => { switchTo(null); setText(""); setPhoto(null); };
+  const newChat = () => { switchTo(null); setText(""); setPhoto(null); setRefs([]); setMention(null); };
   const openConv = (id) => {
     if (id === current && view === "chat") { setDrawer(false); return; }
     switchTo(id);
@@ -165,22 +172,22 @@ export default function ChatApp() {
   const [delConv, setDelConv] = useState(null);
   const removeConv = (id) => setDelConv(convs.find((c) => c.id === id) ?? { id, title: "" });
 
-  const send = async (raw, anexo, fresh = false) => {
-    const mensagem = raw.trim() || (anexo ? "Analise este documento." : "");
+  const send = async (raw, anexo, fresh = false, docs = []) => {
+    const mensagem = raw.trim() || (anexo || docs.length ? "Analise este documento." : "");
     if (!mensagem || busy) return;
     if (fresh) switchTo(null);
     const mine = gen.current;
     const convId = fresh ? null : current;
     const tmp = "tmp" + (++tempId.current);
-    setMessages((all) => [...all, { id: tmp, role: "user", text: mensagem, preview: anexo?.preview, fileLabel: anexo && !anexo.preview ? anexo.label : undefined }]);
-    setView("chat"); setText(""); setPhoto(null); setDrawer(false);
-    setBusy({ gen: mine, label: anexo || mensagem.length > 200 || /nota/i.test(mensagem) ? "Lendo e conferindo o documento…" : "Consultando e conferindo…" });
+    setMessages((all) => [...all, { id: tmp, role: "user", text: mensagem, preview: anexo?.preview, fileLabel: anexo && !anexo.preview ? anexo.label : undefined, documentos: docs }]);
+    setView("chat"); setText(""); setPhoto(null); setRefs([]); setMention(null); setDrawer(false);
+    setBusy({ gen: mine, label: anexo || docs.length || mensagem.length > 200 || /nota/i.test(mensagem) ? "Lendo e conferindo o documento…" : "Consultando e conferindo…" });
     try {
       // O servidor grava a pergunta e a resposta e monta o histórico a partir do banco.
-      const res = await sendMessage({ mensagem, ...(convId ? { conversationId: convId } : {}), ...(anexo ? { anexo: anexo.anexo } : {}) });
+      const res = await sendMessage({ mensagem, ...(convId ? { conversationId: convId } : {}), ...(anexo ? { anexo: anexo.anexo } : {}), ...(docs.length ? { documentos: docs.map((d) => d.id) } : {}) });
       if (mine === gen.current) {
         setCurrent(res.conversationId);
-        setMessages((all) => [...all.map((m) => (m.id === tmp ? { ...m, id: res.userMessageId, anexo: res.anexo } : m)), { id: res.messageId, role: "ai", data: res, decided: {} }]);
+        setMessages((all) => [...all.map((m) => (m.id === tmp ? { ...m, id: res.userMessageId, anexo: res.anexo, documentos: res.documentos ?? m.documentos } : m)), { id: res.messageId, role: "ai", data: res, decided: {} }]);
       }
       refreshList(); refreshQuota();
     } catch (e) {
@@ -188,12 +195,12 @@ export default function ChatApp() {
       // Limite do plano (402): aviso com a renovação e o caminho para o Pro ou o pacote, sem "tentar de novo".
       const limite = e.code === "PLAN_LIMIT" ? e.info : null;
       if (limite) refreshQuota();
-      if (mine === gen.current) setMessages((all) => [...all, limite ? { id: "lim" + tmp, role: "limit", text: e.message, limite } : { id: "err" + tmp, role: "error", text: e.message, retryText: raw, tmp }]);
+      if (mine === gen.current) setMessages((all) => [...all, limite ? { id: "lim" + tmp, role: "limit", text: e.message, limite } : { id: "err" + tmp, role: "error", text: e.message, retryText: raw, retryDocs: docs, tmp }]);
     } finally {
       setBusy(null);
     }
   };
-  const retry = (m) => { setMessages((all) => all.filter((x) => x.id !== m.id && x.id !== m.tmp)); send(m.retryText); };
+  const retry = (m) => { setMessages((all) => all.filter((x) => x.id !== m.id && x.id !== m.tmp)); send(m.retryText, null, false, m.retryDocs ?? []); };
   const decide = (msgId) => (runId, state) => {
     setMessages((all) => all.map((m) => (m.id === msgId ? { ...m, decided: { ...m.decided, [runId]: state } } : m)));
     if (current) saveDecision(current, msgId, runId, state).catch((e) => setNotice(e.message));
@@ -216,7 +223,54 @@ export default function ChatApp() {
     try { setPhoto(await readAttachment(f.name ? f : new File([f], `imagem-colada.${(f.type.split("/")[1] || "png")}`, { type: f.type }))); }
     catch (err) { setNotice(err.message); }
   };
-  const submit = (e) => { e.preventDefault(); send(text, photo); };
+  const submit = (e) => { e.preventDefault(); send(text, photo, false, refs); };
+
+  // ── Menu "@": documentos da pessoa ──
+  const cheio = refs.length >= MAX_MENCOES;
+  const busca = useDocumentosBusca(!!mention, mention?.query ?? "", refs.map((d) => d.id));
+  const menuItems = cheio ? [] : busca.items;
+  const syncMention = (value, caret) => {
+    const t = tokenArroba(value, caret);
+    if (t && t.start === dismissed.current) { setMention(null); return; }
+    if (!t) dismissed.current = -1;
+    setMention((old) => { if (t && (!old || old.start !== t.start || old.query !== t.query)) setMentionActive(0); return t; });
+  };
+  const closeMention = () => { if (mention) dismissed.current = mention.start; setMention(null); };
+  const pickDoc = (d) => {
+    if (!mention || refs.length >= MAX_MENCOES) return;
+    const el = ta.current;
+    const caret = el?.selectionStart ?? text.length;
+    const inserido = `@${tituloCurto(d)} `;
+    const novo = text.slice(0, mention.start) + inserido + text.slice(caret);
+    setText(novo.slice(0, 4000));
+    setRefs((all) => (all.some((x) => x.id === d.id) ? all : [...all, { id: d.id, titulo: d.titulo || d.nome, nome: d.nome, mime: d.mime, categoria: d.categoria }]));
+    setMention(null); dismissed.current = -1;
+    const pos = mention.start + inserido.length;
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(pos, pos); });
+  };
+  // Botão @: põe um "@" no cursor (com espaço antes, se preciso) e abre o menu.
+  const openMention = () => {
+    const el = ta.current;
+    if (!el) return;
+    const at = el.selectionStart ?? text.length;
+    const sep = at > 0 && !/\s/.test(text[at - 1]) ? " " : "";
+    const novo = text.slice(0, at) + sep + "@" + text.slice(el.selectionEnd ?? at);
+    const pos = at + sep.length + 1;
+    dismissed.current = -1;
+    setText(novo.slice(0, 4000));
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(pos, pos); syncMention(novo, pos); });
+  };
+  const onKeyDown = (e) => {
+    if (mention && !e.nativeEvent.isComposing) {
+      if (e.key === "Escape") { e.preventDefault(); closeMention(); return; }
+      if (menuItems.length) {
+        if (e.key === "ArrowDown") { e.preventDefault(); setMentionActive((i) => (i + 1) % menuItems.length); return; }
+        if (e.key === "ArrowUp") { e.preventDefault(); setMentionActive((i) => (i - 1 + menuItems.length) % menuItems.length); return; }
+        if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); pickDoc(menuItems[Math.min(mentionActive, menuItems.length - 1)]); return; }
+      }
+    }
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) submit(e);
+  };
   const conv = convs.find((c) => c.id === current);
   const title = view === "chat" ? (conv?.title ?? "emprio") : VIEWS[view][0];
   const isHome = !messages.length && !busyHere && !loadingConv;
@@ -234,16 +288,24 @@ export default function ChatApp() {
 
   const composer = (
     <form onSubmit={submit} className="composer" data-size={isHome ? "lg" : undefined}>
+      {mention ? <MentionMenu items={menuItems} loading={busca.loading} done={busca.done} active={Math.min(mentionActive, Math.max(0, menuItems.length - 1))} full={cheio} onPick={pickDoc} onHover={setMentionActive} /> : null}
       {photo ? <Attachment file={photo} onRemove={() => setPhoto(null)} /> : null}
+      <RefChips docs={refs} onRemove={(id) => setRefs((all) => all.filter((d) => d.id !== id))} />
       <label htmlFor="composer" className="sr-only">Mensagem</label>
-      <textarea id="composer" rows={isHome ? 2 : 1} value={text} maxLength={4000} autoFocus={isHome}
-        placeholder={isHome ? "Como posso ajudar no seu MEI hoje?" : "Responder…"} onChange={(e) => setText(e.target.value)} onPaste={onPaste}
-        onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) submit(e); }} />
+      <textarea id="composer" ref={ta} rows={isHome ? 2 : 1} value={text} maxLength={4000} autoFocus={isHome}
+        placeholder={isHome ? "Como posso ajudar no seu MEI hoje? Digite @ para citar um documento." : "Responder…"}
+        onChange={(e) => { setText(e.target.value); syncMention(e.target.value, e.target.selectionStart); }}
+        onClick={(e) => syncMention(e.target.value, e.target.selectionStart)}
+        onKeyUp={(e) => { if (/^(Arrow(Left|Right)|Home|End)$/.test(e.key)) syncMention(e.target.value, e.target.selectionStart); }}
+        onBlur={() => setMention(null)} onPaste={onPaste} onKeyDown={onKeyDown}
+        aria-haspopup="listbox" aria-controls={mention && menuItems.length ? "mention-list" : undefined}
+        aria-activedescendant={mention && menuItems.length ? `mention-opt-${Math.min(mentionActive, menuItems.length - 1)}` : undefined} />
       <div className="tools">
         <button type="button" className="icon" aria-label="Anexar documento: foto, PDF ou XML da nota" title="Anexar foto, PDF ou XML da nota" onClick={() => file.current.click()}><Icon d={PLUS} size={20} /></button>
+        <button type="button" className="icon at" aria-label="Mencionar documento" title="Mencionar documento (@)" onClick={openMention}><Icon d={AT} size={18} /></button>
         <input ref={file} type="file" accept={ACCEPT_FILES} hidden onChange={pickPhoto} />
         <span className="hint">{me ? `${me.nome} · MEI` : ""}</span>
-        <button type="submit" className="send" aria-label="Enviar" disabled={!!busy || (!text.trim() && !photo)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg></button>
+        <button type="submit" className="send" aria-label="Enviar" disabled={!!busy || (!text.trim() && !photo && !refs.length)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg></button>
       </div>
     </form>
   );
@@ -326,7 +388,7 @@ export default function ChatApp() {
                 {messages.map((m) => (
                   <div key={m.id} data-message={m.role === "ai" ? "" : undefined} className={`row ${m.role}`}>
                     {m.role === "user" ? (
-                      <div className="user-msg"><MessageFile m={m} />{m.text ? <div className="bubble">{m.text}</div> : null}</div>
+                      <div className="user-msg"><MessageFile m={m} /><MessageDocs docs={m.documentos} />{m.text ? <div className="bubble">{m.text}</div> : null}</div>
                     ) : m.role === "ai" ? (
                       <Answer data={m.data} decided={m.decided} onDecided={decide(m.id)} onConfirmed={invalidatePanels} />
                     ) : m.role === "limit" ? (

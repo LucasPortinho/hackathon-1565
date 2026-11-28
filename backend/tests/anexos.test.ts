@@ -50,7 +50,7 @@ const getAnexo = (cookie: string, id: string) => app.inject({ method: "GET", url
 
 beforeAll(async () => {
   delete process.env.ANTHROPIC_API_KEY;
-  handle = createDb("pglite:memory");
+  handle = await createDb("pglite:memory");
   await handle.migrate();
   store = new MemoryStore();
   c = createContainer(handle.db, { ...TEST_DEPS, store });

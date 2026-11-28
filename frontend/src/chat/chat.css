@@ -147,7 +147,7 @@
 .chat .backdrop { display: none; }
 
 /* ── Composer: texto em cima, ações embaixo, sombra macia ── */
-.chat .composer { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 12px 10px 10px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--e-shadow-2); transition: border-color var(--e-d1), box-shadow var(--e-d2) var(--ease); }
+.chat .composer { position: relative; display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 12px 10px 10px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--e-shadow-2); transition: border-color var(--e-d1), box-shadow var(--e-d2) var(--ease); }
 .chat .composer:focus-within { border-color: var(--line-strong); box-shadow: 0 1px 2px rgba(18, 17, 16, .05), 0 18px 44px -14px rgba(18, 17, 16, .2); }
 .chat .composer textarea { width: 100%; min-height: 26px; max-height: 200px; padding: 4px 0; border: 0; outline: none; resize: none; background: none; font: 16px/24px var(--e-font); color: var(--ink); field-sizing: content; }
 .chat .composer textarea::placeholder { color: var(--faint); }
@@ -156,9 +156,10 @@
 .chat .composer .tools { display: flex; align-items: center; gap: 8px; }
 .chat .composer .tools button { width: 34px; height: 34px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted);
   transition: background-color var(--e-d2) var(--ease), color var(--e-d1), box-shadow var(--e-d1), transform var(--e-d2) var(--ease); }
-.chat .composer .tools .icon { margin: 0 auto 0 -4px; box-shadow: inset 0 0 0 1px var(--line); }
+.chat .composer .tools .icon { margin: 0 0 0 -4px; box-shadow: inset 0 0 0 1px var(--line); }
 .chat .composer .tools .icon:hover { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.chat .composer .hint { margin-right: 4px; font-size: 12.5px; color: var(--faint); }
+.chat .composer .tools .icon + .icon { margin-left: 0; }
+.chat .composer .hint { margin: 0 4px 0 auto; font-size: 12.5px; color: var(--faint); }
 .chat .composer .tools button.send { background: var(--ink); color: #fff; }
 .chat .composer .tools button.send:hover:not(:disabled) { background: var(--ink-soft); }
 .chat .composer .tools button.send:active:not(:disabled) { transform: scale(.92); }
@@ -246,3 +247,30 @@
 .chat .usage-bar i { display: block; height: 100%; border-radius: 2px; background: var(--ink); transition: width var(--e-d3) var(--e-ease); }
 .chat .usage-bar i[data-tone="warn"] { background: var(--e-warn); }
 .chat .usage-bar i[data-tone="bad"] { background: var(--e-danger); }
+
+/* ── Menu "@": documentos da pessoa, acima do composer (como o seletor de arquivos do Claude Code) ── */
+.chat .mention { position: absolute; z-index: 20; left: 0; right: 0; bottom: calc(100% + 8px); max-height: min(320px, 40vh); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: var(--e-r-md); background: var(--surface); box-shadow: var(--e-shadow-2); animation: e-rise var(--e-d1) var(--ease) both; }
+.chat .mention ul { margin: 0; padding: 4px; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
+.chat .mention li { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border-radius: var(--e-r-xs); font-size: 14px; cursor: pointer; }
+.chat .mention li[data-active] { background: var(--paper); }
+.chat .mention-icon { flex: none; display: grid; color: var(--faint); }
+.chat .mention li[data-active] .mention-icon { color: var(--ink); }
+.chat .mention-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink); }
+.chat .mention-meta { flex: none; font-size: 12.5px; color: var(--faint); white-space: nowrap; }
+.chat .mention-empty { margin: 0; padding: 14px 14px; font-size: 13.5px; color: var(--muted); }
+/* Documentos citados: chip compacto, no estilo do anexo */
+.chat .attachments.refs { flex-wrap: wrap; padding-bottom: 6px; }
+.chat .ref-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 240px; height: 30px; padding: 0 6px 0 10px; border: 1px solid var(--line); border-radius: var(--e-r-pill); background: var(--surface); font-size: 13px; color: var(--ink-soft); animation: e-rise var(--e-d2) var(--ease) both; }
+.chat .ref-chip > svg { flex: none; color: var(--e-brand-ink); }
+.chat .ref-chip > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chat .ref-link { text-decoration: none; color: inherit; padding-right: 10px; }
+.chat .ref-link:hover { border-color: var(--line-strong); color: var(--ink); }
+.chat .ref-x:hover { background: var(--hair); color: var(--ink); }
+.chat .ref-x { position: relative; flex: none; width: 20px; height: 20px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.chat .ref-x::after { content: ""; position: absolute; inset: -8px; }
+.chat .msg-docs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+@media (max-width: 760px) {
+  .chat .mention { max-height: 40vh; }
+  .chat .mention li { min-height: 44px; }
+  .chat .mention-meta { font-size: 12px; }
+}

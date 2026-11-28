@@ -49,7 +49,7 @@ async function novaConta(email: string, password = "senha-forte-1") {
 
 beforeAll(async () => {
   delete process.env.ANTHROPIC_API_KEY;
-  handle = createDb("pglite:memory");
+  handle = await createDb("pglite:memory");
   await handle.migrate();
   c = createContainer(handle.db, { agentDriver: scenarioDriver, http });
   await seedDefaults(c.repos);

@@ -249,6 +249,8 @@ export interface HarnessContext {
   ledger: LedgerSnapshot;
   now: ISODate;
   rawInputText: string;
+  /** Tipo da entrada. Texto digitado ou colado não tem leitura incerta: o código confere o valor no próprio texto. */
+  inputKind?: "text" | "image" | "pdf";
   state: RunState;
 }
 
@@ -383,6 +385,8 @@ export interface LedgerDelta {
 export type AuditEventType =
   | "AGENT_PLAN" | "TOOL_CALL" | "FAULT_INJECTED" | "HARNESS_PASS" | "HARNESS_BLOCK"
   | "SELF_CORRECTION" | "MODEL_ESCALATION" | "HARD_STOP" | "LIMIT_CHECK" | "FINAL" | "ERROR"
+  /** O modelo parou com etapa faltando e o código lembrou qual é a próxima (uma vez por run). */
+  | "FLOW_REMINDER"
   /** Resposta do chat montada só pelo código, sem chamar o modelo. */
   | "DIRECT_ANSWER";
 export type AuditStatus = "PASS" | "BLOCKED" | "RETRIED" | "INFO";

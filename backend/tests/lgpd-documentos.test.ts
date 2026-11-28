@@ -47,7 +47,7 @@ const xmlMsg = (xml: string, extra: object = {}) => ({ mensagem: "segue o xml da
 
 beforeAll(async () => {
   delete process.env.ANTHROPIC_API_KEY;
-  handle = createDb("pglite:memory");
+  handle = await createDb("pglite:memory");
   await handle.migrate();
   c = createContainer(handle.db, TEST_DEPS);
   await seedDefaults(c.repos);

@@ -14,8 +14,9 @@ export function trustProxyFromEnv(v: string | undefined): number | false {
 
 export function buildApp(c: Container, options: SecurityOptions = {}) {
   const security = { ...securityFromEnv(), ...options };
+  // bodyLimit: a Vercel recusa corpos acima de ~4,5 MB antes de chegar aqui (arquivos: 3 MB, ~4 MB em base64).
   // trustProxy: atrás do proxy da hospedagem, o IP real vem em x-forwarded-for.
-  const app = Fastify({ logger: false, bodyLimit: 5 * 1024 * 1024, trustProxy: trustProxyFromEnv(process.env.TRUST_PROXY) as unknown as boolean });
+  const app = Fastify({ logger: false, bodyLimit: 4.5 * 1024 * 1024, trustProxy: trustProxyFromEnv(process.env.TRUST_PROXY) as unknown as boolean });
   app.register(cors, { origin: security.corsOrigins });
   app.addHook("onRequest", securityHook(security, c.services.auth, (userId, dia) => c.repos.usage.hit(userId, dia), (userId, dia) => c.repos.usage.release(userId, dia).then(() => 0)));
 
@@ -28,6 +29,7 @@ export function buildApp(c: Container, options: SecurityOptions = {}) {
       console.error("erro interno:", req.method, req.url, err);
       return reply.code(status).send({ error: "INTERNAL", message: "Erro interno. Tente de novo em instantes." });
     }
+    if (status === 413) return reply.code(413).send({ error: "PAYLOAD_TOO_LARGE", message: "O envio é grande demais. Use um arquivo de até 3 MB." });
     return reply.code(status).send({ error: "REQUEST_ERROR", message: e.message ?? "erro" });
   });
 

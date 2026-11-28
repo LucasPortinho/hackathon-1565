@@ -38,7 +38,7 @@ const comUso = (m: ModelClient, usage: AnthropicMessageLike["usage"]): ModelClie
 
 beforeAll(async () => {
   delete process.env.ANTHROPIC_API_KEY;
-  handle = createDb("pglite:memory");
+  handle = await createDb("pglite:memory");
   await handle.migrate();
   c = createContainer(handle.db, {
     clock: () => agora, http: offlineHttp,

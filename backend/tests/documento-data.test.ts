@@ -50,8 +50,10 @@ describe("data do registro (CA-DOC-1)", () => {
 });
 
 describe("leitura incerta não vira registro (CA-DOC-3)", () => {
-  it(`confiança abaixo de ${MIN_CONFIANCA_LEITURA} → NEEDS_REVIEW sem ledgerDelta`, async () => {
-    const r = await run(caso1Com({ confianca_leitura: 0.4 }));
+  it(`confiança abaixo de ${MIN_CONFIANCA_LEITURA} e valor que não está escrito no texto → NEEDS_REVIEW sem ledgerDelta`, async () => {
+    // Texto não tem leitura incerta: com o valor escrito, confiança baixa passa (tests/nota-pedido.test.ts). Aqui ele não está.
+    const req = requestFor("CASO_1_SOMA_AUTOCORRECAO", { faultInjection: null, input: { kind: "text", text: "Orçamento do bar em Botafogo, quadro e tomadas, valor no papel que ficou borrado." } });
+    const r = await runAgent(req, { rules: defaultRules(), model: new ReplayModelClient(caso1Com({ confianca_leitura: 0.4 })), now: NOW, runId: `r_data${++k}`, clock: fakeClock() });
     expect(r.status).toBe("NEEDS_REVIEW");
     expect(r.ledgerDelta).toBeNull();
     expect(r.errorMessage).toMatch(/incerta/);

@@ -9,7 +9,7 @@ import type { UsoIaService } from "./uso-ia.service.js";
 import { AnthropicModelClient, type ModelClient } from "../agent/model.js";
 import { generateTitle } from "../chat/title.js";
 import type { ConfigService } from "./config.service.js";
-import { arquivoDoPedido, metaDoDocumento, type AnexoMeta, type AnexoService } from "./anexo.service.js";
+import { arquivoDoPedido, metaDoDocumento, type AnexoMeta, type AnexoService, type DocumentoMeta } from "./anexo.service.js";
 
 const id = (p: string) => p + randomBytes(8).toString("hex");
 
@@ -19,10 +19,15 @@ export function titleFrom(text: string): string {
 }
 
 /** Mensagem como o frontend recebe. */
+/** Documento citado com @ na mensagem da pessoa: o que fica gravado (id e dados do momento do envio). */
+export type DocumentoCitado = Pick<DocumentoMeta, "id" | "titulo" | "nome" | "mime" | "categoria">;
+
 export const toMessage = (m: MessageRow) => ({
   id: m.id, role: m.role, text: m.text, data: m.data ?? null,
   /** Arquivo anexado à mensagem do usuário (o conteúdo vem de GET /api/anexos/:id). */
-  anexo: m.role === "user" ? ((m.data as { anexo?: AnexoMeta } | null)?.anexo ?? null) : null, decided: m.decided ?? {}, hasAttachment: m.hasAttachment, createdAt: m.createdAt,
+  anexo: m.role === "user" ? ((m.data as { anexo?: AnexoMeta } | null)?.anexo ?? null) : null,
+  /** Documentos citados com @ (o conteúdo vem de GET /api/anexos/:id). */
+  documentos: m.role === "user" ? ((m.data as { documentos?: DocumentoCitado[] } | null)?.documentos ?? []) : [], decided: m.decided ?? {}, hasAttachment: m.hasAttachment, createdAt: m.createdAt,
 });
 
 export class ConversationService {
@@ -77,15 +82,25 @@ export class ConversationService {
       convId = id("cv_");
       await this.repos.conversations.insert({ id: convId, userId, title: title ?? titleFrom(req.mensagem) });
     }
-    const userMsg: { id: string; conversationId: string; role: "user"; text: string; hasAttachment: boolean; data?: { anexo: AnexoMeta } } =
+    const userMsg: { id: string; conversationId: string; role: "user"; text: string; hasAttachment: boolean; data?: { anexo?: AnexoMeta; documentos?: DocumentoCitado[] } } =
       { id: id("m_"), conversationId: convId, role: "user", text: req.mensagem, hasAttachment: !!req.anexo };
+    // Documentos citados com @: ids e dados ficam na mensagem, como o anexo. Já foram conferidos (da pessoa) no turno.
+    let documentos: DocumentoCitado[] = [];
+    if (req.documentos?.length && this.opts.anexos) {
+      try {
+        documentos = (await this.opts.anexos.metas(userId, req.documentos)).map(({ id, titulo, nome, mime, categoria }) => ({ id, titulo, nome, mime, categoria }));
+        if (documentos.length) userMsg.data = { documentos };
+      } catch (err) {
+        console.error("documentos citados não gravados:", err instanceof Error ? err.message : err);
+      }
+    }
     // O arquivo original fica guardado, ligado a esta mensagem. Se não der para guardar, a conversa segue sem ele.
     let anexo: AnexoMeta | undefined;
     const arquivo = arquivoDoPedido(req.anexo);
     if (arquivo && this.opts.anexos) {
       try {
         anexo = await this.opts.anexos.save(userId, convId, userMsg.id, arquivo, metaDoDocumento(res.documento));
-        userMsg.data = { anexo };
+        userMsg.data = { ...userMsg.data, anexo };
       } catch (err) {
         console.error("anexo não guardado:", err instanceof Error ? err.message : err);
       }
@@ -95,7 +110,7 @@ export class ConversationService {
     const now = Date.now();
     await this.repos.conversations.insertMessages([{ ...userMsg, createdAt: new Date(now) }, { ...aiMsg, createdAt: new Date(now + 1) }]);
     await this.repos.conversations.touch(convId);
-    return { conversationId: convId, userMessageId: userMsg.id, messageId: aiMsg.id, ...(anexo ? { anexo } : {}) };
+    return { conversationId: convId, userMessageId: userMsg.id, messageId: aiMsg.id, ...(anexo ? { anexo } : {}), ...(documentos.length ? { documentos } : {}) };
   }
 
   /** "open" apaga a decisão (ex.: a pessoa desfez a confirmação). */

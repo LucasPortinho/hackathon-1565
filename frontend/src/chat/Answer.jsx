@@ -153,7 +153,6 @@ function Confirm({ action, duplicate, onConfirmed, decided, onDecided }) {
   if (state === "skipped") return <p className="status">Nada foi registrado.</p>;
   return (
     <div className="confirm">
-      {danger && alvoTexto ? <p className="confirm-what">{alvoTexto}</p> : null}
       {error ? <p className="status bad" role="alert">{error}</p> : null}
       <div className="confirm-row">
         <button type="button" className="btn ghost" onClick={() => settle("skipped")} disabled={state === "sending"}>Agora não</button>
@@ -227,8 +226,9 @@ function ActionButton({ action, decided, onDecided, onConfirmed }) {
           <Rows rows={card.rows} />
         </section>
       ) : null}
+      {danger && alvoTexto ? <p className="confirm-what">{alvoTexto}</p> : null}
       {error ? <p className="status bad" role="alert">{error}</p> : null}
-      <div>
+      <div className="confirm-row">
         <button type="button" className="btn ghost" onClick={() => settle("skipped")} disabled={state === "sending"}>Agora não</button>
         {card ? <button type="button" className="btn ghost" onClick={() => setAdjusting(true)} disabled={state === "sending"}>Ajustar</button> : null}
         <button type="button" className={"btn" + (danger ? " danger" : "")} onClick={danger ? () => setAsking(true) : go} disabled={state === "sending"}>

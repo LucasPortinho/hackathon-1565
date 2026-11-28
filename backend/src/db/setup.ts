@@ -6,7 +6,7 @@ import { createRepositories } from "../repositories/index.js";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL ausente");
-const handle = createDb(url);
+const handle = await createDb(url);
 await handle.migrate();
 await seedDefaults(createRepositories(handle.db));
 await handle.close();

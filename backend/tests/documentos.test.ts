@@ -71,7 +71,7 @@ const csv = (nome = "dados.csv") => ({ kind: "file", nome, base64: b64(`a;b\n1;$
 
 beforeAll(async () => {
   delete process.env.ANTHROPIC_API_KEY;
-  handle = createDb("pglite:memory");
+  handle = await createDb("pglite:memory");
   await handle.migrate();
   store = new MemoryStore();
   c = createContainer(handle.db, {

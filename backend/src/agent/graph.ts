@@ -5,7 +5,7 @@ import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import type { AgentRunRequest, AgentRunResponse, AuditEvent, LedgerSnapshot, MeiProfile, ToolName } from "../contracts/index.js";
 import type { Rules } from "../rules/types.js";
 import type { RunContext } from "../harness/context.js";
-import { handleToolCall, initialRunState, isRunComplete, finalizeRun } from "../harness/index.js";
+import { handleToolCall, initialRunState, isRunComplete, finalizeRun, proximaEtapa } from "../harness/index.js";
 import { decisionToEvents, finalEvents } from "../harness/trace.js";
 import { buildTools } from "./tools.js";
 import { comRotacao, flagRotacionado, motivosDeEscalonamento, NUDGE_ESCALONAMENTO, pendenciasDaLeitura, proximoPasse } from "./escalation.js";
@@ -38,6 +38,10 @@ const GraphState = Annotation.Root({
   escalating: Annotation<boolean>({ reducer: (_a, b) => b, default: () => false }),
   faultPending: Annotation<boolean>({ reducer: (_a, b) => b, default: () => false }),
   stepLimitHit: Annotation<boolean>({ reducer: (_a, b) => b, default: () => false }),
+  /** O código já lembrou o modelo de uma etapa faltando (no máximo uma vez por run). */
+  lembrou: Annotation<boolean>({ reducer: (_a, b) => b, default: () => false }),
+  /** Voltar ao modelo sem passar pelas ferramentas: acabou de receber o lembrete. */
+  relancar: Annotation<boolean>({ reducer: (_a, b) => b, default: () => false }),
   final: Annotation<Final | null>({ reducer: (_a, b) => b, default: () => null }),
 });
 
@@ -84,7 +88,8 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
   const rules = deps.rules;
   const tools = buildTools(rules);
   const initialCtx: RunContext = {
-    runId, profile: req.profile, ledger: req.ledger as LedgerSnapshot, now: deps.now, rawInputText, state: initialRunState(), rules,
+    runId, profile: req.profile, ledger: req.ledger as LedgerSnapshot, now: deps.now, rawInputText, inputKind: req.input.kind,
+    state: initialRunState(), rules,
   };
 
   const modelNode = async (s: typeof GraphState.State): Promise<Partial<typeof GraphState.State>> => {
@@ -115,10 +120,28 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
         type: "AGENT_PLAN", status: "INFO", title: clip60(firstLine), message: planText, details: { modelo: modelId },
       }));
     }
+    const messages: Message[] = [...s.messages, { role: "assistant", content: resp.content }];
+
+    // Parou com etapa faltando (ex.: tratou "emite uma nota de 620" como nota já emitida e só extraiu):
+    // o código diz qual é a próxima ferramenta, uma vez. Quem decide o resultado continua sendo o Harness.
+    const falta = toolUses.length === 0 && !s.lembrou ? proximaEtapa(s.ctx.state) : null;
+    if (falta) {
+      const lembrete = `O fluxo ainda não terminou: falta chamar ${falta}. Este pedido é um registro a fazer, não uma nota fiscal já emitida. Chame ${falta} agora.`;
+      events.push(makeEvent(runId, s.trace.length + events.length, step, tsMs(), {
+        type: "FLOW_REMINDER", status: "INFO", tool: falta, title: `Lembrete: falta ${TOOL_CALL_TITLE[falta]?.split("→ ")[1] ?? falta}`,
+        message: lembrete,
+      }));
+      return {
+        escalating: false, step, lembrou: true, relancar: true, pendingToolUses: [], trace: events,
+        messages: [...messages, { role: "user", content: [{ type: "text", text: lembrete }] }],
+      };
+    }
+
     return {
       escalating: false,
+      relancar: false,
       step,
-      messages: [...s.messages, { role: "assistant", content: resp.content }],
+      messages,
       pendingToolUses: toolUses,
       trace: events,
     };
@@ -218,7 +241,7 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
   };
 
   const afterModel = (s: typeof GraphState.State) =>
-    s.stepLimitHit || s.pendingToolUses.length === 0 ? "finalize" : "tools";
+    s.stepLimitHit ? "finalize" : s.relancar ? "model" : s.pendingToolUses.length === 0 ? "finalize" : "tools";
 
   const afterTools = (s: typeof GraphState.State) => {
     if (s.escalating) return "model";
@@ -234,7 +257,7 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
     .addNode("tools", toolsNode)
     .addNode("finalize", finalizeNode)
     .addEdge(START, "model")
-    .addConditionalEdges("model", afterModel, ["tools", "finalize"])
+    .addConditionalEdges("model", afterModel, ["model", "tools", "finalize"])
     .addConditionalEdges("tools", afterTools, ["model", "finalize"])
     .addEdge("finalize", END)
     .compile();

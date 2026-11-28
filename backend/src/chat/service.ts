@@ -23,12 +23,25 @@ import { answerDirect, matchDirect } from "./direct.js";
 import { looksLikeNotaXml } from "../engines/nota-xml.js";
 import { validarArquivo } from "../engines/arquivos.js";
 import { lerArquivo, pareceDocumentoFiscal, perguntaSobreArquivo } from "./files.js";
-import type { ArquivoChat } from "./types.js";
+import type { ArquivoChat, DocMeta, DocumentosAcesso } from "./types.js";
+import type { AnexoService, DocumentoMeta } from "../services/anexo.service.js";
+import { contaNaCota, docParaArquivo } from "./documentos.js";
 import { resumoNotaLida } from "../harness/nota-lida.js";
 import { CHAT_TOOLS } from "./tools/index.js";
 
-/** Pergunta já contada neste pedido (para devolver se o turno falhar). */
-interface Contagem { pergunta?: import("../services/uso-ia.service.js").ReservaPergunta }
+/** O que já foi contado neste pedido (para devolver se o turno falhar). */
+interface Contagem {
+  pergunta?: import("../services/uso-ia.service.js").ReservaPergunta;
+  /** Meses das unidades de cota de arquivos reservadas (arquivo enviado, documentos citados e abertos por ferramenta). */
+  meses: string[];
+  /** O pedido lê arquivo com IA: conta na cota de arquivos, não na de perguntas. */
+  lido: boolean;
+  /** Documentos abertos pela ferramenta ler_documento neste turno (pagos agora). */
+  lidos: string[];
+}
+
+/** Documento da pessoa citado com @, já lido do armazenamento. */
+interface DocRef { meta: DocumentoMeta; bytes: Buffer; arquivo: ArquivoChat }
 
 const CALL_TIMEOUT_MS = 12_000;
 const TURN_TIMEOUT_MS = 30_000;
@@ -45,6 +58,8 @@ export class ChatService {
     plans?: PlanService;
     /** Mede o uso de IA da conta. Sem ele, nada é medido. */
     usoIa?: UsoIaService;
+    /** Documentos da conta (aba Documentos): citados com @ e abertos pelas ferramentas. Sem ele, o chat não os acessa. */
+    anexos?: AnexoService;
     /** Injetável nos testes. Sem ele, usa a API da Anthropic. */
     chatModel?: () => ModelClient; http?: HttpClient;
   }) {
@@ -55,16 +70,73 @@ export class ChatService {
     // Arquivo lido no chat (foto, PDF, planilha…) conta na cota mensal do plano. Texto colado e XML de nota, não.
     // A cota é reservada antes da chamada ao modelo (sem corrida) e devolvida se o turno falhar.
     // Pergunta ao assistente conta na cota de perguntas só quando o modelo vai responder (ver `pergunta`).
-    if (isArquivoLido(req)) await this.deps.usoIa?.assertCap(userId);
-    const mes = isArquivoLido(req) ? await this.deps.plans?.reserveFile(userId) : undefined;
-    const st: Contagem = {};
+    // Documento citado com @ vale como arquivo enviado: um só, e roteia igual (nota vai ao pipeline); vários vão ao chat.
+    const refs = await this.carregarRefs(req, userId); // 404 se algum não é da pessoa
+    const solo = !req.anexo && refs.length === 1 ? refs[0] : undefined;
+    const eff: ChatRequest = solo ? { ...req, anexo: anexoDe(solo) } : req;
+    const lidos = solo ? (isArquivoLido(eff) ? 1 : 0) : (isArquivoLido(req) ? 1 : 0) + refs.filter((r) => contaNaCota(r.meta.nome)).length;
+    const st: Contagem = { meses: [], lido: lidos > 0, lidos: [] };
     try {
-      return await this.route(req, userId, st);
+      if (lidos) await this.deps.usoIa?.assertCap(userId);
+      for (let i = 0; i < lidos && this.deps.plans; i++) st.meses.push(await this.deps.plans.reserveFile(userId));
+      const res = await this.route(eff, userId, st, refs, solo);
+      return st.lidos.length ? { ...res, documentosLidos: st.lidos } : res;
     } catch (err) {
-      if (mes) await this.deps.plans?.releaseFile(userId, mes).catch(() => undefined);
-      await this.deps.usoIa?.desfazer(st.pergunta).catch(() => undefined);
+      await this.devolver(userId, st);
       throw err;
     }
+  }
+
+  private async devolver(userId: string, st: Contagem) {
+    for (const mes of st.meses) await this.deps.plans?.releaseFile(userId, mes).catch(() => undefined);
+    await this.deps.usoIa?.desfazer(st.pergunta).catch(() => undefined);
+  }
+
+  /** Documentos citados com @: da pessoa (senão 404) e legíveis (senão 400). */
+  private async carregarRefs(req: ChatRequest, userId: string): Promise<DocRef[]> {
+    const ids = [...new Set(req.documentos ?? [])];
+    if (!ids.length) return [];
+    if (!this.deps.anexos) throw new HttpError(503, "DOCS_UNAVAILABLE", "Documentos indisponíveis agora.");
+    const out: DocRef[] = [];
+    for (const id of ids) {
+      const { meta, bytes } = await this.deps.anexos.read(userId, id);
+      const a = docParaArquivo(meta, bytes);
+      if (!a.ok) throw new HttpError(400, "UNSUPPORTED_FILE", `${meta.titulo}: ${a.erro}`);
+      out.push({ meta, bytes, arquivo: a.arquivo });
+    }
+    return out;
+  }
+
+  /** Acesso das ferramentas de documentos, preso à conta. Ler pela primeira vez na conversa gasta uma unidade da cota. */
+  private acesso(userId: string, st: Contagem, pagos: Set<string>): DocumentosAcesso | undefined {
+    const anexos = this.deps.anexos;
+    if (!anexos) return undefined;
+    const meta = (m: DocumentoMeta): DocMeta => m;
+    return {
+      listar: async ({ busca, categoria }) => (await anexos.search(userId, { busca, categoria, limit: 10 })).map(meta),
+      ler: async (id) => {
+        let lido;
+        try { lido = await anexos.read(userId, id); } catch (err) {
+          if (err instanceof HttpError && err.status === 404) return { ok: false as const, erro: "Documento não encontrado. Use listar_documentos para ver os ids." };
+          throw err;
+        }
+        const a = docParaArquivo(lido.meta, lido.bytes);
+        if (!a.ok) return { ok: false as const, erro: a.erro };
+        if (contaNaCota(lido.meta.nome) && !pagos.has(id)) {
+          pagos.add(id); // antes do await: duas leituras do mesmo documento no mesmo passo gastam uma unidade só
+          try {
+            const mes = await this.deps.plans?.reserveFile(userId);
+            if (mes) st.meses.push(mes);
+            st.lidos.push(id);
+          } catch (err) {
+            pagos.delete(id);
+            if (err instanceof HttpError && err.status === 402) return { ok: false as const, erro: err.message, limite: true };
+            throw err;
+          }
+        }
+        return { ok: true as const, meta: meta(lido.meta), arquivo: a.arquivo };
+      },
+    };
   }
 
   /**
@@ -73,18 +145,19 @@ export class ChatService {
    * 402 PLAN_LIMIT se a cota, a janela semanal ou o teto diário acabou.
    */
   private async pergunta(req: ChatRequest, userId: string, fonte: "chat" | "documento", st: Contagem): Promise<void> {
-    if (isArquivoLido(req) || st.pergunta) return;
+    if (st.lido || st.pergunta) return;
     st.pergunta = (await this.deps.usoIa?.countQuestion(userId, fonte)) ?? undefined;
   }
 
-  private async route(req: ChatRequest, userId: string, st: Contagem): Promise<ChatResponse> {
+  private async route(req: ChatRequest, userId: string, st: Contagem, refs: DocRef[], solo?: DocRef): Promise<ChatResponse> {
     const rota = routeAttachment(req);
     if (rota.tipo === "DOCUMENTO") return this.document(rota.req, userId, st);
-    if (rota.tipo === "PERGUNTA_SEM_ARQUIVO" && isDocumentRequest(req)) return this.document(req, userId, st);
-    const arquivo = rota.tipo === "PERGUNTA_COM_ARQUIVO" ? rota.arquivo : undefined;
+    if (rota.tipo === "PERGUNTA_SEM_ARQUIVO" && !refs.length && isDocumentRequest(req)) return this.document(req, userId, st);
+    // Documento citado sozinho: o roteador já o tratou como anexo; no chat ele entra com o cabeçalho e a fonte DOC_<id>.
+    const arquivo = !solo && rota.tipo === "PERGUNTA_COM_ARQUIVO" ? rota.arquivo : undefined;
     // Pergunta direta (DAS, teto, quem deve, Selic, pendências): o código responde, sem modelo e SEM contar na cota.
     // Fica antes de `this.pergunta` (a contagem) e da chave da API: nada aqui chama o ModelClient.
-    if (!arquivo && !req.anexo) {
+    if (!arquivo && !req.anexo && !refs.length) {
       const direta = await this.direta(req, userId);
       if (direta) return direta;
     }
@@ -104,6 +177,8 @@ export class ChatService {
       plano: await this.deps.plans?.features(userId),
       clientes: await this.deps.crm?.cadastros(userId).catch((err) => { console.error("chat clientes:", err instanceof Error ? err.message : err); return undefined; }),
       arquivo,
+      documentos: refs.map((r) => r.arquivo),
+      acessoDocumentos: this.acesso(userId, st, await this.jaPagos(req, userId, refs)),
       turnId,
     });
     let timer: NodeJS.Timeout | undefined;
@@ -116,6 +191,13 @@ export class ChatService {
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  /** Documentos já pagos na cota desta conversa, mais os citados agora (que acabaram de ser contados). */
+  private async jaPagos(req: ChatRequest, userId: string, refs: DocRef[]): Promise<Set<string>> {
+    const pagos = (await this.deps.anexos?.jaPagos(userId, req.conversationId).catch(() => undefined)) ?? new Set<string>();
+    for (const r of refs) pagos.add(r.meta.id);
+    return pagos;
   }
 
   /** Resposta montada só pelo código (chat/direct.ts), ou null se a pergunta não é direta ou o código não dá conta. */
@@ -293,4 +375,13 @@ export function isArquivoLido(req: Pick<ChatRequest, "anexo">): boolean {
   if (!a) return false;
   if (a.kind === "image" || a.kind === "pdf") return true;
   return a.kind === "file" && !/\.xml$/i.test(a.nome);
+}
+
+/** O documento citado, como se a pessoa o tivesse anexado: o mesmo roteador decide o caminho. */
+function anexoDe(r: DocRef): NonNullable<ChatRequest["anexo"]> {
+  const base64 = r.bytes.toString("base64");
+  const { nome, mime } = r.meta;
+  if (mime === "image/jpeg" || mime === "image/png") return { kind: "image", mediaType: mime, base64, nome };
+  if (mime === "application/pdf") return { kind: "pdf", base64, nome };
+  return { kind: "file", nome, base64 };
 }

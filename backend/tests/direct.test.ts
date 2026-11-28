@@ -178,7 +178,7 @@ describe("pelo serviço: pergunta direta não chama o modelo nem conta na cota",
   const model = new ReplayModelClient([{ stop_reason: "tool_use", content: [{ type: "tool_use", id: "t1", name: "responder", input: { escopo: "MEI_RIO", paragrafos: [{ texto: "Oi! Como posso ajudar com o seu MEI?", evidencias: [] }], perguntas_ao_usuario: [] } }] }]);
   beforeAll(async () => {
     delete process.env.ANTHROPIC_API_KEY;
-    handle = createDb("pglite:memory");
+    handle = await createDb("pglite:memory");
     await handle.migrate();
     c = createContainer(handle.db, { ...TEST_DEPS, chatModel: () => model });
     await seedDefaults(c.repos);

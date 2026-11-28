@@ -15,7 +15,7 @@ const savedKey = process.env.ANTHROPIC_API_KEY;
 
 beforeAll(async () => {
   delete process.env.ANTHROPIC_API_KEY;
-  handle = createDb("pglite:memory");
+  handle = await createDb("pglite:memory");
   await handle.migrate();
   container = createContainer(handle.db, TEST_DEPS);
   await seedDefaults(container.repos);

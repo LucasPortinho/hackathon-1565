@@ -187,6 +187,57 @@ export class AnexoService {
   }
 
   async list(userId: string) { return semTabela(() => this.repos.anexos.list(userId), []); }
+
+  // ───── Documentos citados no chat (@) e lidos pelas ferramentas ─────
+  /** Metadados de documentos da conta, na ordem pedida. 404 se algum não for dela (ou não existir). */
+  async metas(userId: string, ids: string[]): Promise<DocumentoMeta[]> {
+    const out: DocumentoMeta[] = [];
+    for (const id of [...new Set(ids)]) {
+      const row = await semTabela(() => this.repos.anexos.get(userId, id), undefined);
+      if (!row) throw notFound("Documento não encontrado.");
+      out.push(toDocumentoMeta(row));
+    }
+    return out;
+  }
+
+  /** Metadados e bytes de um documento da conta. 404 se não for dela. */
+  async read(userId: string, id: string): Promise<{ meta: DocumentoMeta; bytes: Buffer }> {
+    const row = await semTabela(() => this.repos.anexos.get(userId, id), undefined);
+    const f = row ? await this.store.get(row.storageKey) : null;
+    if (!row || !f) throw notFound("Documento não encontrado.");
+    return { meta: toDocumentoMeta(row), bytes: f.bytes };
+  }
+
+  /** Documentos para o modelo escolher: os salvos primeiro, depois os mais recentes. */
+  async search(userId: string, o: { busca?: string; categoria?: string; limit: number }): Promise<DocumentoMeta[]> {
+    const { rows } = await semTabela(() => this.repos.anexos.library(userId, { salvos: false, categoria: o.categoria, q: o.busca, limit: 50, offset: 0 }), { rows: [], total: 0 });
+    const lista = rows.map(({ a }) => toDocumentoMeta(a));
+    return [...lista.filter((d) => d.salvo), ...lista.filter((d) => !d.salvo)].slice(0, o.limit);
+  }
+
+  /**
+   * Documentos que já foram pagos na cota de arquivos desta conversa: os citados com @, os lidos por ferramenta
+   * (registrados na resposta) e os enviados nela. Ler de novo não gasta outra unidade.
+   */
+  async jaPagos(userId: string, conversationId: string | undefined): Promise<Set<string>> {
+    const pagos = new Set<string>();
+    if (!conversationId) return pagos;
+    const conv = await this.repos.conversations.get(userId, conversationId);
+    if (!conv) return pagos;
+    for (const m of await this.repos.conversations.messages(conv.id)) {
+      const d = m.data as { documentos?: { id?: string }[]; documentosLidos?: string[] } | null;
+      for (const x of d?.documentos ?? []) if (x?.id) pagos.add(x.id);
+      for (const id of d?.documentosLidos ?? []) pagos.add(id);
+    }
+    for (const a of await semTabela(() => this.repos.anexos.forConversation(conv.id), [])) pagos.add(a.id);
+    return pagos;
+  }
+}
+
+/** Documento citado no chat: o que fica na mensagem da pessoa e o que o modelo recebe de cabeçalho. */
+export interface DocumentoMeta { id: string; titulo: string; nome: string; mime: string; categoria: Categoria | null; salvo: boolean; data: string }
+export function toDocumentoMeta(a: AnexoRow): DocumentoMeta {
+  return { id: a.id, titulo: a.titulo?.trim() || a.nome, nome: a.nome, mime: a.mime, categoria: a.categoria ?? null, salvo: a.salvo, data: a.createdAt.toISOString().slice(0, 10) };
 }
 
 /** O documento como a aba Documentos recebe. */

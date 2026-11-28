@@ -5,7 +5,7 @@ import { seedDefaults, syncPrompts } from "../src/db/seed.js";
 import { SYSTEM_PROMPT_DEFAULT } from "../src/defaults/prompts.js";
 
 async function fresh() {
-  const h = createDb("pglite:memory"); await h.migrate();
+  const h = await createDb("pglite:memory"); await h.migrate();
   const repos = createRepositories(h.db); await seedDefaults(repos);
   return repos;
 }

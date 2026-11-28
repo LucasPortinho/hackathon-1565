@@ -21,8 +21,14 @@ function fakeHttp(route: Route = () => undefined): HttpClient & { calls: string[
 }
 const ok = (data: unknown): HttpResult => ({ ok: true, data, status: 200, ms: 1, from: "rede" });
 
+const DOC_META = { id: "an_x", titulo: "Recibo", nome: "recibo.txt", mime: "text/plain", categoria: "recibo", data: "2026-11-01", salvo: true };
+const DOCS_FAKE: ChatToolContext["documentos"] = {
+  listar: async () => [DOC_META],
+  ler: async () => ({ ok: true, meta: DOC_META, arquivo: { kind: "texto", nome: "recibo.txt", formato: "TEXTO", texto: "Recibo 12", truncado: false, ref: { id: "an_x", cabecalho: "Documento @Recibo" } } }),
+};
+
 function ctx(http: HttpClient = fakeHttp(), over: Partial<ChatToolContext> = {}): ChatToolContext {
-  return { now: NOW, profile: DEMO_PROFILE, ledger: buildDemoLedger(), rules: defaultRules(), http, conta: { das: [], alertas: [], documentos: [] }, ...over };
+  return { now: NOW, profile: DEMO_PROFILE, ledger: buildDemoLedger(), rules: defaultRules(), http, conta: { das: [], alertas: [], documentos: [] }, documentos: DOCS_FAKE, ...over };
 }
 
 async function run(name: string, input: unknown, c = ctx()): Promise<ChatToolResult> {
@@ -52,10 +58,11 @@ const SAMPLE: Record<string, unknown> = {
   ver_pendencias: {}, consultar_registros: { tipo: "notas" }, buscar_documentos: {}, preparar_acao: { tipo: "MARCAR_NOTA_PAGA", id: "s11" },
   preparar_cliente: { operacao: "CRIAR", nome: "Oficina do Zé", documento: "529.982.247-25" },
   preparar_registro: { operacao: "CRIAR", tipo: "NOTA", valor_reais: 850, nome: "Oficina do Zé", descricao: "Troca de disjuntor" },
+  listar_documentos: {}, ler_documento: { id: "an_x" },
 };
 
 describe("ferramentas do chat", () => {
-  it("todas as 18 ferramentas existem, com schema estrito", () => {
+  it("todas as 20 ferramentas existem, com schema estrito", () => {
     expect(CHAT_TOOLS.map((t) => t.name).sort()).toEqual(Object.keys(SAMPLE).sort());
     for (const t of CHAT_TOOLS) expect(t.schema.safeParse({ ...(SAMPLE[t.name] as object), extra: 1 }).success, t.name).toBe(false);
   });

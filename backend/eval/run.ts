@@ -17,7 +17,7 @@ const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
 if (!apiKey) throw new Error("ANTHROPIC_API_KEY ausente");
 
 // O eval nunca usa o DATABASE_URL do .env: roda num banco em memória.
-const handle = createDb("pglite:memory");
+const handle = await createDb("pglite:memory");
 await handle.migrate();
 const container = createContainer(handle.db);
 await seedDefaults(container.repos);

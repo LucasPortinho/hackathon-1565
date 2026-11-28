@@ -78,6 +78,18 @@ export interface ChatToolContext {
   clientes?: ClienteCadastro[];
   /** Recursos do plano da conta. Sem ele, nada é limitado pelo plano. */
   plano?: PlanFeatures;
+  /** Documentos da pessoa (aba Documentos), já presos à conta do turno. Sem ele, as ferramentas de documentos dizem que não há acesso. */
+  documentos?: DocumentosAcesso;
+}
+
+/** Metadados de um documento da pessoa (sem o conteúdo). */
+export interface DocMeta { id: string; titulo: string; nome: string; mime: string; categoria: string | null; data: ISODate; salvo: boolean }
+
+/** O que as ferramentas de documentos podem fazer, sempre só nos documentos da dona do turno. */
+export interface DocumentosAcesso {
+  listar(o: { busca?: string; categoria?: string }): Promise<DocMeta[]>;
+  /** Conteúdo para o modelo. Conta na cota de arquivos uma vez por documento por conversa. `limite` = cota do plano acabou. */
+  ler(id: string): Promise<{ ok: true; meta: DocMeta; arquivo: ArquivoChat } | { ok: false; erro: string; limite?: boolean }>;
 }
 
 export interface ChatToolResult {
@@ -90,6 +102,10 @@ export interface ChatToolResult {
   canonicos?: { id: string; texto: string; fonteId: string; relevancia?: number; /** Versão curta que o modelo lê (o texto inteiro vai à pessoa). */ resumo?: string }[];
   /** Ação proposta pela ferramenta (validada pelo código). Vira botão; nunca é executada pelo chat. */
   acao?: AcaoChat;
+  /** Blocos da API (image, document) que vão dentro do tool_result, depois do JSON. Só ler_documento usa. */
+  blocos?: unknown[];
+  /** Números escritos no texto lido: a resposta pode repeti-los (eco do documento, com a fonte DOC_...). */
+  numeros?: string[];
 }
 
 export interface ChatTool<I = any> { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -100,7 +116,11 @@ export interface ChatTool<I = any> { // eslint-disable-line @typescript-eslint/n
 }
 
 /** Arquivo que a pessoa mandou junto da pergunta. Vai ao modelo como dado, com uma fonte própria (ARQUIVO). */
-export type ArquivoChat =
+export type ArquivoChat = (
   | { kind: "texto"; nome: string; formato: string; texto: string; truncado: boolean }
   | { kind: "pdf"; nome: string; base64: string }
-  | { kind: "image"; nome: string; base64: string; mediaType: "image/jpeg" | "image/png" };
+  | { kind: "image"; nome: string; base64: string; mediaType: "image/jpeg" | "image/png" }
+) & {
+  /** Documento citado com @ (ou lido por ferramenta): a fonte é DOC_<id>, com este cabeçalho. Sem isto, a fonte é ARQUIVO. */
+  ref?: { id: string; cabecalho: string };
+};

@@ -40,4 +40,16 @@ cd frontend && npm run dev
 
 **Continua simulado:** login, onboarding e `/prototipo`.
 
-**Licença do Remotion:** gratuita para indivíduos, organizações sem fins lucrativos e empresas com até 3 funcionários. Acima disso é preciso a licença comercial (https://www.remotion.dev/docs/license).
+## Deploy na Vercel
+
+1. Importe o repositório e defina **Root Directory = `frontend`** (Settings > General). Framework: Next.js; build e saída padrão.
+2. Em Settings > Environment Variables (Production e Preview), defina:
+
+| Variável | Valor |
+|---|---|
+| `BACKEND_URL` | URL de produção do backend, sem barra no final (ex.: `https://api.exemplo.com.br`). O `next.config.mjs` repassa `/api/*` para ela; sem isso aponta para `http://localhost:3333` e nada funciona. |
+| `NEXT_PUBLIC_SITE_URL` | (opcional) URL pública do site, usada nos links de compartilhamento (Open Graph). Na Vercel cai em `VERCEL_PROJECT_PRODUCTION_URL`. |
+| `ADMIN_TOKEN` | (opcional) só para o "Resetar demo"; não defina em produção. |
+
+3. O backend precisa aceitar o domínio da Vercel (CORS/cookies) e servir `/api/*`. O cookie de sessão é `emprio_session`; o `src/proxy.js` redireciona `/app` sem ele para `/entrar`.
+4. `BACKEND_URL` é lida no build (rewrites); mudou o valor, faça um novo deploy.

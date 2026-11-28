@@ -46,10 +46,10 @@ export function createContainer(db: AppDb, overrides: {
   const runs = new RunService({ repos, usoIa, config, ledger, profile, settings, treasury, agentDriver: overrides.agentDriver });
   const demo = new DemoService({ repos, settings });
   const pendencias = new PendenciasService({ repos, config, profile, treasury, crm });
-  const chat = new ChatService({ config, ledger, profile, settings, runs, pendencias, crm, plans, usoIa, http, chatModel: overrides.chatModel });
   const auth = new AuthService(repos);
   const onboarding = new OnboardingService({ repos, profile, plans, http });
   const anexos = new AnexoService(repos, overrides.store ?? createStoreFromEnv());
+  const chat = new ChatService({ config, ledger, profile, settings, runs, pendencias, crm, plans, usoIa, anexos, http, chatModel: overrides.chatModel });
   const conversations = new ConversationService(repos, { config, usoIa, titleModel: overrides.titleModel, anexos });
   const account = new AccountService(repos, undefined, anexos);
   return { repos, services: { config, settings, profile, ledger, treasury, crm, runs, demo, chat, auth, conversations, anexos, account, pendencias, plans, usoIa, onboarding } };
