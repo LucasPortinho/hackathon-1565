@@ -1,0 +1,27 @@
+# Sistema e editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Ferramentas locais
+.impeccable/
+
+# Segredos (cada pacote também ignora os seus)
+.env
+.env.*
+!.env.example
+
+# Dependências e builds
+node_modules/
+.next/
+dist/
+coverage/
+
+# Mídia de produção do vídeo e materiais soltos na raiz (não fazem parte do produto)
+/*.mp4
+/*.mp3
+/*.mov
+/*.wav
+/*.pdf

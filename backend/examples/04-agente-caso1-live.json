@@ -1,9 +1,0 @@
-{
-  "input": {
-    "kind": "text",
-    "text": "ORÇAMENTO / RECIBO DE SERVIÇO Nº 0142 — Botafogo, 28/11/2026\nPrestador: RAFAEL SOUZA INSTALACOES ELETRICAS — CNPJ 48.173.629/0001-60\nCliente: Bar e Restaurante Sabor de Botafogo Ltda — CNPJ 37.291.584/0001-01\nRua Voluntários da Pátria, Botafogo, Rio de Janeiro/RJ\n1) Mão de obra — troca do quadro de distribuição ........ 1 x R$ 650,00 = R$ 650,00\n2) Substituição de tomadas 20A ........................... 6 x R$ 50,00 = R$ 300,00\n3) Disjuntores DIN e material elétrico .................... 1 x R$ 250,00 = R$ 250,00\n   desc. pagamento à vista ................................................ - R$ 50,00\nTOTAL A PAGAR: R$ 1.150,00\nServiço: instalação e manutenção elétrica em estabelecimento comercial."
-  },
-  "mode": "live",
-  "now": "2026-11-28",
-  "scenarioId": "CASO_1_SOMA_AUTOCORRECAO"
-}

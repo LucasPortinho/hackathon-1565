@@ -1,24 +1,33 @@
 # Exemplos de payloads
 
-Use com `curl` ou no Postman (body → raw → JSON). Base: `http://localhost:3333`.
+Corpos de requisição prontos para `curl` ou Postman. Base: `http://localhost:3333`. Os valores em dinheiro são em centavos.
 
-| Arquivo | Método e rota |
-|---|---|
-| 01 / 02 / 03 | `POST /api/agent` (replay, sem chave) |
-| 04 | `POST /api/agent` (live, precisa `ANTHROPIC_API_KEY` no `.env`) |
-| 05 | `POST /api/agent` (live, texto livre). Sem `ANTHROPIC_API_KEY` responde 503, pois não há roteiro para cair |
-| 06 | `PUT /api/profile` |
-| 07 | `PUT /api/settings` |
-| 08 | `PUT /api/config/parameters/tetoMeiAnual` |
-| 09 | `PUT /api/config/prompts/system` |
-| 10 | `PUT /api/config/cnaes/9602-5%2F03` |
-| 11 | `PUT /api/config/restricted-terms/engenharia` |
-| 12 | `PUT /api/config/peticao-iss-fundamentos` |
-| 13 | `PUT /api/config/legal-basis/LB_NOVA` (troque o id na URL; use `active: false` para desativar, não há DELETE) |
-| 14 | `PUT /api/config/parameters/maxSteps` (espera 400) |
+Quase toda rota exige sessão: entre primeiro e guarde o cookie (`-c`/`-b` do curl). As rotas marcadas "admin" pedem também `x-admin-token` igual ao `ADMIN_TOKEN` do `.env`. A coleção completa está em `../postman/`.
 
-Exemplo:
+| Arquivo | Rota | Observação |
+|---|---|---|
+| 01 | `POST /api/agent` | leitura de documento (texto); chama o modelo, precisa de `ANTHROPIC_API_KEY` |
+| 02 | `POST /api/chat` | pergunta ao assistente; chama o modelo |
+| 03 | `PUT /api/profile` | perfil do MEI |
+| 04 | `PUT /api/settings` | `pctPoupanca` e `selicAnual` da conta (`demoNow` só com o token de administração) |
+| 05 | `PUT /api/config/parameters/tetoMeiAnual` | admin |
+| 06 | `PUT /api/config/cnaes/9602-5%2F03` | admin; CNAE com `/` vai como `%2F` |
+| 07 | `PUT /api/config/parameters/maxSteps` | admin; espera 400 (valor fora da faixa) |
+| 08 | `POST /api/ledger/notas` | registra nota |
+| 09 | `POST /api/ledger/despesas` | registra despesa |
+| 10 | `POST /api/crm/clients` | cadastra cliente |
 
 ```bash
-curl -s -X POST localhost:3333/api/agent -H 'content-type: application/json' --data @examples/01-agente-caso1-replay.json
+# entrar (guarda o cookie de sessão)
+curl -s -c /tmp/emprio.cookie -X POST localhost:3333/api/auth/login \
+  -H 'content-type: application/json' \
+  -d '{"email":"rafael@emprio.demo","password":"<DEMO_USER_PASSWORD>"}'
+
+# registrar uma nota
+curl -s -b /tmp/emprio.cookie -X POST localhost:3333/api/ledger/notas \
+  -H 'content-type: application/json' --data @examples/08-nota-post.json
+
+# rota de administração
+curl -s -X PUT localhost:3333/api/config/parameters/tetoMeiAnual \
+  -H 'content-type: application/json' -H "x-admin-token: $ADMIN_TOKEN" --data @examples/05-parametro-teto-put.json
 ```

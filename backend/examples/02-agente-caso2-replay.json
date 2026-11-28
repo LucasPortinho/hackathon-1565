@@ -1,9 +1,0 @@
-{
-  "input": {
-    "kind": "text",
-    "text": "PREFEITURA DA CIDADE DO RIO DE JANEIRO — SECRETARIA MUNICIPAL DE FAZENDA\nNOTIFICAÇÃO DE LANÇAMENTO DE ISS Nº 2026/004417\nContribuinte: RAFAEL SOUZA INSTALACOES ELETRICAS — CNPJ 48.173.629/0001-60\nEndereço: Centro, Rio de Janeiro/RJ\nFica V.Sa. notificada do lançamento do Imposto Sobre Serviços referente às competências\n03/2026 a 08/2026, apurado sobre receita de serviços de instalação elétrica.\nBase de cálculo: R$ 18.400,00 · Alíquota: 5% · Imposto: R$ 920,00 · Multa: R$ 184,00\nTotal devido: R$ 1.104,00\nData de ciência: 10/11/2026. Prazo para pagamento ou impugnação: 30 dias da ciência."
-  },
-  "mode": "replay",
-  "now": "2026-11-28",
-  "scenarioId": "CASO_2_DEFESA_ISS"
-}

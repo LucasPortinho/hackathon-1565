@@ -24,7 +24,7 @@ Source of truth: [`src/design/tokens.css`](src/design/tokens.css), imported once
 | `--e-line` / `--e-line-strong` | thin dividers / field borders |
 | `--e-brand` `#CB491A` · `--e-brand-ink` · `--e-brand-tint` | the orange, the orange as text on light, the highlight background |
 | `--e-ok` · `--e-warn` · `--e-danger` (+ `-tint`) | status. Always with text, never color alone |
-| `--e-night*` | dark sections (Segurança, footer) |
+| `--e-night*` | dark sections of the landing (`.dark` and `.trust`: Statement, Month, trust/DecisionLog, Inputs, Pocket, FAQ) |
 
 ## Type
 
@@ -80,11 +80,16 @@ Use `.e-num` (tabular-nums) on every number.
 - Curve: `--e-ease` (fast out, slow settle). Shared keyframes: `e-rise`, `e-fade`.
 - Scroll motion uses CSS scroll-driven animation (`animation-timeline: view()` inside `@supports`) or `useScrollProgress` (`landing/lib/motion.js`), which writes straight to the DOM without re-rendering React.
 
+## Landing rhythm
+
+Sections alternate between light (paper) and dark (`--e-night*`, class `.dark`) so the scroll has a beat: hero (light), Statement (dark), ProductTour (light), Month (dark), Rio (photo), trust (dark), limit simulator (light), Inputs (dark), People (light), Pocket (dark), Pricing (light), FAQ (dark), then the orange Finale and the footer. Light sections use `--e-paper`/`--e-surface`; dark ones use `--e-night`, `--e-night-text`, `--e-night-muted`, `--e-night-line`.
+
 ## Where each thing lives
 
 | Area | Files |
 |---|---|
 | Tokens and base components | `src/design/tokens.css`, `src/design/Logo.jsx` |
 | Landing | `src/landing/landing.css`, `src/landing/sections/*` (`.lp` aliases the tokens locally) |
-| Login | `src/chat/login.css` |
-| App | `src/chat/chat.css`, `src/chat/dashboard.css` |
+| Login, sign-up, password flows | `src/chat/login.css` (`AuthShell.jsx`) |
+| Onboarding | `src/chat/onboarding.css` |
+| App (`/app`) | `src/chat/chat.css`, `dashboard.css`, `records.css`, `documentos.css`, `plan.css`; shared states in `src/app/globals.css` (`.e-app`) |

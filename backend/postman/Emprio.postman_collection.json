@@ -2,11 +2,53 @@
   "info": {
     "name": "Emprio Backend",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Teste manual da API do Emprio. Importe junto com o environment."
+    "description": "API do Emprio. Importe junto com o environment. Rode 01 Auth > Login primeiro: o Postman guarda o cookie de sessão e o envia nas demais chamadas. As rotas de 13 Admin usam o cabeçalho x-admin-token ({{adminToken}})."
   },
+  "variable": [
+    {
+      "key": "conversationId",
+      "value": ""
+    },
+    {
+      "key": "messageId",
+      "value": ""
+    },
+    {
+      "key": "anexoId",
+      "value": ""
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "notaId",
+      "value": ""
+    },
+    {
+      "key": "despesaId",
+      "value": ""
+    },
+    {
+      "key": "clienteId",
+      "value": ""
+    },
+    {
+      "key": "clienteKey",
+      "value": ""
+    },
+    {
+      "key": "alertaChave",
+      "value": ""
+    },
+    {
+      "key": "privacyVersion",
+      "value": ""
+    }
+  ],
   "item": [
     {
-      "name": "1. Saúde e cenários",
+      "name": "00 Saúde",
       "item": [
         {
           "name": "Health",
@@ -21,35 +63,466 @@
               "path": [
                 "health"
               ]
-            },
-            "description": ""
-          }
-        },
-        {
-          "name": "Cenários da demo",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/scenarios",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "scenarios"
-              ]
-            },
-            "description": ""
+            }
           }
         }
       ]
     },
     {
-      "name": "2. Agente (workflow)",
+      "name": "01 Auth",
       "item": [
         {
-          "name": "Caso 1 - Espelho NFS-e (replay)",
+          "name": "Login (guarda o cookie de sessão)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Define o cookie emprio_session (HttpOnly). O Postman o reenvia nas próximas chamadas."
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Signup",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signup"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Maria Teste\",\n  \"email\": \"maria.teste@example.com\",\n  \"password\": \"uma-senha-forte-123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Pública. Cria a conta e abre a sessão."
+          }
+        },
+        {
+          "name": "Esqueci a senha",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/forgot",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "forgot"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Sempre 204. Sem serviço de e-mail: o link de redefinição vai para o log do servidor."
+          }
+        },
+        {
+          "name": "Redefinir senha",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/reset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "reset"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"<token-do-log-do-servidor>\",\n  \"password\": \"nova-senha-forte-123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Onboarding",
+      "item": [
+        {
+          "name": "Consulta de CNPJ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/onboarding/cnpj/48173629000160",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "onboarding",
+                "cnpj",
+                "48173629000160"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Concluir onboarding",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/onboarding",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "onboarding"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cnpj\": \"48173629000160\",\n  \"nome\": \"Rafael Souza\",\n  \"tipoAtividade\": \"SERVICOS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Pular onboarding",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/onboarding/pular",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "onboarding",
+                "pular"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Chat e conversas",
+      "item": [
+        {
+          "name": "Aviso de privacidade (público)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/privacy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "privacy"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  const v = j.versao;",
+                  "  if (v) pm.collectionVariables.set('privacyVersion', v);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aceitar aviso de privacidade",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/privacy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "privacy"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versao\": \"{{privacyVersion}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "A variável privacyVersion é preenchida pela chamada anterior (campo versao). Sem isso, chat e agente respondem 403 PRIVACY_REQUIRED."
+          }
+        },
+        {
+          "name": "Chat: pergunta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mensagem\": \"Quanto falta para eu chegar no teto do MEI este ano?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Chama o modelo (gasta cota e a chave da Anthropic)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  const v = j.conversationId;",
+                  "  if (v) pm.collectionVariables.set('conversationId', v);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chat: continuar a conversa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mensagem\": \"E quanto é o meu DAS deste mês?\",\n  \"conversationId\": \"{{conversationId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Chat: com documento citado por @",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mensagem\": \"Do que se trata esse documento?\",\n  \"conversationId\": \"{{conversationId}}\",\n  \"documentos\": [\n    \"{{anexoId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Chat: com texto colado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mensagem\": \"Registra essa nota\",\n  \"anexo\": {\n    \"kind\": \"text\",\n    \"texto\": \"Recibo nº 77. Cliente: Padaria Pão Carioca Ltda (CNPJ 71.834.026/0001-83). Troca de 2 tomadas, R$ 120,00 total.\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Agente de documentos (texto)",
           "request": {
             "method": "POST",
             "header": [
@@ -68,20 +541,70 @@
                 "agent"
               ]
             },
-            "description": "Roteiro offline (replay). Não precisa de chave.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"input\": {\n    \"kind\": \"text\",\n    \"text\": \"ORÇAMENTO / RECIBO DE SERVIÇO Nº 0142 — Botafogo, 28/11/2026\\nPrestador: RAFAEL SOUZA INSTALACOES ELETRICAS — CNPJ 48.173.629/0001-60\\nCliente: Bar e Restaurante Sabor de Botafogo Ltda — CNPJ 37.291.584/0001-01\\nRua Voluntários da Pátria, Botafogo, Rio de Janeiro/RJ\\n1) Mão de obra — troca do quadro de distribuição ........ 1 x R$ 650,00 = R$ 650,00\\n2) Substituição de tomadas 20A ........................... 6 x R$ 50,00 = R$ 300,00\\n3) Disjuntores DIN e material elétrico .................... 1 x R$ 250,00 = R$ 250,00\\n   desc. pagamento à vista ................................................ - R$ 50,00\\nTOTAL A PAGAR: R$ 1.150,00\\nServiço: instalação e manutenção elétrica em estabelecimento comercial.\"\n  },\n  \"mode\": \"replay\",\n  \"scenarioId\": \"CASO_1_SOMA_AUTOCORRECAO\",\n  \"now\": \"2026-11-28\"\n}",
+              "raw": "{\n  \"input\": {\n    \"kind\": \"text\",\n    \"text\": \"Recibo nº 77. Cliente: Padaria Pão Carioca Ltda (CNPJ 71.834.026/0001-83). Troca de 2 tomadas, R$ 120,00 total. Serviço elétrico em Botafogo.\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            },
+            "description": "Leitura de documento sem conversa. Chama o modelo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  const v = j.runId;",
+                  "  if (v) pm.collectionVariables.set('runId', v);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conversas: listar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/conversations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "conversations"
+              ]
             }
           }
         },
         {
-          "name": "Caso 2 - Defesa ISS (replay)",
+          "name": "Conversas: abrir",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/conversations/{{conversationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "conversations",
+                "{{conversationId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Conversas: decisão de uma ação",
           "request": {
             "method": "POST",
             "header": [
@@ -91,29 +614,117 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/agent",
+              "raw": "{{baseUrl}}/api/conversations/{{conversationId}}/messages/{{messageId}}/decision",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "agent"
+                "conversations",
+                "{{conversationId}}",
+                "messages",
+                "{{messageId}}",
+                "decision"
               ]
             },
-            "description": "Roteiro offline (replay). Não precisa de chave.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"input\": {\n    \"kind\": \"text\",\n    \"text\": \"PREFEITURA DA CIDADE DO RIO DE JANEIRO — SECRETARIA MUNICIPAL DE FAZENDA\\nNOTIFICAÇÃO DE LANÇAMENTO DE ISS Nº 2026/004417\\nContribuinte: RAFAEL SOUZA INSTALACOES ELETRICAS — CNPJ 48.173.629/0001-60\\nEndereço: Centro, Rio de Janeiro/RJ\\nFica V.Sa. notificada do lançamento do Imposto Sobre Serviços referente às competências\\n03/2026 a 08/2026, apurado sobre receita de serviços de instalação elétrica.\\nBase de cálculo: R$ 18.400,00 · Alíquota: 5% · Imposto: R$ 920,00 · Multa: R$ 184,00\\nTotal devido: R$ 1.104,00\\nData de ciência: 10/11/2026. Prazo para pagamento ou impugnação: 30 dias da ciência.\"\n  },\n  \"mode\": \"replay\",\n  \"scenarioId\": \"CASO_2_DEFESA_ISS\",\n  \"now\": \"2026-11-28\"\n}",
+              "raw": "{\n  \"runId\": \"{{runId}}\",\n  \"state\": \"done\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            },
+            "description": "state: done | skipped | open. messageId vem da conversa aberta."
+          }
+        },
+        {
+          "name": "Conversas: apagar uma",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/conversations/{{conversationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "conversations",
+                "{{conversationId}}"
+              ]
             }
           }
         },
         {
-          "name": "Caso 3 - Vedado ao MEI (replay)",
+          "name": "Conversas: apagar todas",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/conversations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "conversations"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Documentos e anexos",
+      "item": [
+        {
+          "name": "Documentos: listar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documentos?filtro=salvos&categoria=recibo&q=&limit=30&offset=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documentos"
+              ],
+              "query": [
+                {
+                  "key": "filtro",
+                  "value": "salvos",
+                  "disabled": false
+                },
+                {
+                  "key": "categoria",
+                  "value": "recibo",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "30",
+                  "disabled": false
+                },
+                {
+                  "key": "offset",
+                  "value": "0",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Documentos: enviar (base64)",
           "request": {
             "method": "POST",
             "header": [
@@ -123,31 +734,46 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/agent",
+              "raw": "{{baseUrl}}/api/documentos",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "agent"
+                "documentos"
               ]
             },
-            "description": "Roteiro offline (replay). Não precisa de chave.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"input\": {\n    \"kind\": \"text\",\n    \"text\": \"Mensagem do cliente (WhatsApp): \\\"Rafael, a Construtora Atlântica Barra Ltda\\n(CNPJ 84.610.295/0001-08) quer fechar com você o projeto elétrico completo e o laudo técnico\\nde engenharia, com ART, da obra na Barra da Tijuca. Valor fechado: R$ 15.000,00.\\nConsegue emitir a nota ainda essa semana?\\\"\"\n  },\n  \"mode\": \"replay\",\n  \"scenarioId\": \"CASO_3_VEDADA_TETO\",\n  \"now\": \"2026-11-28\"\n}",
+              "raw": "{\n  \"anexo\": {\n    \"kind\": \"file\",\n    \"nome\": \"contrato.txt\",\n    \"base64\": \"Q29udHJhdG8gZGUgcHJlc3RhY2FvIGRlIHNlcnZpY29z\"\n  },\n  \"titulo\": \"Contrato de exemplo\",\n  \"categoria\": \"contrato\",\n  \"observacao\": \"Enviado pelo Postman\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            },
+            "description": "Aceita foto (image), pdf ou file (DOCX, XLSX, CSV, TXT, MD, JSON) em base64."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  const v = j.documento && j.documento.id;",
+                  "  if (v) pm.collectionVariables.set('anexoId', v);",
+                  "} catch (e) {}"
+                ]
+              }
             }
-          }
+          ]
         },
         {
-          "name": "Caso 1 - LIVE com Haiku (precisa ANTHROPIC_API_KEY)",
+          "name": "Documentos: editar",
           "request": {
-            "method": "POST",
+            "method": "PATCH",
             "header": [
               {
                 "key": "Content-Type",
@@ -155,19 +781,19 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/agent",
+              "raw": "{{baseUrl}}/api/documentos/{{anexoId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "agent"
+                "documentos",
+                "{{anexoId}}"
               ]
             },
-            "description": "Sem chave ou se o live falhar, cai para replay e devolve fallbackReason.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"input\": {\n    \"kind\": \"text\",\n    \"text\": \"ORÇAMENTO / RECIBO DE SERVIÇO Nº 0142 — Botafogo, 28/11/2026\\nPrestador: RAFAEL SOUZA INSTALACOES ELETRICAS — CNPJ 48.173.629/0001-60\\nCliente: Bar e Restaurante Sabor de Botafogo Ltda — CNPJ 37.291.584/0001-01\\nRua Voluntários da Pátria, Botafogo, Rio de Janeiro/RJ\\n1) Mão de obra — troca do quadro de distribuição ........ 1 x R$ 650,00 = R$ 650,00\\n2) Substituição de tomadas 20A ........................... 6 x R$ 50,00 = R$ 300,00\\n3) Disjuntores DIN e material elétrico .................... 1 x R$ 250,00 = R$ 250,00\\n   desc. pagamento à vista ................................................ - R$ 50,00\\nTOTAL A PAGAR: R$ 1.150,00\\nServiço: instalação e manutenção elétrica em estabelecimento comercial.\"\n  },\n  \"mode\": \"live\",\n  \"scenarioId\": \"CASO_1_SOMA_AUTOCORRECAO\",\n  \"now\": \"2026-11-28\"\n}",
+              "raw": "{\n  \"salvo\": true,\n  \"titulo\": \"Contrato (editado)\",\n  \"categoria\": \"contrato\",\n  \"observacao\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -177,39 +803,49 @@
           }
         },
         {
-          "name": "Erro: replay sem scenarioId (espera 400)",
+          "name": "Anexo: baixar arquivo",
           "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "method": "GET",
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/agent",
+              "raw": "{{baseUrl}}/api/anexos/{{anexoId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "agent"
+                "anexos",
+                "{{anexoId}}"
               ]
             },
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"input\": {\n    \"kind\": \"text\",\n    \"text\": \"x\"\n  },\n  \"mode\": \"replay\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
+            "description": "Só a dona do arquivo abre; outra conta recebe 404."
           }
         },
         {
-          "name": "Runs - lista",
+          "name": "Documentos: apagar",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documentos/{{anexoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documentos",
+                "{{anexoId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Análises (runs)",
+      "item": [
+        {
+          "name": "Runs: listar",
           "request": {
             "method": "GET",
             "header": [],
@@ -225,34 +861,86 @@
               "query": [
                 {
                   "key": "limit",
-                  "value": "20"
+                  "value": "20",
+                  "disabled": false
                 }
               ]
-            },
-            "description": ""
+            }
           }
         },
         {
-          "name": "Run - detalhe (troque :runId)",
+          "name": "Run: abrir",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/runs/:runId",
+              "raw": "{{baseUrl}}/api/runs/{{runId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "runs",
-                ":runId"
+                "{{runId}}"
               ]
-            },
-            "description": "Troque :runId por um id vindo de Runs - lista."
+            }
           }
         },
         {
-          "name": "Audit Trail - placar",
+          "name": "Run: confirmar registro",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/runs/{{runId}}/confirm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs",
+                "{{runId}}",
+                "confirm"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permitirDuplicata\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "409 POSSIBLE_DUPLICATE: reenvie com permitirDuplicata=true para registrar mesmo assim."
+          }
+        },
+        {
+          "name": "Run: desfazer (até 24 h)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/runs/{{runId}}/desfazer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs",
+                "{{runId}}",
+                "desfazer"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Audit Trail: placar",
           "request": {
             "method": "GET",
             "header": [],
@@ -266,17 +954,16 @@
                 "audit",
                 "summary"
               ]
-            },
-            "description": ""
+            }
           }
         }
       ]
     },
     {
-      "name": "3. Ledger e tesouraria",
+      "name": "06 Ledger (notas e despesas)",
       "item": [
         {
-          "name": "Ledger do ano",
+          "name": "Ledger: listar",
           "request": {
             "method": "GET",
             "header": [],
@@ -292,20 +979,72 @@
               "query": [
                 {
                   "key": "ano",
-                  "value": "2026"
+                  "value": "2026",
+                  "disabled": false
                 }
               ]
-            },
-            "description": ""
+            }
           }
         },
         {
-          "name": "Marcar nota como paga (s11)",
+          "name": "Nota: criar",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
-              "raw": "{{baseUrl}}/api/ledger/notas/s11/pagar",
+              "raw": "{{baseUrl}}/api/ledger/notas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ledger",
+                "notas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dataEmissao\": \"2026-11-28\",\n  \"tomadorNome\": \"Padaria Pão Carioca Ltda\",\n  \"tomadorDoc\": \"71834026000183\",\n  \"descricao\": \"Troca de 2 tomadas\",\n  \"valor\": 12000,\n  \"vencimento\": \"2026-12-15\",\n  \"cnae\": \"4321-5/00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  const v = j.nota && j.nota.id;",
+                  "  if (v) pm.collectionVariables.set('notaId', v);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nota: marcar paga",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ledger/notas/{{notaId}}/pagar",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -313,20 +1052,448 @@
                 "api",
                 "ledger",
                 "notas",
-                "s11",
+                "{{notaId}}",
                 "pagar"
               ]
             },
-            "description": ""
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pago\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "{\"pago\": false} volta a em aberto."
           }
         },
         {
-          "name": "Teto MEI (limite)",
+          "name": "Nota: corrigir",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ledger/notas/{{notaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ledger",
+                "notas",
+                "{{notaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": 13000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Nota: apagar",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ledger/notas/{{notaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ledger",
+                "notas",
+                "{{notaId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Despesa: criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ledger/despesas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ledger",
+                "despesas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"2026-11-27\",\n  \"fornecedorNome\": \"Casa Elétrica Botafogo\",\n  \"descricao\": \"Material elétrico\",\n  \"valor\": 8500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  const v = j.despesa && j.despesa.id;",
+                  "  if (v) pm.collectionVariables.set('despesaId', v);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Despesa: corrigir",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ledger/despesas/{{despesaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ledger",
+                "despesas",
+                "{{despesaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": 9000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Despesa: apagar",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ledger/despesas/{{despesaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ledger",
+                "despesas",
+                "{{despesaId}}"
+              ]
+            }
+          }
+        }
+      ],
+      "description": "Valores em centavos."
+    },
+    {
+      "name": "07 CRM",
+      "item": [
+        {
+          "name": "Clientes: carteira",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/treasury/limit?now=2026-11-28",
+              "raw": "{{baseUrl}}/api/crm/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "crm",
+                "clients"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cliente: criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/crm/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "crm",
+                "clients"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Padaria Pão Carioca Ltda\",\n  \"documento\": \"71834026000183\",\n  \"telefone\": \"(21) 99999-0000\",\n  \"email\": \"contato@paocarioca.example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  const v = j.id || (j.cliente && j.cliente.id);",
+                  "  if (v) pm.collectionVariables.set('clienteId', v);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cliente: editar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/crm/clients/{{clienteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "crm",
+                "clients",
+                "{{clienteId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"telefone\": \"(21) 98888-0000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cliente: mensagem de cobrança",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/crm/clients/{{clienteKey}}/cobranca",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "crm",
+                "clients",
+                "{{clienteKey}}",
+                "cobranca"
+              ]
+            },
+            "description": "clienteKey é a chave do cliente na carteira. Só no plano Pro."
+          }
+        },
+        {
+          "name": "Cliente: apagar",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/crm/clients/{{clienteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "crm",
+                "clients",
+                "{{clienteId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 DAS e alertas",
+      "item": [
+        {
+          "name": "DAS: 12 competências",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/das?ano=2026",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "das"
+              ],
+              "query": [
+                {
+                  "key": "ano",
+                  "value": "2026",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "DAS: marcar mês pago",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/das/2026-10/pago",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "das",
+                "2026-10",
+                "pago"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pagoEm\": \"2026-11-10\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "competencia no formato AAAA-MM."
+          }
+        },
+        {
+          "name": "DAS: desmarcar pago",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/das/2026-10/pago",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "das",
+                "2026-10",
+                "pago"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Alertas: pendências do dia",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/alertas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "alertas"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Alertas: dispensar",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/alertas/{{alertaChave}}/dispensar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "alertas",
+                "{{alertaChave}}",
+                "dispensar"
+              ]
+            },
+            "description": "alertaChave vem de GET /api/alertas."
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Tesouraria",
+      "item": [
+        {
+          "name": "Teto do MEI",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/treasury/limit",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -334,19 +1501,12 @@
                 "api",
                 "treasury",
                 "limit"
-              ],
-              "query": [
-                {
-                  "key": "now",
-                  "value": "2026-11-28"
-                }
               ]
-            },
-            "description": ""
+            }
           }
         },
         {
-          "name": "DAS mensal",
+          "name": "DAS (tesouraria)",
           "request": {
             "method": "GET",
             "header": [],
@@ -360,17 +1520,16 @@
                 "treasury",
                 "das"
               ]
-            },
-            "description": ""
+            }
           }
         },
         {
-          "name": "Aporte sugerido",
+          "name": "Aporte",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/treasury/aporte?now=2026-11-28",
+              "raw": "{{baseUrl}}/api/treasury/aporte",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -378,24 +1537,17 @@
                 "api",
                 "treasury",
                 "aporte"
-              ],
-              "query": [
-                {
-                  "key": "now",
-                  "value": "2026-11-28"
-                }
               ]
-            },
-            "description": ""
+            }
           }
         },
         {
-          "name": "Simulação Selic (12 meses)",
+          "name": "Selic: reserva",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/treasury/selic?meses=12",
+              "raw": "{{baseUrl}}/api/treasury/selic?meses=12&selicAnual=0.14&aporteMensal=50000",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -407,77 +1559,153 @@
               "query": [
                 {
                   "key": "meses",
-                  "value": "12"
+                  "value": "12",
+                  "disabled": false
+                },
+                {
+                  "key": "selicAnual",
+                  "value": "0.14",
+                  "disabled": true
+                },
+                {
+                  "key": "aporteMensal",
+                  "value": "50000",
+                  "disabled": true
                 }
               ]
-            },
-            "description": ""
+            }
           }
         }
       ]
     },
     {
-      "name": "4. CRM",
+      "name": "10 Planos, assinatura e uso",
       "item": [
         {
-          "name": "Carteira de clientes",
+          "name": "Planos (público)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/crm/clients?now=2026-11-28",
+              "raw": "{{baseUrl}}/api/plans",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "crm",
-                "clients"
-              ],
-              "query": [
-                {
-                  "key": "now",
-                  "value": "2026-11-28"
-                }
+                "plans"
               ]
-            },
-            "description": ""
+            }
           }
         },
         {
-          "name": "Cobrança WhatsApp - Academia",
+          "name": "Assinatura atual",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/crm/clients/53729061000150/cobranca?now=2026-11-28",
+              "raw": "{{baseUrl}}/api/subscription",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "crm",
-                "clients",
-                "53729061000150",
-                "cobranca"
+                "subscription"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Assinar plano (checkout simulado)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/subscription",
+              "host": [
+                "{{baseUrl}}"
               ],
-              "query": [
-                {
-                  "key": "now",
-                  "value": "2026-11-28"
-                }
+              "path": [
+                "api",
+                "subscription"
               ]
             },
-            "description": ""
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plan\": \"pro\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "gratis | pro | pro_anual. Em produção exige BILLING_MODE=mock."
+          }
+        },
+        {
+          "name": "Cancelar assinatura",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/subscription/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "subscription",
+                "cancel"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Uso de IA",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/uso",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "uso"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Comprar pacote de perguntas (simulado)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pacotes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pacotes"
+              ]
+            }
           }
         }
       ]
     },
     {
-      "name": "5. Perfil e settings",
+      "name": "11 Perfil e configurações",
       "item": [
         {
-          "name": "Perfil - ler",
+          "name": "Perfil: ler",
           "request": {
             "method": "GET",
             "header": [],
@@ -490,12 +1718,42 @@
                 "api",
                 "profile"
               ]
-            },
-            "description": ""
+            }
           }
         },
         {
-          "name": "Settings - ler",
+          "name": "Perfil: atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profile"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Rafael Souza\",\n  \"nomeEmpresarial\": \"RAFAEL SOUZA INSTALACOES ELETRICAS\",\n  \"cnpj\": \"48173629000160\",\n  \"cnaePrincipal\": \"4321-5/00\",\n  \"tipoAtividade\": \"SERVICOS\",\n  \"dataAbertura\": \"2022-03-01\",\n  \"optanteSimeiDesde\": \"2022-03-01\",\n  \"bairro\": \"Botafogo\",\n  \"municipio\": \"Rio de Janeiro\",\n  \"uf\": \"RJ\",\n  \"chavePix\": \"rafael.eletrica@pix.com.br\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Settings: ler",
           "request": {
             "method": "GET",
             "header": [],
@@ -508,12 +1766,11 @@
                 "api",
                 "settings"
               ]
-            },
-            "description": ""
+            }
           }
         },
         {
-          "name": "Settings - alterar",
+          "name": "Settings: atualizar",
           "request": {
             "method": "PUT",
             "header": [
@@ -532,57 +1789,80 @@
                 "settings"
               ]
             },
-            "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"pctPoupanca\": 0.15,\n  \"chaosCaso1\": true\n}",
+              "raw": "{\n  \"pctPoupanca\": 0.15,\n  \"selicAnual\": 0.14\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
-          }
-        },
-        {
-          "name": "Settings - voltar à data real",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/settings",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "settings"
-              ]
             },
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"demoNow\": null\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
+            "description": "selicAnual null volta para a taxa do dia."
           }
         }
       ]
     },
     {
-      "name": "6. Configuração editável (sem redeploy)",
+      "name": "12 Conta (LGPD)",
       "item": [
         {
-          "name": "Config - ler tudo",
+          "name": "Exportar meus dados",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "export"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Apagar conta",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{password}}\",\n  \"confirmacao\": \"APAGAR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Irreversível: apaga perfil, notas, conversas, arquivos e sessões."
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Admin (x-admin-token)",
+      "item": [
+        {
+          "name": "Config: ver tudo",
           "request": {
             "method": "GET",
             "header": [],
@@ -596,17 +1876,21 @@
                 "config"
               ]
             },
-            "description": ""
+            "description": "Leitura: só exige sessão."
           }
         },
         {
-          "name": "Parâmetro - alterar teto",
+          "name": "Parâmetro: teto anual",
           "request": {
             "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "x-admin-token",
+                "value": "{{adminToken}}"
               }
             ],
             "url": {
@@ -621,7 +1905,6 @@
                 "tetoMeiAnual"
               ]
             },
-            "description": "",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"value\": 8100000\n}",
@@ -634,13 +1917,17 @@
           }
         },
         {
-          "name": "Parâmetro - inválido (espera 400)",
+          "name": "Parâmetro inválido (espera 400)",
           "request": {
             "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "x-admin-token",
+                "value": "{{adminToken}}"
               }
             ],
             "url": {
@@ -655,7 +1942,6 @@
                 "maxSteps"
               ]
             },
-            "description": "",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"value\": 999\n}",
@@ -668,81 +1954,17 @@
           }
         },
         {
-          "name": "Termo vedado - desativar 'engenharia'",
+          "name": "Prompt do sistema",
           "request": {
             "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/config/restricted-terms/engenharia",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "config",
-                "restricted-terms",
-                "engenharia"
-              ]
-            },
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"active\": false\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Termo vedado - reativar 'engenharia'",
-          "request": {
-            "method": "PUT",
-            "header": [
+              },
               {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/config/restricted-terms/engenharia",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "config",
-                "restricted-terms",
-                "engenharia"
-              ]
-            },
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"active\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Prompt do sistema - alterar",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
+                "key": "x-admin-token",
+                "value": "{{adminToken}}"
               }
             ],
             "url": {
@@ -757,10 +1979,9 @@
                 "system"
               ]
             },
-            "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"value\": \"Você é o operador fiscal do Emprio. Use as ferramentas.\"\n}",
+              "raw": "{\n  \"value\": \"Você é o assistente fiscal do Emprio para MEIs do Rio de Janeiro.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -770,13 +1991,55 @@
           }
         },
         {
-          "name": "CNAE - incluir permitido (/ vira %2F)",
+          "name": "Prompt de uma ferramenta",
           "request": {
             "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "x-admin-token",
+                "value": "{{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/config/prompts/tools/consultar_teto_mei",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "config",
+                "prompts",
+                "tools",
+                "consultar_teto_mei"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": \"Consulta o teto anual do MEI e quanto já foi faturado.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CNAE: criar ou editar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-admin-token",
+                "value": "{{adminToken}}"
               }
             ],
             "url": {
@@ -791,10 +2054,9 @@
                 "9602-5%2F03"
               ]
             },
-            "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"kind\": \"PERMITIDO\",\n  \"ocupacao\": \"Massagista\",\n  \"itemLc116\": \"6.01\",\n  \"descricaoServico\": \"Massagem\"\n}",
+              "raw": "{\n  \"kind\": \"PERMITIDO\",\n  \"ocupacao\": \"Massagista\",\n  \"itemLc116\": \"6.01\",\n  \"descricaoServico\": \"Massagem terapêutica\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -804,10 +2066,15 @@
           }
         },
         {
-          "name": "CNAE - remover",
+          "name": "CNAE: apagar",
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "x-admin-token",
+                "value": "{{adminToken}}"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/config/cnaes/9602-5%2F03",
               "host": [
@@ -819,20 +2086,165 @@
                 "cnaes",
                 "9602-5%2F03"
               ]
-            },
-            "description": ""
+            }
           }
-        }
-      ]
-    },
-    {
-      "name": "7. Demo",
-      "item": [
+        },
         {
-          "name": "Resetar demo (volta ao seed)",
+          "name": "Termo vedado",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-admin-token",
+                "value": "{{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/config/restricted-terms/engenharia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "config",
+                "restricted-terms",
+                "engenharia"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Base legal",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-admin-token",
+                "value": "{{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/config/legal-basis/LB_NOVA",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "config",
+                "legal-basis",
+                "LB_NOVA"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"citacao\": \"LC 123/2006, art. 18-A, §3º, V, \\\"c\\\"\",\n  \"texto\": \"O MEI optante pelo SIMEI recolhe o ISS em valor fixo mensal, incluído no DAS.\",\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Fundamentos da petição de ISS",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-admin-token",
+                "value": "{{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/config/peticao-iss-fundamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "config",
+                "peticao-iss-fundamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": [\n    \"LB_SIMEI_ISS_FIXO\",\n    \"LB_SIMPLES_ISS_UNIFICADO\",\n    \"LB_SUSPENSAO\",\n    \"LB_AMPLA_DEFESA\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Settings: data de referência (demoNow)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-admin-token",
+                "value": "{{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"demoNow\": \"2026-11-28\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Só para scripts e testes: muda a data da aplicação inteira. Use null para voltar à data real."
+          }
+        },
+        {
+          "name": "Reset da conta de demonstração",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "x-admin-token",
+                "value": "{{adminToken}}"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/demo/reset",
               "host": [
@@ -844,10 +2256,34 @@
                 "reset"
               ]
             },
-            "description": ""
+            "description": "Volta notas, perfil e settings da conta ao seed."
+          }
+        },
+        {
+          "name": "Retenção LGPD",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-admin-token",
+                "value": "{{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/retencao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "retencao"
+              ]
+            }
           }
         }
-      ]
+      ],
+      "description": "Rotas de administração: PUT/DELETE em /api/config, /api/demo/reset e /api/admin/*. Exigem x-admin-token (ADMIN_TOKEN do servidor)."
     }
   ]
 }

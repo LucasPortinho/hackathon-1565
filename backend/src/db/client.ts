@@ -20,7 +20,7 @@ export interface DbHandle {
 
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), "migrations");
 
-/** PGlite só é carregado (import dinâmico) para URLs pglite:, para não entrar no pacote da função serverless. */
+/** PGlite só é carregado (import dinâmico) para URLs pglite:. */
 export async function createDb(url: string): Promise<DbHandle> {
   if (url.startsWith("pglite:")) {
     const { PGlite } = await import("@electric-sql/pglite");

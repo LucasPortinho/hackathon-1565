@@ -1,6 +1,6 @@
 # SPEC.md — Emprio (Infraestrutura de Defesa Fiscal & Financeira do MEI Carioca)
 
-> **Status em 28/11/2026.** A **Parte I** (§1 a §3) é a spec original do hackathon e fica como registro histórico. Vários pontos dela já mudaram: ver [`docs/specs/ERRATA.md`](docs/specs/ERRATA.md) (por exemplo, o modelo agora é `claude-haiku-5-5`, há banco Postgres e login, e o produto principal é o chat em `/app`). A **Parte II** (§4 a §10, no fim do arquivo) traz a auditoria do copiloto contra a implementação atual, as lacunas, os critérios de aceite e o plano para produção. **Onde as duas partes divergirem, vale a Parte II.**
+> **Status em 28/11/2026.** A **Parte I** (§1 a §3) é a spec original do hackathon e fica como registro histórico. Vários pontos dela já mudaram: ver [`historico/ERRATA.md`](historico/ERRATA.md) (por exemplo, o modelo agora é `claude-haiku-5-5`, há banco Postgres e login, e o produto principal é o chat em `/app`). A **Parte II** (§4 a §10, no fim do arquivo) traz a auditoria do copiloto contra a implementação atual, as lacunas, os critérios de aceite e o plano para produção. **Onde as duas partes divergirem, vale a Parte II.**
 
 # Parte I — Spec do hackathon (histórico)
 **Evento:** Builders Day · Hackathon 1565 × Taicor (Rio de Janeiro)
@@ -71,7 +71,7 @@ O Harness intercepta toda chamada de ferramenta antes de aceitar o resultado:
 
 **Método.** A SPEC, o `00-PRODUCT-ARCHITECTURE`, os FLOWs, a ERRATA e o PLANO-FASE-2 foram cruzados com o código do branch `feat/chat-tela`, incluindo as mudanças ainda não commitadas (login, conversas, painéis). Cada fluxo foi seguido de ponta a ponta: frontend → rota → controller → service → harness/ferramentas → banco → testes. Uma função só conta como pronta se o fluxo inteiro funciona e tem teste. Ter tela não basta.
 
-**Linha de base.** `npm run verify` no backend passou: typecheck limpo e 173 testes. O eval (`docs/eval-2026-11-28.md`) deu 86/90 contra 64/90 do mesmo modelo sem o harness, em 30 casos, com gabarito **não validado por contador**. O frontend não tem testes.
+**Linha de base.** `npm run verify` no backend passou: typecheck limpo e 173 testes. O eval (`eval-2026-11-28.md`) deu 86/90 contra 64/90 do mesmo modelo sem o harness, em 30 casos, com gabarito **não validado por contador**. O frontend não tem testes.
 
 Legenda: **✅** pronto e testado · **🟡** parcial (funciona no caminho feliz, ou só para a demo) · **🔴** ausente · **P0** impede produção · **P1** necessário para o copiloto · **P2** evolução.
 

@@ -1,4 +1,4 @@
-// Contrato do chat (docs/specs/PLANO-FASE-2.md §3). O modelo nunca digita valores nem citações:
+// Contrato do chat (docs/historico/PLANO-FASE-2.md §3). O modelo nunca digita valores nem citações:
 // as ferramentas devolvem fatos e fontes com id, e o código os insere na resposta.
 import type { z } from "zod";
 import type { ISODate, LedgerSnapshot, MeiProfile } from "../contracts/index.js";

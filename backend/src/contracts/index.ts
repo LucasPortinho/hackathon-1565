@@ -1,4 +1,4 @@
-// src/contracts/index.ts — cópia literal de docs/specs/00-PRODUCT-ARCHITECTURE.md §5.
+// src/contracts/index.ts — cópia literal de docs/historico/00-PRODUCT-ARCHITECTURE.md §5.
 // Mudança = anunciar antes (contrato entre módulos).
 
 // ───────── Primitivos ─────────
@@ -144,7 +144,7 @@ export type ToolName = "classify_and_extract_document" | "audit_rio_fiscal_compl
 export type GuardName =
   | "SchemaGuard" | "MathIntegrityGuard" | "CpfCnpjModulo11Guard" | "MeiLegalBoundaryGuard"
   | "LegalCitationGuard" | "CrossStepConsistencyGuard" | "MeiLimitSentinel"
-  // Chat (docs/specs/PLANO-FASE-2.md §4)
+  // Chat (docs/historico/PLANO-FASE-2.md §4)
   | "NumericGrounding" | "CitationGrounding" | "EvidenceRequired" | "IntentCoverage" | "ActionClaim" | "ResponseSchema";
 
 export type GuardResult =

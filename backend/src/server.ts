@@ -21,7 +21,7 @@ const app = buildApp(container);
 await app.listen({ port, host: "0.0.0.0" });
 console.log(`Emprio backend em http://localhost:${port} (banco: ${handle.kind})`);
 
-// Retenção (LGPD): no boot e a cada 24 h. Na hospedagem serverless, agende POST /api/admin/retencao.
+// Retenção (LGPD): no boot e a cada 24 h. Também dá para disparar POST /api/admin/retencao.
 const purge = () => container.services.account.purge()
   .then((r) => console.log("retenção:", JSON.stringify(r)))
   .catch((err) => console.error("retenção falhou:", err instanceof Error ? err.message : err));

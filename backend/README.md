@@ -1,200 +1,179 @@
-# Emprio — backend
+# Emprio: backend
 
-Fastify + TypeScript + LangGraph (agente) + Drizzle (PostgreSQL / Neon).
+API do Emprio, o assistente fiscal e de gestão para MEIs do Rio de Janeiro. Servidor Node de longa duração, em produção no Render (o frontend fica na Vercel e repassa `/api/*` para cá).
 
-## Rodar
+## Stack
+
+| Peça | Uso |
+|---|---|
+| Node 22 + TypeScript (executado com `tsx`) | Linguagem e runtime |
+| Fastify 5 | Servidor HTTP, CORS, hooks de segurança |
+| Drizzle ORM + PostgreSQL | Dados. Neon (driver HTTP) em produção; PGlite (Postgres em WASM) em dev offline e nos testes |
+| Anthropic SDK | Modelos: Haiku (padrão) e Sonnet (releitura de nota em imagem) |
+| LangGraph | Grafo do agente de documentos (`src/agent/graph.ts`) |
+| Zod | Validação de entrada e dos contratos |
+| Vitest | Testes |
+
+## Estrutura
+
+```
+src/
+  server.ts       boot: .env, banco, seed, retenção LGPD, SIGTERM
+  app.ts          monta o Fastify (CORS, limite de corpo, erros, hook de segurança)
+  container.ts    injeção de dependências: repositórios, serviços, modelo, storage
+  security.ts     sessão, token de administração, limites de uso
+  routes/         mapa de URLs -> controller
+  controllers/    valida a entrada (zod) e chama um serviço
+  services/       regra de negócio (conta, ledger, CRM, planos, uso de IA, anexos...)
+  repositories/   SQL via Drizzle, sem regra
+  db/             schema, cliente (Neon/PGlite), migrations, seed, setup
+  engines/        cálculos puros: teto, DAS, tesouraria/Selic, alertas, CRM, datas, leitura de XML e de arquivos
+  chat/           assistente: roteador, loop agentico, ferramentas (tools/), harness do chat, respostas diretas
+  agent/          pipeline de documentos: grafo, extração, escalonamento Haiku -> Sonnet, rotação de imagem
+  harness/        guards determinísticos do pipeline de documentos (o modelo propõe, o código decide)
+  knowledge/      base de conhecimento datada e busca por termos e vigência
+  data/           legislação e estatísticas embutidas
+  rules/          regras editáveis (snapshot e hash por execução)
+  storage/        drivers de arquivo: local, Vercel Blob, memória
+  integrations/   cliente HTTP das fontes externas (BCB, BrasilAPI, CNPJá, IBGE)
+  defaults/       valores iniciais gravados pelo seed (parâmetros, prompts, CNAEs, planos, preços, aviso de privacidade)
+tests/            Vitest (fixtures em tests/fixtures)
+eval/             avaliações de qualidade (ver eval/README.md)
+examples/         corpos de requisição de exemplo
+postman/          coleção e environment do Postman
+```
+
+## Rodar localmente
 
 ```bash
-cp .env.example .env          # DATABASE_URL (Neon ou pglite:./.data-demo) e ANTHROPIC_API_KEY
+cp .env.example .env     # preencha DATABASE_URL e ANTHROPIC_API_KEY
 npm install
-npm run db:setup              # migra o banco e faz seed idempotente
-npm run dev                   # http://localhost:3333
-npm run verify                # typecheck + testes (PGlite em memória)
-npm run local                 # sobe com banco local em .data-demo, mesmo com o Neon no .env
+npm run db:setup         # aplica as migrations e faz o seed
+npm run dev              # http://localhost:3333 (recarrega ao salvar)
 ```
 
-## Camadas
+Duas opções de banco:
 
-```
-routes/        mapa de URLs → controller
-controllers/   valida entrada (zod) e chama um service
-services/      regra de negócio (config, ledger, tesouraria, CRM, runs, demo)
-repositories/  SQL via Drizzle, sem regra
-db/            schema, cliente (Neon ou PGlite), migrações e seed
-engines/       cálculos puros (teto, DAS, Selic, petição, CRM) — recebem params e now
-harness/       guards determinísticos do agente (o modelo propõe, o Harness decide)
-agent/         grafo LangGraph (model → tools → finalize) e clientes de modelo
-defaults/      valores iniciais que viram linhas no banco (não são lidos em runtime)
-```
+- **Neon:** `DATABASE_URL=postgres://...?sslmode=require`. Use um projeto/branch de desenvolvimento, nunca o de produção.
+- **PGlite (offline, sem conta):** `npm run local` cria o banco em `.data-demo`, migra e sobe o servidor, mesmo que o `.env` aponte para o Neon. Também dá para usar `DATABASE_URL=pglite:./.data` no `.env`.
 
-## Regras editáveis (sem redeploy)
+Sem `ANTHROPIC_API_KEY`, o chat e a leitura de documentos respondem 503; o resto da API funciona. A conta da demonstração (`DEMO_USER_EMAIL`) é criada pelo seed; em produção só existe se `DEMO_USER_PASSWORD` estiver definida.
 
-Tudo que é regra mora no banco. Cada run carrega um **snapshot** das regras e grava o `rulesHash` no run, então dá para saber com qual configuração cada decisão foi tomada.
+## Variáveis de ambiente
 
-| O que | Onde mudar |
-|---|---|
-| Teto, salário mínimo, DAS, prazo, tolerância, passos, modelo, timeout | `PUT /api/config/parameters/:nome` |
-| Prompt do sistema e descrição de cada tool | `PUT /api/config/prompts/system`, `PUT /api/config/prompts/tools/:tool` |
-| CNAEs permitidos e vedados | `PUT /api/config/cnaes/:cnae` (CNAE com `/`: use `%2F`), `DELETE` |
-| Termos vedados | `PUT /api/config/restricted-terms/:term` `{active}` |
-| Fundamentos legais e ordem na petição | `PUT /api/config/legal-basis/:id`, `PUT /api/config/peticao-iss-fundamentos` |
-| Pct. poupança e Selic escolhida (null = taxa do dia); data de referência só com o token | `PUT /api/settings` |
+Modelo em `.env.example`.
 
-Exemplo: trocar o teto e ver o efeito na hora:
-
-```bash
-curl -X PUT localhost:3333/api/config/parameters/tetoMeiAnual -H 'content-type: application/json' -d '{"value": 8100000}'
-```
-
-Parâmetros inválidos são rejeitados (400). Ver tudo: `GET /api/config`.
-
-## Endpoints
-
-| Método | Rota | Função |
+| Variável | Padrão | Função |
 |---|---|---|
-| POST | `/api/chat` | assistente (ver abaixo) |
-| POST | `/api/agent` | roda o agente de documentos (`input`); sempre ao vivo |
-| GET | `/api/runs`, `/api/runs/:id` | histórico e Audit Trail de cada run |
-| POST | `/api/runs/:id/confirm` | registra a nota ou despesa da análise (`{permitirDuplicata?}`) |
-| POST | `/api/runs/:id/desfazer` | desfaz a confirmação em até 24 h (o registro sai do ledger) |
-| GET | `/api/audit/summary` | placar do Audit Trail |
-| GET | `/api/ledger?ano=` | notas e despesas |
-| POST | `/api/ledger/notas/:id/pagar` | marca nota como paga (`{pago: false}` volta a em aberto) |
-| PATCH/DELETE | `/api/ledger/notas/:id`, `/api/ledger/despesas/:id` | corrige (valor, data, nome, descrição, vencimento) ou exclui um registro |
-| GET | `/api/das?ano=` | DAS das 12 competências: pago, vencido, a vencer, em aberto, futuro |
-| POST/DELETE | `/api/das/:competencia/pago` | marca ou desmarca o DAS do mês como pago (`{pagoEm?}`) |
-| GET | `/api/alertas` | pendências do dia (teto, DAS, cobranças, prazo de defesa, DASN), com ação sugerida |
-| POST | `/api/alertas/:chave/dispensar` | "já sei": some com o alerta daquele período |
-| GET | `/api/privacy` | aviso de privacidade (público) |
-| POST | `/api/account/privacy` | aceita o aviso (`{versao}`); sem isso, chat e agente respondem 403 `PRIVACY_REQUIRED` |
-| GET | `/api/account/export` | todos os dados da conta em JSON |
-| DELETE | `/api/account` | apaga a conta e tudo dela (`{password, confirmacao: "APAGAR"}`) |
-| POST | `/api/admin/retencao` | roda a retenção (token de administração; para agendar no deploy serverless) |
-| GET | `/api/treasury/limit`, `/das`, `/aporte`, `/selic` | tesouraria (aceita `?now=`) |
-| GET | `/api/crm/clients`, `/api/crm/clients/:key/cobranca` | carteira e cobrança WhatsApp |
-| GET/PUT | `/api/profile` | perfil do MEI |
-| GET/PUT | `/api/settings` | configurações |
-| POST | `/api/demo/reset` | volta notas, perfil e settings ao seed (não mexe nas regras) |
-| GET | `/api/config` | todas as regras e o hash |
+| `DATABASE_URL` | (obrigatória) | `postgres://...` (Neon) ou `pglite:./pasta` |
+| `ANTHROPIC_API_KEY` | | Chave da Anthropic |
+| `PORT` | `3333` | Porta (o Render define sozinho) |
+| `NODE_ENV` | | `production` ativa cookie `Secure` e exige senha da conta de demonstração |
+| `MIGRATE_ON_BOOT` | vazio | `1` migra ao subir. Em produção use `npm run db:setup` |
+| `ADMIN_TOKEN` | vazio | Token do cabeçalho `x-admin-token`. Vazio desliga as rotas de administração |
+| `CORS_ORIGINS` | `http://localhost:3000` | Origens aceitas, separadas por vírgula |
+| `APP_URL` | `http://localhost:3000` | Base do link de redefinição de senha |
+| `TRUST_PROXY` | vazio | Nº de proxies confiáveis na frente da API (`2` na Vercel + Render) |
+| `LIMIT_PER_MINUTE` | `20` | `/api/chat` e `/api/agent` por IP e minuto (memória) |
+| `LIMIT_PER_DAY` | `1000` | Pedidos por conta e dia (banco, vale entre instâncias) |
+| `LIMIT_GLOBAL_PER_DAY` | `5000` | Trava por instância, somando as contas |
+| `LOGIN_PER_MINUTE` | `10` | Login, cadastro e redefinição por IP e minuto |
+| `CNPJ_PER_MINUTE` | `10` | Consultas de CNPJ por conta e minuto |
+| `DAILY_CREDIT_CAP` | `300` | Teto de gasto de IA por conta e dia, em créditos (1 crédito = US$ 0,001) |
+| `BILLING_MODE` | | `mock` libera o checkout simulado em produção (sem isso, 501 `BILLING_UNAVAILABLE`) |
+| `DEMO_USER_EMAIL` / `DEMO_USER_PASSWORD` | `rafael@emprio.demo` / vazio | Conta da demonstração criada pelo seed |
+| `STORAGE_DRIVER` | automático | `local` ou `vercel-blob`. Vazio: `vercel-blob` se houver `BLOB_READ_WRITE_TOKEN`, senão `local` |
+| `BLOB_READ_WRITE_TOKEN` | | Loja **privada** do Vercel Blob (funciona de qualquer host) |
+| `UPLOADS_DIR` | `./.data-uploads` | Pasta do driver local |
 
-## Chat
+## Scripts
 
-`POST /api/chat` com `{mensagem, anexo?, historico?, now?}`. O contrato está em `src/chat/contract.ts`.
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | Servidor com recarga (`tsx watch`) |
+| `npm start` | Servidor (é o que o Render roda) |
+| `npm run local` | Banco PGlite em `.data-demo`, migra e sobe |
+| `npm run db:setup` | Aplica as migrations e faz o seed no `DATABASE_URL` |
+| `npm run db:generate` | Gera uma migration após mudar `src/db/schema.ts` |
+| `npm test` | Testes (PGlite em memória, sem rede) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run verify` | typecheck + testes |
+| `npm run eval` | Eval do chat, **gasta a chave** (ver `eval/README.md`) |
 
-- **Arquivos:** foto (JPG/PNG), PDF, XML de NFS-e nacional ou NF-e, DOCX, XLSX, CSV, TXT, MD e JSON. XML de nota é lido **sem o modelo** (`engines/nota-xml.ts`). Documento fiscal sem pergunta vai ao pipeline; pergunta sobre o arquivo ("do que se trata?") vai ao chat, com o arquivo como dado e a fonte `ARQUIVO` (números que estão no arquivo podem ser repetidos). DOCX/XLSX são lidos sem dependência (`chat/files.ts`).
-- **Ações:** o chat propõe (botão), nunca executa: marcar nota ou DAS como pago e excluir registro (`preparar_acao`), além de confirmar registros. Ferramentas da conta: `ver_pendencias`, `consultar_registros`, `buscar_documentos`.
-- **Documento ou pedido de registro** (foto, texto de documento, "emite uma nota de 450…") vai ao pipeline de documento: `status: "DOCUMENTO"`, texto montado pelo código, `documento` com cartões e conferência, e `acoesPropostas` para confirmar.
-- **Pergunta** vai ao loop com Haiku e 12 ferramentas (`src/chat/tools/`). O modelo responde por `responder` com `{{f:ID}}` (fato), `{{s:ID}}` (citação) e `{{k:ID}}` (trecho conferido); o código insere o texto.
-- `status`: `OK`, `RESERVA` (a resposta foi reprovada 3 vezes; mostra só o que foi consultado), `FORA_DO_ESCOPO`.
-- O servidor não guarda a conversa. O `historico` dá contexto, mas número do histórico não vale como evidência.
+## Banco e migrations
 
-### O que o harness do chat barra
-Número digitado ou por extenso · citação digitada · referência inexistente · parágrafo sem evidência · afirmar que registrou, enviou ou pagou · responder sem consultar o que a pergunta exige · concluir sobre MEI quando a base diz "indisponível" · tratar assunto do MEI como fora do escopo. O código anexa o aviso de fonte secundária ou controversa, corrige premissa falsa sobre o teto e mascara CPF.
+O schema fica em `src/db/schema.ts` e as migrations em `src/db/migrations`. **Migration nunca roda sozinha no servidor**, a não ser com `MIGRATE_ON_BOOT=1` (uma subida acidental já migrou o Neon de produção). Depois de mudar o schema: `npm run db:generate`, revise o SQL e rode `npm run db:setup` uma vez contra cada banco.
 
-**O que não barra:** uma afirmação qualitativa errada, sem número, que cite uma fonte verdadeira; e um fato verdadeiro usado no lugar errado. Não diga "sem alucinação".
+O seed (`src/db/seed.ts`) é idempotente, roda em todo `npm start` e **não sobrescreve** valores já gravados: para mudar uma regra num banco existente, use as rotas de configuração (`PUT /api/config/...`). As regras editáveis (parâmetros, prompts, CNAEs, termos vedados, base legal) moram no banco; cada execução do agente carrega um snapshot e grava o `rulesHash`.
 
-### Fontes
-Base datada em `src/knowledge/kb.ts` (busca por termos e vigência, sem banco vetorial). Ao vivo: BCB (Selic), BrasilAPI e CNPJá (CNPJ), IBGE (CNAE). Só vão para essas APIs o CNPJ informado pela pessoa e códigos. As URLs `emprio.local` são motores internos: a interface não deve virar link.
-
-## Eval
+## Testes
 
 ```bash
-npm run eval -- --modo=emprio   --model=claude-haiku-5-5 --reps=3
-npm run eval -- --modo=baseline --model=claude-haiku-5-5 --reps=3
-npm run eval -- --modo=emprio --ids=P1,A1
+npm test                    # tudo
+npx vitest run tests/chat.test.ts
+npm run verify              # tsc + testes
 ```
-30 casos em `eval/casos.ts`; usa banco em memória, gasta a chave. Gabarito **não validado por contador** e tirado da mesma base do produto.
 
-## Segurança
-- Login por e-mail e senha (`POST /api/auth/login`). A senha fica só como hash scrypt; a sessão vai num cookie `httpOnly` e o banco guarda só o SHA-256 do token. Toda rota `/api` exige sessão, menos o login. Tentativas de login têm limite por IP (`LOGIN_PER_MINUTE`, padrão 10).
-- Cada conta é um MEI: perfil, notas, despesas, runs e conversas são filtrados pela conta da sessão. Uma conta não vê, não paga e não confirma nada de outra.
-- Com a sessão, a pessoa edita o próprio perfil e `pctPoupanca`/`selicAnual` em `PUT /api/settings`.
-- Exigem `x-admin-token` igual a `ADMIN_TOKEN` (sem a variável, ficam desligadas): escritas de regras (`/api/config`), `POST /api/demo/reset` e, em `PUT /api/settings`, `demoNow` (data de referência para scripts e testes; o padrão é null, a data real de São Paulo). O parâmetro `?now=` das rotas também só vale com o token. Um pedido só com o token age como a conta da demonstração.
-- Conta da demonstração: criada pelo seed com `DEMO_USER_EMAIL` e `DEMO_USER_PASSWORD` (padrão `rafael@emprio.demo` / `emprio-demo`; troque a senha fora do ambiente local). Dados de antes das contas passam a ser dela.
-- `CORS_ORIGINS` lista as origens aceitas. `/api/chat` e `/api/agent` têm três limites: por IP e por minuto (`LIMIT_PER_MINUTE`, em memória), **por conta e por dia no banco** (teto anti-abuso de pedidos, `LIMIT_PER_DAY`, padrão 1000; vale entre instâncias; os limites do plano são em perguntas por mês, semana e dia, e o gasto de IA tem teto diário em créditos, `DAILY_CREDIT_CAP`, padrão 300) e uma trava global por instância (`LIMIT_GLOBAL_PER_DAY`, padrão 5000). Configure também o limite de gasto no console da Anthropic.
-- Arquivos são validados antes do modelo: tipo real pelos primeiros bytes, até 3,5 MB, PDF com até 10 páginas e sem senha, XML sem DOCTYPE/ENTITY.
-- A fila de confirmação também vale por instância.
+Os testes usam PGlite em memória e um modelo roteirizado, injetado em `createContainer(db, { agentDriver })` (`tests/fixtures`). Nenhum chama a Anthropic nem o Neon.
 
-## LGPD
-- Aviso de privacidade versionado (`src/defaults/privacidade.ts`): mudar o texto exige mudar a versão, e todos aceitam de novo.
-- O arquivo enviado no chat (foto, PDF, DOCX, XLSX, CSV, TXT, XML) **fica guardado**, ligado à conversa (ver "Arquivos do chat"), e só a dona o abre. Apagar a conversa ou a conta apaga os arquivos; a exportação lista os metadados deles. Ficam também o tipo, o hash e o que foi lido dele. Ao modelo vão a mensagem, o arquivo e um perfil resumido (sem chave Pix nem nome da pessoa).
-- Retenção: análises não confirmadas saem em 90 dias; conversas sem atividade, em 1 ano; sessões vencidas e contadores de uso antigos também. Roda no boot e a cada 24 h (`server.ts`); no Vercel, agende `POST /api/admin/retencao`.
-- Apagar uma conversa apaga as análises não confirmadas dela. Apagar a conta apaga tudo (perfil, notas, despesas, análises, DAS, alertas, preferências, conversas e sessões).
+## Arquitetura
 
-## Arquivos do chat
-Cada anexo é guardado fora do banco (`src/storage/`), na chave `u/<conta>/c/<conversa>/<id>`, com uma linha em `anexos` (nome, tipo, tamanho, SHA-256). `GET /api/anexos/:id` entrega o arquivo só à dona (outra conta recebe 404), com `Cache-Control: private` e `inline` para foto e PDF. Limites: 3,5 MB por arquivo e 200 MB por conta (413 `STORAGE_FULL`).
+### Chat: loop agentico com harness
 
-| Variável | Para quê |
-|---|---|
-| `STORAGE_DRIVER` | `local` ou `vercel-blob`. Sem ela: `vercel-blob` se houver `BLOB_READ_WRITE_TOKEN`, senão `local`. |
-| `BLOB_READ_WRITE_TOKEN` | Token da loja do Vercel Blob (produção). |
-| `UPLOADS_DIR` | Pasta do driver local. Padrão `./.data-uploads` (ignorada pelo git). |
+`POST /api/chat` (`src/chat/`). Primeiro o `router` classifica a intenção por regras (teto, DAS, Selic, cobrança, legislação, registros...) e define quais ferramentas a resposta exige. Perguntas simples caem nas respostas diretas (abaixo). As demais vão ao loop (`loop.ts`): o Haiku chama ferramentas (`chat/tools/`: teto, DAS, Selic, legislação, clientes, pendências, registros, documentos, ações), cada resultado vira uma **evidência** com id, e o modelo responde pela ferramenta `responder`, escrevendo `{{f:ID}}` (fato), `{{s:ID}}` (citação) e `{{k:ID}}` (trecho da base). **Quem insere números e citações no texto é o código** (`render.ts`).
 
-Em produção (grátis, plano Hobby da Vercel): no painel da Vercel, **Storage → Create → Blob**, escolha acesso **Private**, e conecte a loja ao projeto do backend (*Connect Project*). A Vercel cria `BLOB_READ_WRITE_TOKEN` nas variáveis do projeto; faça um novo deploy. Para testar a loja de fora da Vercel, copie o token para o `.env` (`vercel env pull`). A loja precisa ser **privada**: o servidor lê com o token e nunca expõe a URL do blob.
+O harness do chat (`harness.ts`) reprova e pede nova tentativa (até 3, depois `status: "RESERVA"`, que mostra só o que foi consultado) quando há: número ou citação digitados pelo modelo, referência inexistente, parágrafo sem evidência, "registrei/enviei/paguei" sem ação, resposta sem a consulta que a pergunta exige. Ações (marcar pago, excluir, registrar) são sempre **propostas** com botão; o chat nunca executa.
 
-## Deploy
-Arquitetura: **frontend na Vercel** (Root Directory `frontend`) e **backend como servidor Node de longa duração** em outro host (Render, Railway, Fly, Koyeb). O navegador fala só com o frontend; o Next repassa `/api/*` ao backend (`BACKEND_URL` no frontend), então o cookie `emprio_session` (HttpOnly, SameSite=Lax, `Secure` em produção, sem `Domain`) fica no domínio do frontend e CORS quase não entra em cena.
+O que o harness não pega: uma afirmação qualitativa errada, sem número, que cite uma fonte verdadeira. Não prometa "sem alucinação".
 
-Ordem:
-1. **Banco:** crie o projeto no Neon e rode **uma vez** `DATABASE_URL=... npm run db:setup` (migra e faz seed). Migração nunca roda sozinha no servidor, a não ser com `MIGRATE_ON_BOOT=1`.
-2. **Backend (Render, runtime Node):** Root Directory `backend`, Build Command `npm ci`, Start Command `npm start`, Health Check Path `/health` (o `render.yaml` na raiz só documenta isso). Preencha as variáveis abaixo em Environment. Migrações: rode `npm run db:setup` do seu computador com a `DATABASE_URL` do Neon, ou no Shell do Render. `npm start` sobe `src/server.ts`: seed idempotente, escuta em `PORT` (host `0.0.0.0`), retenção LGPD a cada 24 h e desligamento limpo no SIGTERM. Outro host Node: `npm ci --omit=dev && npm start` (o `tsx` é dependência de produção).
-3. **Frontend (Vercel):** defina `BACKEND_URL` com a URL pública do backend e faça o deploy.
-4. Volte ao backend e ajuste `CORS_ORIGINS` para a URL do frontend.
+Documentos citados com `@` (`documentos: [ids]`, até 3) entram como dado do turno; o modelo também pode abrir um por conta própria (`ler_documento`). O histórico vem do banco e nunca vale como evidência.
 
-Variáveis do backend (Environment no painel do Render; no frontend da Vercel, `BACKEND_URL` = URL do Render):
+### Pipeline de documentos
 
-| Variável | Produção |
-|---|---|
-| `DATABASE_URL` | Postgres do Neon (PGlite não é usado em produção) |
-| `ANTHROPIC_API_KEY` | chave da Anthropic |
-| `ADMIN_TOKEN` | token das rotas de administração (`x-admin-token`) |
-| `CORS_ORIGINS` | URL do frontend |
-| `TRUST_PROXY` | `2` (borda da Vercel + proxy do host); veja abaixo |
-| `BILLING_MODE` | `mock` (checkout simulado; sem isso, 501 `BILLING_UNAVAILABLE`) |
-| `DEMO_USER_PASSWORD` | sem ela a conta de demonstração não é criada em produção |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob privado; funciona de qualquer host |
-| `DAILY_CREDIT_CAP`, `CNPJ_PER_MINUTE` | opcionais (padrões 300 e 10) |
-| `MIGRATE_ON_BOOT` | deixe vazio; use `npm run db:setup` |
-| `NODE_ENV` | `production` (cookie `Secure`); `PORT` o host define |
+Foto, PDF ou texto de nota/recibo (`POST /api/agent`, ou pelo chat) passam por `agent/graph.ts` (modelo -> ferramentas -> finalização) e pelo `harness/`, que valida CPF/CNPJ, soma, datas, teto e atividade. Nada é registrado na hora: a resposta traz `confirmacao: "PENDENTE"` e o registro acontece em `POST /api/runs/:id/confirm` (desfazível por 24 h; 409 `POSSIBLE_DUPLICATE` evita duplicata).
 
-**IP e limites:** o limite por minuto de `/api/chat`, `/api/agent` e login é por IP, em memória. Atrás do rewrite do Next o IP vem de `x-forwarded-for` (Vercel, depois o proxy do host), por isso `TRUST_PROXY=2`. Se o rewrite não repassar o IP do usuário, a API enxerga sempre o IP da Vercel e o limite por IP vira compartilhado entre todos; o login segue protegido por tentativas por e-mail e os tetos por conta (`LIMIT_PER_DAY`, `DAILY_CREDIT_CAP`) não dependem de IP. Confira o IP visto pela API após o primeiro deploy. Não use um número maior que o real de proxies: o IP pode ser forjado. O plano free do Render dorme sem tráfego e a primeira chamada leva ~50 s para acordar; o proxy do Next (`experimental.proxyTimeout`, 60 s em `frontend/next.config.mjs`) tolera isso por pouco, e o primeiro pedido após o sono pode falhar: tente de novo ou use um ping externo no `/health`.
+A leitura é em duas passadas (`agent/escalation.ts`): o **Haiku** lê; o código confere (confiança, campos obrigatórios, soma, documentos válidos); se algo falha, uma 2ª leitura com o **Sonnet** (`modelIdVisao`), inclusive com a imagem girada (`agent/imagem.ts`, PNG próprio e JPEG via `sharp` opcional). XML de NFS-e/NF-e é lido **sem modelo** (`engines/nota-xml.ts`). Os arquivos são validados antes do modelo (`engines/arquivos.ts`): tipo real pelos bytes, até 3,5 MB, PDF até 10 páginas e sem senha, XML sem DOCTYPE/ENTITY.
 
-**Corpo dos pedidos:** limite de 4,5 MB (arquivos: 3 MB, ~4 MB em base64); acima disso a API responde 413 `PAYLOAD_TOO_LARGE` em português. O rewrite da Vercel também recusa corpos acima de ~4,5 MB.
+### Respostas diretas (sem IA)
 
-**Serverless opcional:** `api/index.ts` + `vercel.json` rodam a API como função da Vercel (Root Directory `backend`), sem migração; seed só com `SEED_ON_BOOT=1`; sem timer de retenção (agende `POST /api/admin/retencao` com `x-admin-token`). Não é o caminho recomendado.
+`chat/direct.ts` responde pelo código, sem chamar o modelo, perguntas simples e sem ambiguidade (valor do DAS, teto, quem deve, Selic, pendências). A resposta segue o mesmo contrato do chat e passa pelo mesmo harness; qualquer dúvida devolve `null` e a pergunta vai ao modelo. Não gasta cota. A taxa de acerto e os falsos positivos são medidos por `eval/direct-answers.ts`.
 
-## Banco já existente
-O seed não sobrescreve valores gravados. Banco criado antes de 28/11 à tarde continua com o modelo antigo e Selic 15%: atualize por `PUT /api/config/parameters/modelId`, `.../selicAnualPadrao` e `PUT /api/settings`.
+### Medição de uso e planos
 
-## Confirmação
+Planos (`defaults/plans.ts`): Grátis, Pro e Pro anual, com limites de **perguntas ao assistente** (mês, semana, dia) e **arquivos lidos com IA** por mês. O que não usa IA (DAS, teto, alertas, notas, despesas, clientes, XML) é ilimitado e não gasta cota. Pacote avulso: 200 perguntas extras até o fim do mês. O pagamento é simulado (`provider = "mock"`).
 
-`POST /api/agent` **não registra nada**. Quando há nota ou despesa, a resposta vem com `confirmacao: "PENDENTE"` e o `ledgerDelta` é só uma prévia. O registro acontece em `POST /api/runs/:id/confirm`:
+`UsoIaService` mede cada chamada em **créditos** (1 crédito = US$ 0,001, por preço do modelo e tokens, incluindo cache; `services/creditos.ts`, `defaults/precos-ia.ts`) e aplica três travas: o plano, o teto diário `DAILY_CREDIT_CAP` por conta e os limites anti-abuso por IP/conta/instância. A cota é reservada antes da chamada e devolvida se a análise falhar. `GET /api/uso` mostra o resumo.
 
-| Resposta | Quando |
-|---|---|
-| 200 `{runId, confirmacao, jaConfirmado, limite}` | registrado; repetir não duplica (`jaConfirmado: true`) |
-| 409 `POSSIBLE_DUPLICATE` | já há registro com mesmo cliente, valor e data. Para registrar mesmo assim: `{"permitirDuplicata": true}` |
-| 409 `NOTHING_TO_CONFIRM` | petição, bloqueio ou run sem sucesso |
-| 404 | run inexistente |
+### Storage
 
-`possivelDuplicata` na resposta de `/api/agent` permite avisar antes do clique. "Agora não" é simplesmente não confirmar.
+Cada anexo do chat ou da aba Documentos é guardado fora do banco (`storage/`), na chave `u/<conta>/c/<conversa>/<id>`, com uma linha em `anexos` (nome, tipo, tamanho, SHA-256). Drivers: `LocalStore` (disco, dev), `VercelBlobStore` (produção, loja privada; o servidor lê com o token e a URL do blob nunca vai ao cliente) e `MemoryStore` (testes). `GET /api/anexos/:id` entrega só à dona (outra conta recebe 404). Limites: 3,5 MB por arquivo e 200 MB por conta (413 `STORAGE_FULL`).
 
-## Sem respostas gravadas
+### Fontes de dados
 
-Não há replay nem Chaos Mode em produção. Os testes injetam um roteiro do modelo no container (`createContainer(db, { agentDriver })`, em `tests/fixtures/agent.ts`) e o chaos do Caso 1 é um gancho de teste de `runAgent` (`firstExtraction`).
+Base datada em `knowledge/kb.ts` (busca por termos e vigência, sem banco vetorial). Ao vivo: BCB (Selic), BrasilAPI e CNPJá (CNPJ), IBGE (CNAE). Só vão a essas APIs o CNPJ informado pela pessoa e códigos.
 
-## Neon
+## Deploy no Render
 
-Crie um projeto no Neon, copie a connection string para `DATABASE_URL` e rode `npm run db:setup`. O driver é o HTTP serverless do Neon. Migrações ficam em `src/db/migrations` (`npm run db:generate` após mudar o schema).
+Frontend na Vercel (`BACKEND_URL` aponta para o Render); backend como serviço Node de longa duração. A configuração de referência está em `render.yaml` na raiz do repositório (só documenta; o serviço já existe). Também há um `Dockerfile` para outros hosts Node.
 
-## Modo live
+1. **Banco:** crie o projeto no Neon e rode **uma vez** `DATABASE_URL=... npm run db:setup`.
+2. **Serviço (runtime Node):** Root Directory `backend`, Build `npm ci`, Start `npm start`, Health Check `/health`. O `npm start` sobe `src/server.ts`: seed idempotente, escuta em `PORT` (`0.0.0.0`), retenção LGPD a cada 24 h e desligamento limpo no SIGTERM. O `tsx` é dependência de produção.
+3. **Variáveis (painel do Render):** `DATABASE_URL`, `ANTHROPIC_API_KEY`, `ADMIN_TOKEN`, `CORS_ORIGINS` (URL do frontend), `TRUST_PROXY=2`, `BILLING_MODE=mock`, `DEMO_USER_PASSWORD`, `BLOB_READ_WRITE_TOKEN`, `NODE_ENV=production`. Deixe `MIGRATE_ON_BOOT` vazio.
+4. **Frontend (Vercel):** `BACKEND_URL` com a URL pública do Render.
 
-Sem `ANTHROPIC_API_KEY`: 503 `LIVE_UNAVAILABLE`. Se o modelo falhar no meio: 502 `LIVE_FAILED` (com o `runId`; a análise fica no histórico) e a interface oferece "Tentar de novo".
+Atenção: o IP para os limites vem de `x-forwarded-for` (borda da Vercel e proxy do Render, por isso `TRUST_PROXY=2`); não use um número maior que o real, pois o IP pode ser forjado. Se o rewrite do Next não repassar o IP do usuário, o limite por IP vira compartilhado, mas os tetos por conta não dependem de IP. O plano free do Render dorme sem tráfego e o primeiro pedido pode levar ~50 s: use um ping externo em `/health`. Corpos acima de 4,5 MB recebem 413 `PAYLOAD_TOO_LARGE`.
 
-## Conta, senha e boas-vindas
+## Segurança e LGPD
 
-`POST /api/auth/signup`, `POST /api/auth/forgot` (sempre 204) e `POST /api/auth/reset` são públicas e têm o limite por minuto do login. **Não há serviço de e-mail:** o link de redefinição (`APP_URL/redefinir-senha?token=…`, 30 min, uso único) vai para o log do servidor. `GET /api/onboarding/cnpj/:cnpj` consulta a BrasilAPI (reserva: CNPJá); `POST /api/onboarding` busca de novo e salva o perfil; `POST /api/onboarding/pular` deixa o perfil para depois.
+- **Login:** e-mail e senha; a senha fica só como hash scrypt, a sessão vai num cookie `emprio_session` (HttpOnly, SameSite=Lax, `Secure` em produção) e o banco guarda só o SHA-256 do token. Toda rota `/api` exige sessão, menos login, cadastro, redefinição, `/api/privacy` e `/api/plans`. Tentativas têm limite por IP. Sem serviço de e-mail: o link de redefinição (30 min, uso único) vai para o log do servidor.
+- **Isolamento:** cada conta é um MEI; perfil, notas, despesas, análises, conversas e arquivos são filtrados pela conta da sessão (outra conta recebe 404).
+- **Administração:** `x-admin-token` (igual a `ADMIN_TOKEN`) é exigido nas escritas de `/api/config`, em `POST /api/demo/reset`, em `/api/admin/*` e em `demoNow` de `PUT /api/settings`. `?now=` e `body.now` só valem com o token. Um pedido só com o token age como a conta da demonstração.
+- **Limites de uso:** por IP e minuto, por conta e dia (banco), global por instância e teto diário de créditos. Configure também um limite de gasto no console da Anthropic.
+- **Aviso de privacidade** versionado (`defaults/privacidade.ts`): mudar o texto exige mudar a versão, e todos aceitam de novo. Sem aceite, chat e agente respondem 403 `PRIVACY_REQUIRED`.
+- **Dados enviados ao modelo:** a mensagem, o arquivo e um perfil resumido (sem chave Pix nem nome da pessoa).
+- **Retenção:** análises não confirmadas saem em 90 dias; conversas inativas, em 1 ano; sessões vencidas e contadores antigos também. Roda no boot e a cada 24 h; `POST /api/admin/retencao` dispara à mão.
+- **Direitos do titular:** `GET /api/account/export` exporta tudo em JSON; `DELETE /api/account` (`{password, confirmacao: "APAGAR"}`) apaga a conta e tudo dela, inclusive os arquivos. Apagar uma conversa apaga os arquivos e as análises não confirmadas dela.
 
-## Planos
+## API
 
-`GET /api/plans` (público), `GET/POST /api/subscription` e `POST /api/subscription/cancel`. Sem pagamento: o checkout é simulado (`provider = "mock"`) e o cancelamento volta ao Grátis na hora.
+Rotas em `src/routes/index.ts`, entradas validadas por zod em cada controller. Para testar: coleção em `postman/` (importe com o environment, rode **Login** primeiro) e corpos prontos em `examples/`.

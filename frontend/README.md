@@ -1,55 +1,85 @@
 # Emprio — frontend
 
-Next.js (App Router) com as telas do protótipo de design.
+Interface web do Emprio, o assistente de gestão para MEI. Next.js 16 (App Router) com JSX, sem TypeScript e sem biblioteca de UI: o visual vem do CSS próprio e dos tokens em `src/design/tokens.css`.
 
-```bash
-npm install
-npm run dev      # http://localhost:3000
-npm run build
-```
+## Stack
+
+- Next.js 16 (App Router), React 19, JavaScript (JSX).
+- CSS puro, com tokens em variáveis CSS. Fontes Geist e Geist Mono via `@fontsource`.
+- Sem estado global nem camada de dados: as telas falam com a API por `fetch` (`src/chat/api.js`).
+- Deploy na Vercel.
+
+## Rotas
 
 | Rota | Tela |
 |---|---|
-| `/` | Landing page (narrativa guiada pela rolagem) |
-| `/entrar` | Entrar, criar conta e recuperar acesso |
-| `/onboarding` | Primeiros passos |
-| `/app` | **Assistente de verdade**, ligado ao backend (`src/chat/`) |
-| `/prototipo` | Protótipo de design, todo simulado (`?tela=…` abre as seções) |
+| `/` | Landing page |
+| `/entrar` | Entrar |
+| `/criar-conta` | Criar conta |
+| `/esqueci-senha` | Pedir link de recuperação |
+| `/redefinir-senha` | Definir nova senha |
+| `/boas-vindas` | Primeiros passos (onboarding) |
+| `/app` | O produto, protegido por sessão |
 
-- `src/landing/`: a landing page.
-  - `Landing.jsx`: ordem das seções e os textos principais (componente de servidor).
-  - `compositions/`: cenas do Remotion (papelada, demonstração do produto, conferência).
-  - `scenes/`: liga a rolagem ao quadro do Remotion, sem interceptar o scroll. Durações em `scenes/config.js`.
-  - `sections/`: navegação, abertura, simulador do teto, confirmação, pessoas e chamada final.
-  - Com `prefers-reduced-motion` ou em telas baixas, as cenas viram imagens estáticas em sequência.
-- `src/screens/*.jsx`: uma tela por arquivo, com a marcação e a lógica. Foram geradas a partir do design e podem ser editadas.
-- `src/lib/dc-logic.js`: base que mantém `this.state` atualizado logo após `setState`.
+Dentro de `/app` a tela é escolhida por `?tela=`: `chat` (padrão), `painel`, `financas`, `documentos` e `conta`. Exemplo: `/app?tela=conta&plano=pro`.
 
-- Na landing, **"Começar grátis" vai direto para `/app`**. O link "Entrar" abre as telas de acesso.
-- `/entrar` e `/onboarding` mostram um aviso fixo de demonstração (`src/lib/SimulationShell.jsx`).
+O `src/proxy.js` (middleware do Next) manda `/app` para `/entrar?next=...` quando não existe o cookie `emprio_session`. Ele só confere a presença; quem valida a sessão é a API.
 
-## Assistente (`/app`)
+## Estrutura
 
-Precisa do backend rodando. O Next repassa `/api/*` para `BACKEND_URL` (padrão `http://localhost:3333`).
+```
+src/
+  app/          rotas (uma pasta por rota), layout.jsx, globals.css, icon.svg
+  landing/      landing page
+    Landing.jsx   ordem das seções (componente de servidor)
+    landing.css   estilos da landing
+    sections/     Nav, Statement, ProductTour, Month, Rio, DecisionLog,
+                  LimitSimulator, Inputs, People, Pocket, Pricing, Finale...
+    lib/motion.js hooks de rolagem e media query
+  chat/         o app e as telas de acesso
+    ChatApp.jsx   casca do /app: barra lateral, conversas, troca de tela
+    Panels.jsx, Records.jsx, Documentos.jsx, Plan.jsx   painel, finanças, documentos, conta
+    Answer.jsx, Mencoes.jsx   respostas da IA e @ para mencionar documentos
+    AuthShell.jsx, Login.jsx, Signup.jsx, Password.jsx, Onboarding.jsx, Privacy.jsx
+    api.js        cliente da API
+    *.css         estilos por área
+  design/       tokens.css (cores, tipo, espaço, movimento, componentes base) e Logo.jsx
+  proxy.js      proteção de /app
+public/img/     fotos da landing e do login, ícone
+```
+
+## Design system
+
+O guia está em [`DESIGN.md`](DESIGN.md) e a fonte de verdade é [`src/design/tokens.css`](src/design/tokens.css), importado uma vez em `src/app/layout.jsx`. O CSS de cada área só combina tokens; não cria cores, tamanhos nem curvas novas.
+
+## Proxy da API
+
+O navegador só fala com o Next. O `next.config.mjs` reescreve `/api/*` para `${BACKEND_URL}/api/*` (padrão `http://localhost:3333`), com `proxyTimeout` de 60 s para as respostas longas da IA. Como tudo é mesma origem, o cookie de sessão `emprio_session` é de primeira parte e não há CORS.
+
+## Rodando localmente
+
+Precisa do backend rodando (veja o README da raiz).
 
 ```bash
-cd backend && npm run local      # banco local; usa a chave do backend/.env
-cd frontend && npm run dev
+cd backend && npm run local     # API em http://localhost:3333
+cd frontend
+npm install
+npm run dev                     # http://localhost:3000
 ```
-"Resetar demo" aparece só em desenvolvimento e com `ADMIN_TOKEN` definido no ambiente do **frontend** (o mesmo valor do backend), em `frontend/.env.local`.
 
-**Continua simulado:** login, onboarding e `/prototipo`.
+Outros scripts: `npm run build` e `npm start`.
+
+## Variáveis de ambiente
+
+| Variável | Uso |
+|---|---|
+| `BACKEND_URL` | URL do backend, sem barra no final. Lida no build/start pelo `next.config.mjs`. Padrão `http://localhost:3333`. |
+| `NEXT_PUBLIC_SITE_URL` | (opcional) URL pública do site, base dos metadados Open Graph. Na Vercel cai em `VERCEL_PROJECT_PRODUCTION_URL`. |
+
+Para desenvolvimento use `frontend/.env.local` (ignorado pelo git).
 
 ## Deploy na Vercel
 
-1. Importe o repositório e defina **Root Directory = `frontend`** (Settings > General). Framework: Next.js; build e saída padrão.
-2. Em Settings > Environment Variables (Production e Preview), defina:
-
-| Variável | Valor |
-|---|---|
-| `BACKEND_URL` | URL de produção do backend, sem barra no final (ex.: `https://api.exemplo.com.br`). O `next.config.mjs` repassa `/api/*` para ela; sem isso aponta para `http://localhost:3333` e nada funciona. |
-| `NEXT_PUBLIC_SITE_URL` | (opcional) URL pública do site, usada nos links de compartilhamento (Open Graph). Na Vercel cai em `VERCEL_PROJECT_PRODUCTION_URL`. |
-| `ADMIN_TOKEN` | (opcional) só para o "Resetar demo"; não defina em produção. |
-
-3. O backend precisa aceitar o domínio da Vercel (CORS/cookies) e servir `/api/*`. O cookie de sessão é `emprio_session`; o `src/proxy.js` redireciona `/app` sem ele para `/entrar`.
-4. `BACKEND_URL` é lida no build (rewrites); mudou o valor, faça um novo deploy.
+1. Importe o repositório e defina **Root Directory = `frontend`**. Framework Next.js, build e saída padrão.
+2. Em Settings > Environment Variables (Production e Preview) defina `BACKEND_URL` com a URL de produção do backend. Sem ela o proxy aponta para `localhost` e nada funciona. Mudou o valor? Faça um novo deploy, pois os rewrites são resolvidos no build.
+3. O backend precisa servir `/api/*` e emitir o cookie `emprio_session`.

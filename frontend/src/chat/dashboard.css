@@ -107,7 +107,7 @@
 
 /* Botões do painel (pílulas como na landing) */
 .d-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px; border: 0; border-radius: var(--e-r-pill); background: var(--e-ink); color: #fff; font: 500 14px/1 var(--e-font); letter-spacing: -.01em; white-space: nowrap; text-decoration: none; cursor: pointer; }
-.d-btn-sec, .d-btn-light { background: transparent; color: var(--e-ink); box-shadow: inset 0 0 0 1px var(--e-line-strong); }
+.d-btn-sec { background: transparent; color: var(--e-ink); box-shadow: inset 0 0 0 1px var(--e-line-strong); }
 .d-btn-sm { height: 30px; padding: 0 12px; font-size: 13px; }
 .d-btn:disabled { opacity: .45; cursor: default; }
 .d-link { flex: none; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 0; font: 500 14px var(--e-font); color: var(--e-ink); cursor: pointer; text-decoration: none; }
@@ -268,8 +268,6 @@
 .d-rowbtns { display: inline-flex; align-items: center; gap: 2px; flex: none; }
 .d-del.d-edit:hover:not(:disabled) { background: rgba(18, 17, 16, .06); color: var(--e-ink); }
 .d-head-end { display: inline-flex; align-items: center; gap: 12px; }
-.d-subhead { margin-top: 8px; align-items: center; }
-.d-subhead h3 { margin: 0; }
 .d-emptybox { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 8px 0 4px; }
 .d-card .d-list > .d-emptybox { padding-inline: var(--d-pad); }
 .d-welcome { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; background: var(--e-brand-tint); box-shadow: none; }

@@ -1,7 +1,20 @@
 node_modules
 dist
+coverage
+*.log
+.DS_Store
+
+# Segredos
 .env
-.data
-.data-demo
-eval/resultados
+.env.*
+!.env.example
+
+# Dados locais (PGlite e arquivos do driver local)
+.data*
 .data-uploads
+
+# Saídas de eval e rascunhos
+eval/resultados
+tmp
+scratch
+*.tmp
