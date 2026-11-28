@@ -1,6 +1,6 @@
-// src/engines/treasury.ts — FLOW-03 §5. Determinístico, sem new Date(): `now` é injetado.
+// src/engines/treasury.ts — FLOW-03 §5. Determinístico. `params` e `now` são injetados.
 import type { Bps, Cents, ISODate, LedgerSnapshot, LimitLevel, LimitStatus, SelicSimulation, TipoAtividadeMei } from "../contracts/index.js";
-import { SALARIO_MINIMO, TETO_MEI_ANUAL, TETO_MEI_MENSAL_PROPORCIONAL, DAS_ISS, DAS_ICMS } from "../config/fiscal.js";
+import type { Params } from "../defaults/parameters.js";
 
 const ano = (d: ISODate) => Number(d.slice(0, 4));
 const mes = (d: ISODate) => Number(d.slice(5, 7));
@@ -8,6 +8,9 @@ const mes = (d: ISODate) => Number(d.slice(5, 7));
 export function computeAnnualRevenue(ledger: LedgerSnapshot, anoRef: number): Cents {
   return ledger.notas.filter((n) => ano(n.dataEmissao) === anoRef).reduce((s, n) => s + n.valor, 0);
 }
+
+const LEVEL_ORDER: LimitLevel[] = ["OK", "ATENCAO", "CRITICO", "EXCEDIDO_ATE_20", "EXCEDIDO_ACIMA_20"];
+const levelRank = (l: LimitLevel) => LEVEL_ORDER.indexOf(l);
 
 function levelOf(x: Cents, teto: Cents): LimitLevel {
   if (x * 100 < teto * 80) return "OK";
@@ -18,7 +21,8 @@ function levelOf(x: Cents, teto: Cents): LimitLevel {
 }
 
 export function formatBrl(c: Cents): string {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(c / 100);
+  // Espaço comum (não o NBSP do Intl) para o texto copiável bater com a spec.
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(c / 100).replace(/\u00a0/g, " ");
 }
 
 export function formatBps(bps: Bps): string {
@@ -28,12 +32,16 @@ export function formatBps(bps: Bps): string {
 const LEVEL_TEXT: Record<LimitLevel, string> = {
   OK: "OK", ATENCAO: "ATENÇÃO", CRITICO: "CRÍTICO", EXCEDIDO_ATE_20: "EXCEDIDO", EXCEDIDO_ACIMA_20: "EXCEDIDO +20%",
 };
+export const LEVEL_PT = LEVEL_TEXT;
 
-export function computeLimitStatus(p: { acumulado: Cents; ano: number; dataAbertura: ISODate; now: ISODate }): LimitStatus {
+export function computeLimitStatus(p: {
+  acumulado: Cents; ano: number; dataAbertura: ISODate; now: ISODate;
+  params: Pick<Params, "tetoMeiAnual" | "tetoMeiMensalProporcional">;
+}): LimitStatus {
   const anoAb = ano(p.dataAbertura);
   const mesAb = mes(p.dataAbertura);
   const mesesAtivos = anoAb === p.ano ? 12 - mesAb + 1 : 12;
-  const teto = anoAb === p.ano ? TETO_MEI_MENSAL_PROPORCIONAL * mesesAtivos : TETO_MEI_ANUAL;
+  const teto = anoAb === p.ano ? p.params.tetoMeiMensalProporcional * mesesAtivos : p.params.tetoMeiAnual;
   const anoNow = ano(p.now);
   const mesNow = mes(p.now);
   const mesesDecorridos =
@@ -46,39 +54,34 @@ export function computeLimitStatus(p: { acumulado: Cents; ano: number; dataAbert
   const level = levelOf(p.acumulado, teto);
   const projecaoLevel = levelOf(projecaoAnual, teto);
 
-  let mensagem: string;
   const pct = formatBps(pctBps);
+  let mensagem: string;
   switch (level) {
-    case "OK":
-      mensagem = `Você usou ${pct} do teto MEI. Saldo de ${formatBrl(saldo)} até 31/12.`; break;
-    case "ATENCAO":
-      mensagem = `Atenção: ${pct} do teto MEI. Restam ${formatBrl(saldo)}. Planeje as próximas notas.`; break;
-    case "CRITICO":
-      mensagem = `Risco crítico: ${pct} do teto MEI. Restam ${formatBrl(saldo)}. Passar de ${formatBrl(teto)} leva ao desenquadramento.`; break;
-    case "EXCEDIDO_ATE_20":
-      mensagem = `Teto excedido em ${formatBrl(-saldo)}. Desenquadramento a partir de 1º/01/${p.ano + 1}, com DAS complementar sobre o excesso.`; break;
-    case "EXCEDIDO_ACIMA_20":
-      mensagem = `Teto excedido em mais de 20% (${formatBrl(-saldo)}). Desenquadramento retroativo a 1º/01/${p.ano}. Procure um contador imediatamente.`; break;
+    case "OK": mensagem = `Você usou ${pct} do teto MEI. Saldo de ${formatBrl(saldo)} até 31/12.`; break;
+    case "ATENCAO": mensagem = `Atenção: ${pct} do teto MEI. Restam ${formatBrl(saldo)}. Planeje as próximas notas.`; break;
+    case "CRITICO": mensagem = `Risco crítico: ${pct} do teto MEI. Restam ${formatBrl(saldo)}. Passar de ${formatBrl(teto)} leva ao desenquadramento.`; break;
+    case "EXCEDIDO_ATE_20": mensagem = `Teto excedido em ${formatBrl(-saldo)}. Desenquadramento a partir de 1º/01/${p.ano + 1}, com DAS complementar sobre o excesso.`; break;
+    case "EXCEDIDO_ACIMA_20": mensagem = `Teto excedido em mais de 20% (${formatBrl(-saldo)}). Desenquadramento retroativo a 1º/01/${p.ano}. Procure um contador imediatamente.`; break;
   }
-  if (projecaoLevel !== level && levelRank(projecaoLevel) > levelRank(level)) {
+  if (levelRank(projecaoLevel) > levelRank(level)) {
     mensagem += ` No ritmo atual você fecha o ano em ${formatBrl(projecaoAnual)} (${LEVEL_TEXT[projecaoLevel]}).`;
   }
   return { ano: p.ano, teto, acumulado: p.acumulado, saldo, pctBps, level, projecaoAnual, projecaoLevel, mensagem };
 }
 
-const LEVEL_ORDER: LimitLevel[] = ["OK", "ATENCAO", "CRITICO", "EXCEDIDO_ATE_20", "EXCEDIDO_ACIMA_20"];
-const levelRank = (l: LimitLevel) => LEVEL_ORDER.indexOf(l);
-
-export function dasMensal(tipo: TipoAtividadeMei, salarioMinimo: Cents = SALARIO_MINIMO): Cents {
-  const inss = Math.round(salarioMinimo * 0.05);
-  if (tipo === "SERVICOS") return inss + DAS_ISS;
-  if (tipo === "COMERCIO_INDUSTRIA") return inss + DAS_ICMS;
-  return inss + DAS_ISS + DAS_ICMS;
+export function dasMensal(tipo: TipoAtividadeMei, params: Pick<Params, "salarioMinimo" | "dasIss" | "dasIcms">): Cents {
+  const inss = Math.round(params.salarioMinimo * 0.05);
+  if (tipo === "SERVICOS") return inss + params.dasIss;
+  if (tipo === "COMERCIO_INDUSTRIA") return inss + params.dasIcms;
+  return inss + params.dasIss + params.dasIcms;
 }
 
-export function aporteSugerido(p: { acumulado: Cents; now: ISODate; pctPoupanca: number; tipo: TipoAtividadeMei }): Cents {
+export function aporteSugerido(p: {
+  acumulado: Cents; now: ISODate; pctPoupanca: number; tipo: TipoAtividadeMei;
+  params: Pick<Params, "salarioMinimo" | "dasIss" | "dasIcms">;
+}): Cents {
   const fatMedio = Math.round(p.acumulado / mes(p.now));
-  return dasMensal(p.tipo) + Math.round(fatMedio * p.pctPoupanca);
+  return dasMensal(p.tipo, p.params) + Math.round(fatMedio * p.pctPoupanca);
 }
 
 function irRate(dias: number): number {

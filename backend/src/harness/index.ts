@@ -1,10 +1,9 @@
 // src/harness/index.ts — o Harness decide. O loop (agent/) só orquestra; toda regra mora aqui.
 import type {
   AgentRunResponse, AuditInput, AuditOutcome, AlertaVedacao, CasoTipo, CnaeEntry, Deliverable, DespesaRegistrada,
-  ExtractionInput, GuardResult, HarnessContext, HarnessDecision, LedgerDelta, NormalizedExtraction,
+  ExtractionInput, GuardResult, HarnessDecision, LedgerDelta, NormalizedExtraction,
   NotaRegistrada, RunState, SyncInput, ToolName, LimitStatus, Cents,
 } from "../contracts/index.js";
-import { CNAES_PERMITIDOS } from "../data/cnae-table.js";
 import { classifyDoc, toCents } from "./validators.js";
 import { TOOL_SCHEMAS } from "./schemas.js";
 import {
@@ -15,6 +14,7 @@ import { addDias } from "../engines/dates.js";
 import { buildEspelhoNfse } from "../engines/espelho.js";
 import { buildPeticaoIss, buildPlanoDas, classificarNotificacao } from "../engines/legal.js";
 import { computeAnnualRevenue, computeLimitStatus, formatBrl } from "../engines/treasury.js";
+import type { RunContext } from "./context.js";
 
 const TOOLS: ToolName[] = ["classify_and_extract_document", "audit_rio_fiscal_compliance", "sync_crm_and_treasury"];
 
@@ -54,7 +54,7 @@ export function normalizeExtraction(input: ExtractionInput): NormalizedExtractio
 }
 
 // ───────── Dispatcher ─────────
-export function handleToolCall(tool: string, input: unknown, ctx: HarnessContext): HarnessDecision {
+export function handleToolCall(tool: string, input: unknown, ctx: RunContext): HarnessDecision {
   if (!(TOOLS as string[]).includes(tool)) {
     const r = fail("SchemaGuard", "UNKNOWN_TOOL", "CORRECTABLE", `Ferramenta desconhecida: ${tool}`,
       `A ferramenta ${tool} não existe. Use uma destas: ${TOOLS.join(", ")}.`);
@@ -85,10 +85,10 @@ function passed(tool: string, results: GuardResult[], state: RunState, content: 
 }
 
 // ───────── Ferramenta 1: extração ─────────
-function handleExtract(input: ExtractionInput, ctx: HarnessContext): HarnessDecision {
+function handleExtract(input: ExtractionInput, ctx: RunContext): HarnessDecision {
   const tool: ToolName = "classify_and_extract_document";
   const results: GuardResult[] = [
-    ...mathIntegrityGuard(input),
+    ...mathIntegrityGuard(input, ctx.rules.params.mathToleranceCents),
     cpfCnpjGuard(input),
     legalCitationGuard(input.descricao_fatos, "descricao_fatos"),
   ];
@@ -110,7 +110,7 @@ const RECEITA: CasoTipo = "NOTA_SERVICO_RECEITA";
 const DESPESA: CasoTipo = "NOTA_INSUMO_DESPESA";
 const NOTIF: CasoTipo = "NOTIFICACAO_DEFESA_FISCAL";
 
-function handleAudit(input: AuditInput, ctx: HarnessContext): HarnessDecision {
+function handleAudit(input: AuditInput, ctx: RunContext): HarnessDecision {
   const tool: ToolName = "audit_rio_fiscal_compliance";
   const e = ctx.state.extraction;
   if (!e) {
@@ -134,16 +134,19 @@ function handleAudit(input: AuditInput, ctx: HarnessContext): HarnessDecision {
 
   // Receita: barreira de vedação primeiro (HARD_STOP), depois a tabela de CNAEs (CORRECTABLE).
   const rawText = [ctx.rawInputText, e.descricaoFatos, input.descricao_atividade].join("\n");
-  const boundary = meiLegalBoundaryGuard({ cnae: input.cnae_sugerido, rawText });
+  const boundary = meiLegalBoundaryGuard({
+    cnae: input.cnae_sugerido, rawText,
+    cnaesVedados: ctx.rules.cnaesVedados, palavrasVedadas: ctx.rules.palavrasVedadas,
+  });
   if (boundary.hard) {
     const hardStop = boundary.hard as Extract<GuardResult, { ok: false }>;
     const nextState: RunState = { ...ctx.state, hardStop };
     return { tool, status: "HARD_STOP", guardResults: [hardStop], toolResultContent: hardStop.feedbackToModel, isError: true, nextState };
   }
-  const tableCheck = meiCnaeTableGuard(input.cnae_sugerido);
+  const tableCheck = meiCnaeTableGuard(input.cnae_sugerido, ctx.rules.cnaesPermitidos);
   if (!tableCheck.ok) return blocked(tool, [tableCheck], ctx.state, tool);
 
-  const cnae: CnaeEntry = CNAES_PERMITIDOS.find((c) => c.cnae === input.cnae_sugerido)!;
+  const cnae: CnaeEntry = ctx.rules.cnaesPermitidos.find((c) => c.cnae === input.cnae_sugerido)!;
   const audit: AuditOutcome = { enquadramento: "PERMITIDO", cnae, notificacaoTipo: null, argumentoFatos: null };
   return passed(tool, [tableCheck], { ...ctx.state, audit }, {
     enquadramento: "PERMITIDO", cnae: cnae.cnae, ocupacao: cnae.ocupacao,
@@ -151,7 +154,7 @@ function handleAudit(input: AuditInput, ctx: HarnessContext): HarnessDecision {
 }
 
 // ───────── Ferramenta 3: sincronização (ledger + tesouraria) ─────────
-function handleSync(input: SyncInput, ctx: HarnessContext): HarnessDecision {
+function handleSync(input: SyncInput, ctx: RunContext): HarnessDecision {
   const tool: ToolName = "sync_crm_and_treasury";
   const e = ctx.state.extraction;
   if (!e) {
@@ -163,8 +166,8 @@ function handleSync(input: SyncInput, ctx: HarnessContext): HarnessDecision {
     return blocked(tool, [fail("SchemaGuard", "ORDER_AUDIT_FIRST", "CORRECTABLE",
       "Sync chamado antes da auditoria", "Chame audit_rio_fiscal_compliance antes de registrar a receita.")], ctx.state, tool);
   }
-  const { results, vencimentoDias } = crossStepGuard(input, e);
-  const notes = vencimentoDias !== (input.vencimento_dias ?? 7) ? [ok("CrossStepConsistencyGuard", "vencimento fora de 0..90; usando 7 dias")] : [];
+  const { results, vencimentoDias } = crossStepGuard(input, e, ctx.rules.params.vencimentoPadraoDias);
+  const notes = vencimentoDias !== (input.vencimento_dias ?? ctx.rules.params.vencimentoPadraoDias) ? [ok("CrossStepConsistencyGuard", `vencimento fora de 0..90; usando ${vencimentoDias} dias`)] : [];
   if (results.some((r) => !r.ok)) return blocked(tool, results, ctx.state, tool);
   return passed(tool, [...results, ...notes], { ...ctx.state, sync: { acao: input.acao, vencimentoDias } }, {
     acao: input.acao, valor_total_reais: input.valor_total,
@@ -186,14 +189,14 @@ export function isRunComplete(state: RunState): boolean {
 // ───────── Entregável + ledgerDelta ─────────
 type Final = Pick<AgentRunResponse, "status" | "deliverable" | "ledgerDelta"> & { errorMessage?: string };
 
-export function finalizeRun(ctx: HarnessContext): Final {
-  const { state, runId, profile, ledger, now } = ctx;
+export function finalizeRun(ctx: RunContext): Final {
+  const { state, runId, profile, ledger, now, rules } = ctx;
   const acumulado = computeAnnualRevenue(ledger, ledger.ano);
 
   if (state.hardStop) {
     const termos = (state.hardStop.details?.termos as string[] | undefined) ?? [];
     const valor = state.extraction?.valorTotal ?? null;
-    const impacto = computeLimitStatus({
+    const impacto = computeLimitStatus({ params: rules.params, 
       acumulado: acumulado + (valor ?? 0), ano: ledger.ano, dataAbertura: profile.dataAbertura, now,
     });
     const alerta: AlertaVedacao = {
@@ -226,13 +229,14 @@ export function finalizeRun(ctx: HarnessContext): Final {
     const { competenciasSimei, competenciasTotais } = classificarNotificacao(e, profile);
     if (tipo === "ISS_AVULSO_MEI") {
       const { peticao, textoCopiavel } = buildPeticaoIss({
-        extraction: e, profile, audit: { argumentoFatos: state.audit?.argumentoFatos ?? null, notificacaoTipo: tipo },
+        extraction: e, profile, argumentoFatos: state.audit?.argumentoFatos ?? null,
         competenciasSimei, competenciasTotais, now,
+        legalBasis: rules.legalBasis, fundamentos: rules.peticaoIssFundamentos, params: rules.params,
       });
       return { status: "COMPLETED", deliverable: { kind: "PETICAO_ADMINISTRATIVA", peticao, textoCopiavel }, ledgerDelta: null };
     }
     if (tipo === "DAS_EM_ATRASO") {
-      const { plano, textoCopiavel } = buildPlanoDas({ competencias: e.competencias, profile, now });
+      const { plano, textoCopiavel } = buildPlanoDas({ competencias: e.competencias, profile, now, params: rules.params });
       return { status: "COMPLETED", deliverable: { kind: "PLANO_REGULARIZACAO_DAS", plano, textoCopiavel }, ledgerDelta: null };
     }
     const msg = tipo === "OUTRO" || !tipo
@@ -242,10 +246,10 @@ export function finalizeRun(ctx: HarnessContext): Final {
   }
 
   const valor: Cents = e.valorTotal ?? 0;
-  const limitBefore: LimitStatus = computeLimitStatus({ acumulado, ano: ledger.ano, dataAbertura: profile.dataAbertura, now });
+  const limitBefore: LimitStatus = computeLimitStatus({ params: rules.params,  acumulado, ano: ledger.ano, dataAbertura: profile.dataAbertura, now });
   const limitAfter: LimitStatus = e.caso === DESPESA
     ? limitBefore
-    : computeLimitStatus({ acumulado: acumulado + valor, ano: ledger.ano, dataAbertura: profile.dataAbertura, now });
+    : computeLimitStatus({ params: rules.params,  acumulado: acumulado + valor, ano: ledger.ano, dataAbertura: profile.dataAbertura, now });
 
   if (e.caso === DESPESA) {
     const despesa: DespesaRegistrada = {
@@ -261,7 +265,7 @@ export function finalizeRun(ctx: HarnessContext): Final {
   // Receita: espelho NFS-e
   const cnae = state.audit?.cnae;
   if (!cnae) return { status: "NEEDS_REVIEW", deliverable: null, ledgerDelta: null, errorMessage: "CNAE não validado." };
-  const vencimentoDias = state.sync?.vencimentoDias ?? 7;
+  const vencimentoDias = state.sync?.vencimentoDias ?? ctx.rules.params.vencimentoPadraoDias;
   const { espelho, textoCopiavel } = buildEspelhoNfse({ runId, extraction: e, cnae, profile, now, valorServico: valor });
   const nota: NotaRegistrada = {
     id: "n_" + runId, runId, dataEmissao: now,
