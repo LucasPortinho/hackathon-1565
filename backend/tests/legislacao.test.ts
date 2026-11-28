@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { COMPARATIVO_MEI, parcelaFixaDas, receitaConsideradaNano, regrasMeiPorAno } from "../src/data/legislacao.js";
-import { TETO_MEI_ANUAL, TETO_MEI_MENSAL_PROPORCIONAL } from "../src/config/fiscal.js";
+import { PARAM_DEFAULTS } from "../src/defaults/parameters.js";
+const { tetoMeiAnual: TETO_MEI_ANUAL, tetoMeiMensalProporcional: TETO_MEI_MENSAL_PROPORCIONAL } = PARAM_DEFAULTS;
 
 describe("legislação do MEI por ano (LC 123 x LC 214 x LC 238)", () => {
-  it("2026 continua com as regras atuais e bate com config/fiscal", () => {
+  it("2026 continua com as regras atuais e bate com defaults/parameters", () => {
     const r = regrasMeiPorAno(2026);
     expect(r).toMatchObject({ regime: "ATUAL", tetoAnual: TETO_MEI_ANUAL, tetoMensalInicioAtividade: TETO_MEI_MENSAL_PROPORCIONAL, maxEmpregados: 1 });
     expect(r.parcelas).toMatchObject({ icms: 100, iss: 500, cbs: 0, ibs: 0 });
