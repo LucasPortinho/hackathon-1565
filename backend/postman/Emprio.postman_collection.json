@@ -1,0 +1,853 @@
+{
+  "info": {
+    "name": "Emprio Backend",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Teste manual da API do Emprio. Importe junto com o environment."
+  },
+  "item": [
+    {
+      "name": "1. Saúde e cenários",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Cenários da demo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/scenarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "scenarios"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Agente (workflow)",
+      "item": [
+        {
+          "name": "Caso 1 - Espelho NFS-e (replay)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/agent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "agent"
+              ]
+            },
+            "description": "Roteiro offline (replay). Não precisa de chave.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"input\": {\n    \"kind\": \"text\",\n    \"text\": \"ORÇAMENTO / RECIBO DE SERVIÇO Nº 0142 — Botafogo, 28/11/2026\\nPrestador: RAFAEL SOUZA INSTALACOES ELETRICAS — CNPJ 48.173.629/0001-60\\nCliente: Bar e Restaurante Sabor de Botafogo Ltda — CNPJ 37.291.584/0001-01\\nRua Voluntários da Pátria, Botafogo, Rio de Janeiro/RJ\\n1) Mão de obra — troca do quadro de distribuição ........ 1 x R$ 650,00 = R$ 650,00\\n2) Substituição de tomadas 20A ........................... 6 x R$ 50,00 = R$ 300,00\\n3) Disjuntores DIN e material elétrico .................... 1 x R$ 250,00 = R$ 250,00\\n   desc. pagamento à vista ................................................ - R$ 50,00\\nTOTAL A PAGAR: R$ 1.150,00\\nServiço: instalação e manutenção elétrica em estabelecimento comercial.\"\n  },\n  \"mode\": \"replay\",\n  \"scenarioId\": \"CASO_1_SOMA_AUTOCORRECAO\",\n  \"now\": \"2026-11-28\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Caso 2 - Defesa ISS (replay)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/agent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "agent"
+              ]
+            },
+            "description": "Roteiro offline (replay). Não precisa de chave.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"input\": {\n    \"kind\": \"text\",\n    \"text\": \"PREFEITURA DA CIDADE DO RIO DE JANEIRO — SECRETARIA MUNICIPAL DE FAZENDA\\nNOTIFICAÇÃO DE LANÇAMENTO DE ISS Nº 2026/004417\\nContribuinte: RAFAEL SOUZA INSTALACOES ELETRICAS — CNPJ 48.173.629/0001-60\\nEndereço: Centro, Rio de Janeiro/RJ\\nFica V.Sa. notificada do lançamento do Imposto Sobre Serviços referente às competências\\n03/2026 a 08/2026, apurado sobre receita de serviços de instalação elétrica.\\nBase de cálculo: R$ 18.400,00 · Alíquota: 5% · Imposto: R$ 920,00 · Multa: R$ 184,00\\nTotal devido: R$ 1.104,00\\nData de ciência: 10/11/2026. Prazo para pagamento ou impugnação: 30 dias da ciência.\"\n  },\n  \"mode\": \"replay\",\n  \"scenarioId\": \"CASO_2_DEFESA_ISS\",\n  \"now\": \"2026-11-28\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Caso 3 - Vedado ao MEI (replay)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/agent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "agent"
+              ]
+            },
+            "description": "Roteiro offline (replay). Não precisa de chave.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"input\": {\n    \"kind\": \"text\",\n    \"text\": \"Mensagem do cliente (WhatsApp): \\\"Rafael, a Construtora Atlântica Barra Ltda\\n(CNPJ 84.610.295/0001-08) quer fechar com você o projeto elétrico completo e o laudo técnico\\nde engenharia, com ART, da obra na Barra da Tijuca. Valor fechado: R$ 15.000,00.\\nConsegue emitir a nota ainda essa semana?\\\"\"\n  },\n  \"mode\": \"replay\",\n  \"scenarioId\": \"CASO_3_VEDADA_TETO\",\n  \"now\": \"2026-11-28\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Caso 1 - LIVE com Haiku (precisa ANTHROPIC_API_KEY)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/agent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "agent"
+              ]
+            },
+            "description": "Sem chave ou se o live falhar, cai para replay e devolve fallbackReason.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"input\": {\n    \"kind\": \"text\",\n    \"text\": \"ORÇAMENTO / RECIBO DE SERVIÇO Nº 0142 — Botafogo, 28/11/2026\\nPrestador: RAFAEL SOUZA INSTALACOES ELETRICAS — CNPJ 48.173.629/0001-60\\nCliente: Bar e Restaurante Sabor de Botafogo Ltda — CNPJ 37.291.584/0001-01\\nRua Voluntários da Pátria, Botafogo, Rio de Janeiro/RJ\\n1) Mão de obra — troca do quadro de distribuição ........ 1 x R$ 650,00 = R$ 650,00\\n2) Substituição de tomadas 20A ........................... 6 x R$ 50,00 = R$ 300,00\\n3) Disjuntores DIN e material elétrico .................... 1 x R$ 250,00 = R$ 250,00\\n   desc. pagamento à vista ................................................ - R$ 50,00\\nTOTAL A PAGAR: R$ 1.150,00\\nServiço: instalação e manutenção elétrica em estabelecimento comercial.\"\n  },\n  \"mode\": \"live\",\n  \"scenarioId\": \"CASO_1_SOMA_AUTOCORRECAO\",\n  \"now\": \"2026-11-28\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Erro: replay sem scenarioId (espera 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/agent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "agent"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"input\": {\n    \"kind\": \"text\",\n    \"text\": \"x\"\n  },\n  \"mode\": \"replay\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Runs - lista",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/runs?limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Run - detalhe (troque :runId)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/runs/:runId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs",
+                ":runId"
+              ]
+            },
+            "description": "Troque :runId por um id vindo de Runs - lista."
+          }
+        },
+        {
+          "name": "Audit Trail - placar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/audit/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit",
+                "summary"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Ledger e tesouraria",
+      "item": [
+        {
+          "name": "Ledger do ano",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ledger?ano=2026",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ledger"
+              ],
+              "query": [
+                {
+                  "key": "ano",
+                  "value": "2026"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Marcar nota como paga (s11)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ledger/notas/s11/pagar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ledger",
+                "notas",
+                "s11",
+                "pagar"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Teto MEI (limite)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/treasury/limit?now=2026-11-28",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "treasury",
+                "limit"
+              ],
+              "query": [
+                {
+                  "key": "now",
+                  "value": "2026-11-28"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "DAS mensal",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/treasury/das",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "treasury",
+                "das"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Aporte sugerido",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/treasury/aporte?now=2026-11-28",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "treasury",
+                "aporte"
+              ],
+              "query": [
+                {
+                  "key": "now",
+                  "value": "2026-11-28"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Simulação Selic (12 meses)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/treasury/selic?meses=12",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "treasury",
+                "selic"
+              ],
+              "query": [
+                {
+                  "key": "meses",
+                  "value": "12"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. CRM",
+      "item": [
+        {
+          "name": "Carteira de clientes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/crm/clients?now=2026-11-28",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "crm",
+                "clients"
+              ],
+              "query": [
+                {
+                  "key": "now",
+                  "value": "2026-11-28"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Cobrança WhatsApp - Academia",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/crm/clients/53729061000150/cobranca?now=2026-11-28",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "crm",
+                "clients",
+                "53729061000150",
+                "cobranca"
+              ],
+              "query": [
+                {
+                  "key": "now",
+                  "value": "2026-11-28"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Perfil e settings",
+      "item": [
+        {
+          "name": "Perfil - ler",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profile"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Settings - ler",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Settings - alterar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pctPoupanca\": 0.15,\n  \"chaosCaso1\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Settings - voltar à data real",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"demoNow\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Configuração editável (sem redeploy)",
+      "item": [
+        {
+          "name": "Config - ler tudo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "config"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Parâmetro - alterar teto",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/config/parameters/tetoMeiAnual",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "config",
+                "parameters",
+                "tetoMeiAnual"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 8100000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Parâmetro - inválido (espera 400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/config/parameters/maxSteps",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "config",
+                "parameters",
+                "maxSteps"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Termo vedado - desativar 'engenharia'",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/config/restricted-terms/engenharia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "config",
+                "restricted-terms",
+                "engenharia"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Termo vedado - reativar 'engenharia'",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/config/restricted-terms/engenharia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "config",
+                "restricted-terms",
+                "engenharia"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prompt do sistema - alterar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/config/prompts/system",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "config",
+                "prompts",
+                "system"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": \"Você é o operador fiscal do Emprio. Use as ferramentas.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CNAE - incluir permitido (/ vira %2F)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/config/cnaes/9602-5%2F03",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "config",
+                "cnaes",
+                "9602-5%2F03"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"PERMITIDO\",\n  \"ocupacao\": \"Massagista\",\n  \"itemLc116\": \"6.01\",\n  \"descricaoServico\": \"Massagem\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CNAE - remover",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/config/cnaes/9602-5%2F03",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "config",
+                "cnaes",
+                "9602-5%2F03"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Demo",
+      "item": [
+        {
+          "name": "Resetar demo (volta ao seed)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/demo/reset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "reset"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    }
+  ]
+}

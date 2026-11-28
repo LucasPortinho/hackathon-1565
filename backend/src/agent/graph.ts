@@ -2,12 +2,12 @@
 // Nós: model (Haiku) → tools (cada tool_use passa pelo Harness) → finalize (entregável + trace).
 // O loop não valida nada: toda decisão é de harness.handleToolCall.
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
-import type { AgentRunRequest, AgentRunResponse, AuditEvent, HarnessContext, LedgerSnapshot, MeiProfile, ToolName } from "../contracts/index.js";
-import { MAX_BLOCKED_ATTEMPTS_PER_TOOL, MAX_STEPS, MODEL_ID } from "../config/fiscal.js";
+import type { AgentRunRequest, AgentRunResponse, AuditEvent, LedgerSnapshot, MeiProfile, ToolName } from "../contracts/index.js";
+import type { Rules } from "../rules/types.js";
+import type { RunContext } from "../harness/context.js";
 import { handleToolCall, initialRunState, isRunComplete, finalizeRun } from "../harness/index.js";
 import { decisionToEvents, finalEvents } from "../harness/trace.js";
-import { SYSTEM_PROMPT } from "./prompt.js";
-import { TOOLS } from "./tools.js";
+import { buildTools } from "./tools.js";
 import { applyMathDrift } from "./fault.js";
 import type { AnthropicMessageLike, ContentBlock, ModelClient } from "./model.js";
 
@@ -23,7 +23,7 @@ const TOOL_CALL_TITLE: Record<ToolName, string> = {
 
 const GraphState = Annotation.Root({
   messages: Annotation<Message[]>({ reducer: (_a, b) => b, default: () => [] }),
-  ctx: Annotation<HarnessContext>({ reducer: (_a, b) => b }),
+  ctx: Annotation<RunContext>({ reducer: (_a, b) => b }),
   trace: Annotation<AuditEvent[]>({ reducer: (a, b) => [...a, ...b], default: () => [] }),
   step: Annotation<number>({ reducer: (_a, b) => b, default: () => 0 }),
   pendingToolUses: Annotation<ToolUse[]>({ reducer: (_a, b) => b, default: () => [] }),
@@ -33,6 +33,7 @@ const GraphState = Annotation.Root({
 });
 
 export interface RunDeps {
+  rules: Rules;
   model: ModelClient;
   now: string;
   runId: string;
@@ -61,20 +62,22 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
   const usage = { modelCalls: 0, inputTokens: 0, outputTokens: 0 };
   const tsMs = () => clock() - startedAt;
 
-  const initialCtx: HarnessContext = {
-    runId, profile: req.profile, ledger: req.ledger as LedgerSnapshot, now: deps.now, rawInputText, state: initialRunState(),
+  const rules = deps.rules;
+  const tools = buildTools(rules);
+  const initialCtx: RunContext = {
+    runId, profile: req.profile, ledger: req.ledger as LedgerSnapshot, now: deps.now, rawInputText, state: initialRunState(), rules,
   };
 
   const modelNode = async (s: typeof GraphState.State): Promise<Partial<typeof GraphState.State>> => {
     const step = s.step + 1;
-    if (step > MAX_STEPS) return { step, pendingToolUses: [], stepLimitHit: true };
+    if (step > rules.params.maxSteps) return { step, pendingToolUses: [], stepLimitHit: true };
 
     const resp: AnthropicMessageLike = await deps.model.createMessage({
-      model: MODEL_ID,
-      max_tokens: 1500,
+      model: rules.params.modelId,
+      max_tokens: rules.params.maxTokens,
       temperature: 0,
-      system: SYSTEM_PROMPT,
-      tools: TOOLS,
+      system: rules.prompts.system,
+      tools,
       tool_choice: step === 1 ? { type: "tool", name: "classify_and_extract_document" } : { type: "auto" },
       messages: s.messages,
     });
@@ -171,7 +174,7 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
   const afterTools = (s: typeof GraphState.State) => {
     const st = s.ctx.state;
     const exceeded = (Object.keys(st.blockedAttempts) as ToolName[]).some(
-      (t) => st.blockedAttempts[t] > MAX_BLOCKED_ATTEMPTS_PER_TOOL,
+      (t) => st.blockedAttempts[t] > rules.params.maxBlockedAttemptsPerTool,
     );
     return st.hardStop || isRunComplete(st) || exceeded ? "finalize" : "model";
   };
@@ -216,7 +219,7 @@ export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<Age
 }
 
 function buildResponse(
-  runId: string, ctx: HarnessContext, mode: "live" | "replay",
+  runId: string, ctx: RunContext, mode: "live" | "replay",
   fin: Final, trace: AuditEvent[], usage: { modelCalls: number; inputTokens: number; outputTokens: number }, latencyMs: number,
 ): AgentRunResponse {
   const count = (t: AuditEvent["type"]) => trace.filter((e) => e.type === t).length;

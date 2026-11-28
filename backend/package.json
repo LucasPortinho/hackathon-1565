@@ -6,21 +6,28 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:setup": "tsx src/db/setup.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "verify": "tsc --noEmit && vitest run"
+    "verify": "tsc --noEmit && vitest run",
+    "local": "DATABASE_URL=pglite:./.data tsx src/db/setup.ts && DATABASE_URL=pglite:./.data tsx src/server.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
+    "@electric-sql/pglite": "^0.6.1",
     "@fastify/cors": "^11.4.3",
     "@langchain/core": "^1.5.1",
     "@langchain/langgraph": "^1.7.5",
+    "@neondatabase/serverless": "^1.2.2",
     "dotenv": "^18.0.10",
+    "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
