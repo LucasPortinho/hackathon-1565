@@ -22,6 +22,7 @@ Itens marcados com ⚠️ precisam ser confirmados no texto oficial antes da dem
 | **LC 123/2006** (Estatuto da ME/EPP, regras do MEI/SIMEI) | Base de tudo do MEI | planalto.gov.br (texto compilado) |
 | **LC 214/2025** (IBS, CBS e Imposto Seletivo) | Reforma tributária, transição 2026–2033, nanoempreendedor (art. 26) | [Câmara (texto original)](https://www2.camara.leg.br/legin/fed/leicom/2025/leicomplementar-214-16-janeiro-2025-796905-publicacaooriginal-174141-pl.html), [SEF-MG (PDF)](https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/leis/2025/lc214_2025.pdf) |
 | **LC 227/2026** (publicada em 14/01/2026) | Cria o Comitê Gestor do IBS (CGIBS) e **altera a LC 214 e a LC 123**, inclusive nas regras de Simples e MEI | planalto.gov.br; resumos: [PwC](https://www.pwc.com.br/pt/thinking-about-taxes/tax-intelligence/2026/tax-intelligence-express-ed43-Aprovacao-do-PLP-108-24-no-Congresso-Nacional.pdf), [Demarest](https://www.demarest.com.br/publicada-lei-complementar-no-227-2026-sobre-a-reforma-tributaria/) |
+| **LC 238/2026** (21/10/2026) | **Novo teto do MEI:** R$ 110 mil em 2027 e R$ 140 mil a partir de 2028, 2 empregados e perdão das dívidas de INSS do MEI | [Planalto](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp238.htm). Comparativo em [legislacao-comparativo.md](legislacao-comparativo.md) |
 | **Resolução CGSN 140/2018** e o **Anexo XI** (ocupações permitidas ao MEI) | Lista de atividades permitidas, com CNAE e se recolhe ICMS/ISS | Portal do Empreendedor / Receita (Simples Nacional) |
 | **Regulamento do IBS** (Resolução CGIBS nº 6/2026, alterada pela nº 13/2026) | Regras operacionais do IBS | Site do Comitê Gestor do IBS |
 | **Ato Conjunto RFB/CGIBS nº 6/2026** | Dispensa o nanoempreendedor de CNPJ e de documento fiscal de IBS/CBS | [Fenacon](https://fenacon.org.br/reforma-tributaria/receita-federal-e-cgibs-publicam-norma-que-estabelece-dispensas-para-o-nanoempreendedor-na-reforma/), [APET](https://apet.org.br/noticia/receita-e-comite-gestor-dispensam-nanoempreendedor-de-cnpj-e-documento-fiscal-de-ibs-e-cbs/) |
@@ -56,14 +57,14 @@ Valores que mudam todo ano. Ficam num arquivo, não "na cabeça" do modelo.
 | ISS no DAS | + R$ 5,00 | idem | ok |
 | DAS total (geral) | R$ 82,05 a R$ 87,05 | idem | ok |
 | INSS do MEI caminhoneiro (12%) | R$ 194,52 + ICMS/ISS | — | ⚠️ as fontes divergem |
-| Limite anual MEI | R$ 81.000 | idem | ok (há projeto de lei para aumentar) |
+| Limite anual MEI | R$ 81.000 | idem | ok. **Sobe para R$ 110 mil em 2027 e R$ 140 mil em 2028 (LC 238/2026)** |
 | Limite MEI caminhoneiro | R$ 251.600 | idem | ok |
-| Limite nanoempreendedor | 50% do limite MEI = R$ 40.500 | [Migalhas](https://www.migalhas.com.br/depeso/424342/reforma-tributaria-8-o-que-e-o-nanoempreendedor) | ok |
-| Nano: motorista/entregador | conta 25% da receita bruta (art. 26, §10) | idem | ⚠️ conferir texto após a LC 227 |
+| Limite nanoempreendedor | 50% do limite MEI = R$ 40.500 (R$ 55 mil em 2027, R$ 70 mil em 2028) | [Migalhas](https://www.migalhas.com.br/depeso/424342/reforma-tributaria-8-o-que-e-o-nanoempreendedor) | ok |
+| Nano: motorista/entregador | conta 25% do valor bruto (art. 26, §10, redação da LC 227) | Planalto, LC 214 | ✅ conferido |
 | Vencimento DAS | dia 20 de cada mês | Portal do Empreendedor | ok |
 | Prazo DASN-SIMEI | 31 de maio | Portal do Empreendedor | ok |
 | CBS de referência 2027 | 11,3% (calculada pelo TCU), sujeita a resolução do Senado até 15/12/2026 | [Meu Contador Online](https://www.meucontadoronline.com.br/blog/mei-sera-obrigado-a-preencher-ibs-cbs/) | ⚠️ ainda não definida |
-| IBS/CBS fixo do MEI em 2027–2028 | valores fixos no DAS (anexo da LC 214) | idem | ⚠️ conferir o anexo |
+| IBS/CBS fixo do MEI em 2027–2028 | CBS R$ 0,994 + IBS R$ 0,006 (total das parcelas fixas: R$ 7,00) | LC 214, Anexo VII (Planalto) | ✅ conferido. Tabela até 2033 em `backend/src/data/legislacao.ts` |
 
 Sugestão de formato:
 
@@ -109,8 +110,8 @@ Não vêm de fonte externa, mas são o coração da personalização:
 
 ## 5. Pontos em aberto (checar antes da demo)
 
-1. **MEI pode optar pelo regime regular de IBS/CBS?** A LC 214 original reservava a opção para ME/EPP, mas fontes dizem que a **LC 227/2026 estendeu a opção ao MEI** ([OAB/PE](https://editoraoabdigital.org.br/apuracao-pelo-regime-regular-de-ibs-e-cbs-para-os-meis/)). Confirmar no texto compilado. É o centro do simulador 2027.
-2. **Valores fixos de IBS/CBS do MEI em 2027:** conferir no anexo da LC 214 (com a redação da LC 227).
+1. **MEI pode optar pelo regime regular de IBS/CBS?** ~~A LC 227 estendeu a opção ao MEI~~ **Correção:** no texto compilado, o art. 41, § 3º, da LC 214 dá a opção só aos "optantes pelo Simples Nacional", e o art. 18-A, § 3º, IV, "b", da LC 123 manda o MEI recolher IBS/CBS em valor fixo. A [OAB/PE](https://editoraoabdigital.org.br/apuracao-pelo-regime-regular-de-ibs-e-cbs-para-os-meis/) lê de outro jeito, então continua como ponto para o contador. Detalhes em [legislacao-comparativo.md](legislacao-comparativo.md) §3.4.
+2. ~~Valores fixos de IBS/CBS do MEI em 2027~~ ✅ Conferido no Anexo VII da LC 214.
 3. **Alíquota da CBS 2027:** depende de resolução do Senado (prazo: 15/12/2026).
 4. **Obrigatoriedade de nota fiscal para venda de mercadoria pelo MEI a partir de 2027:** uma fonte afirma que passa a ser obrigatória ([Meu Contador Online](https://www.meucontadoronline.com.br/blog/mei-sera-obrigado-a-preencher-ibs-cbs/)).
 5. **Versão vigente do Anexo XI** (ocupações MEI): houve inclusões e exclusões por resoluções posteriores.
