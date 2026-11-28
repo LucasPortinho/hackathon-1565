@@ -40,18 +40,22 @@ export interface RunDeps {
   clock?: () => number;
 }
 
+/** O que o modelo precisa do perfil para ler o documento. Chave Pix e nome da pessoa física não vão (LGPD, SPEC §7.2 CA-LGPD-3). */
+export function profileForModel(p: MeiProfile) {
+  return { nomeEmpresarial: p.nomeEmpresarial, cnpj: p.cnpj, cnaePrincipal: p.cnaePrincipal, tipoAtividade: p.tipoAtividade, bairro: p.bairro, municipio: p.municipio, uf: p.uf };
+}
+
 export function buildUserContent(input: AgentRunRequest["input"], profile: MeiProfile): Message {
-  const perfil = `PERFIL DO MEI:\n${JSON.stringify(profile)}`;
+  const perfil = `PERFIL DO MEI:\n${JSON.stringify(profileForModel(profile))}`;
   if (input.kind === "text") {
     return { role: "user", content: [{ type: "text", text: `${input.text}\n\n${perfil}` }] };
   }
-  return {
-    role: "user",
-    content: [
-      { type: "image", source: { type: "base64", media_type: input.mediaType, data: input.base64 } },
-      { type: "text", text: `${input.caption ?? "Analise o documento da imagem."}\n\n${perfil}` },
-    ],
-  };
+  // PDF vai como bloco "document" (a API lê texto e páginas); imagem como "image".
+  const file = input.kind === "pdf"
+    ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: input.base64 } }
+    : { type: "image", source: { type: "base64", media_type: input.mediaType, data: input.base64 } };
+  const pedido = input.caption ?? (input.kind === "pdf" ? "Analise o documento em PDF." : "Analise o documento da imagem.");
+  return { role: "user", content: [file, { type: "text", text: `${pedido}\n\n${perfil}` }] };
 }
 
 export async function runAgent(req: AgentRunRequest, deps: RunDeps): Promise<AgentRunResponse> {

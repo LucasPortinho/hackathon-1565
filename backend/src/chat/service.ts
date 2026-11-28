@@ -9,11 +9,17 @@ import type { LedgerService } from "../services/ledger.service.js";
 import type { ProfileService } from "../services/profile.service.js";
 import type { RunService } from "../services/run.service.js";
 import type { SettingsService } from "../services/settings.service.js";
+import type { PendenciasService } from "../services/pendencias.service.js";
+import type { ContaContexto, DocResumo } from "./types.js";
 import { resolveNow } from "../services/clock.js";
 import { HttpError } from "../services/errors.js";
 import type { ChatRequest, ChatResponse } from "./contract.js";
 import { runChatTurn } from "./loop.js";
 import { isDocumentRequest, matchScenario } from "./router.js";
+import { looksLikeNotaXml } from "../engines/nota-xml.js";
+import { validarArquivo } from "../engines/arquivos.js";
+import { lerArquivo, pareceDocumentoFiscal, perguntaSobreArquivo } from "./files.js";
+import type { ArquivoChat } from "./types.js";
 import { CHAT_TOOLS } from "./tools/index.js";
 
 const CALL_TIMEOUT_MS = 12_000;
@@ -23,14 +29,19 @@ export class ChatService {
   private readonly http: HttpClient;
   constructor(private readonly deps: {
     config: ConfigService; ledger: LedgerService; profile: ProfileService; settings: SettingsService; runs: RunService;
+    /** Pendências e DAS da conta. Opcional nos testes do loop. */
+    pendencias?: PendenciasService;
     /** Injetável nos testes. Sem ele, usa a API da Anthropic. */
     chatModel?: () => ModelClient; http?: HttpClient;
   }) {
     this.http = deps.http ?? createHttpClient();
   }
 
-  async handle(req: ChatRequest): Promise<ChatResponse> {
-    if (isDocumentRequest(req)) return this.document(req);
+  async handle(req: ChatRequest, userId: string): Promise<ChatResponse> {
+    const rota = routeAttachment(req);
+    if (rota.tipo === "DOCUMENTO") return this.document(rota.req, userId);
+    if (rota.tipo === "PERGUNTA_SEM_ARQUIVO" && isDocumentRequest(req)) return this.document(req, userId);
+    const arquivo = rota.tipo === "PERGUNTA_COM_ARQUIVO" ? rota.arquivo : undefined;
     const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
     if (!this.deps.chatModel && !apiKey) throw new HttpError(503, "CHAT_UNAVAILABLE", "ANTHROPIC_API_KEY ausente");
     const rules = await this.deps.config.loadRules();
@@ -38,8 +49,10 @@ export class ChatService {
     const turn = runChatTurn(req, {
       model: this.deps.chatModel?.() ?? new AnthropicModelClient(apiKey!, { timeoutMs: CALL_TIMEOUT_MS }),
       rules, tools: CHAT_TOOLS, now, http: this.http,
-      profile: await this.deps.profile.get(),
-      ledger: await this.deps.ledger.snapshot(Number(now.slice(0, 4))),
+      profile: await this.deps.profile.get(userId),
+      ledger: await this.deps.ledger.snapshot(userId, Number(now.slice(0, 4))),
+      conta: await this.conta(userId, now),
+      arquivo,
       turnId: "c_" + randomBytes(4).toString("hex"),
     });
     let timer: NodeJS.Timeout | undefined;
@@ -54,17 +67,35 @@ export class ChatService {
     }
   }
 
+  /** DAS, pendências e documentos já analisados, para as ferramentas da conta. Falha aqui não derruba o turno. */
+  private async conta(userId: string, now: string): Promise<ContaContexto | undefined> {
+    const p = this.deps.pendencias;
+    if (!p) return undefined;
+    try {
+      const [das, alertas, runs] = await Promise.all([p.das(userId, now), p.alertas(userId, now), this.deps.runs.list(userId, 30)]);
+      return { das, alertas, documentos: runs.map(docResumo).filter((d): d is DocResumo => !!d) };
+    } catch (err) {
+      console.error("chat conta:", err instanceof Error ? err.message : err);
+      return undefined;
+    }
+  }
+
   /** Documento: o modelo não decide o caminho, e o texto da resposta é montado pelo código. */
-  private async document(req: ChatRequest): Promise<ChatResponse> {
-    const texto = req.anexo?.kind === "text" ? `${req.mensagem}\n\n${req.anexo.texto}` : req.mensagem;
-    const run = await this.deps.runs.execute({
-      mode: "live",
-      now: req.now,
-      scenarioId: req.anexo ? undefined : matchScenario(req.mensagem),
-      input: req.anexo?.kind === "image"
-        ? { kind: "image", mediaType: req.anexo.mediaType, base64: req.anexo.base64, caption: req.mensagem }
-        : { kind: "text", text: texto },
-    });
+  private async document(req: ChatRequest, userId: string): Promise<ChatResponse> {
+    const a = req.anexo;
+    const xml = a?.kind === "xml" ? a.texto : a?.kind === "text" && looksLikeNotaXml(a.texto) ? a.texto : null;
+    const texto = a?.kind === "text" ? `${req.mensagem}\n\n${a.texto}` : req.mensagem;
+    const run = xml !== null
+      ? await this.deps.runs.importXml(userId, xml, { now: req.now })
+      : await this.deps.runs.execute({
+        userId,
+        mode: "live",
+        now: req.now,
+        scenarioId: a ? undefined : matchScenario(req.mensagem),
+        input: a?.kind === "image" ? { kind: "image", mediaType: a.mediaType, base64: a.base64, caption: req.mensagem }
+          : a?.kind === "pdf" ? { kind: "pdf", base64: a.base64, caption: req.mensagem }
+          : { kind: "text", text: texto },
+      });
     const { text, avisos, acoes } = describeRun(run);
     if (run.mode === "replay") avisos.push("Resposta de demonstração gravada: o modo ao vivo não estava disponível.");
     return {
@@ -97,6 +128,13 @@ export function describeRun(run: AgentRunResponse) {
   } else if (d?.kind === "REGISTRO_DESPESA") {
     text = `Entendi como despesa de ${formatBrl(d.despesa.valor)} com ${d.despesa.fornecedorNome}. Nada foi registrado ainda.`;
     acoes.push({ tipo: "CONFIRMAR_REGISTRO", runId: run.runId, rotulo: "Registrar a despesa" });
+  } else if (d?.kind === "NOTA_IMPORTADA") {
+    const delta = run.ledgerDelta!;
+    const nota = `a nota${d.numero ? ` nº ${d.numero}` : ""} de ${formatBrl(d.valor)} ${d.papel === "RECEITA" ? "para" : "de"} ${d.contraparte.nome}`;
+    text = d.papel === "RECEITA"
+      ? `Li ${nota} direto do XML, sem interpretação. Nada foi registrado ainda. Se você confirmar, seu uso do teto vai de ${formatBps(delta.limitBefore.pctBps)} para ${formatBps(delta.limitAfter.pctBps)}.`
+      : `Li ${nota} direto do XML: é uma compra sua. Nada foi registrado ainda.`;
+    acoes.push({ tipo: "CONFIRMAR_REGISTRO", runId: run.runId, rotulo: d.papel === "RECEITA" ? "Registrar no meu faturamento" : "Registrar a despesa" });
   } else if (d?.kind === "PLANO_REGULARIZACAO_DAS") {
     text = `Montei uma estimativa para regularizar o DAS: ${formatBrl(d.plano.totalEstimado)}. Leia os avisos antes de pagar.`;
     avisos.push(...d.plano.passos);
@@ -108,4 +146,64 @@ export function describeRun(run: AgentRunResponse) {
   }
   if (run.possivelDuplicata) avisos.push("Parece que já existe um registro igual (mesmo cliente, valor e data).");
   return { text, avisos, acoes };
+}
+
+/** Resumo de uma análise, montado pelo código (o modelo só o insere com {{k:ID}}). */
+export function docResumo(r: { id: string; createdAt: Date; status: string; confirmedAt: Date | null; deliverable: AgentRunResponse["deliverable"] }): DocResumo | null {
+  const d = r.deliverable;
+  if (!d) return null;
+  const data = r.createdAt.toISOString().slice(0, 10);
+  const quando = `${data.slice(8, 10)}/${data.slice(5, 7)}/${data.slice(0, 4)}`;
+  const reg = r.confirmedAt ? "registrado" : "não registrado";
+  const resumo =
+    d.kind === "ESPELHO_NFSE" ? `Espelho de nota de ${formatBrl(d.espelho.valorServico)} para ${d.espelho.tomador.nome}, enviado em ${quando} (${reg}).`
+    : d.kind === "NOTA_IMPORTADA" ? `XML da nota${d.numero ? ` nº ${d.numero}` : ""} de ${formatBrl(d.valor)} ${d.papel === "RECEITA" ? "para" : "de"} ${d.contraparte.nome}, enviado em ${quando} (${reg}).`
+    : d.kind === "REGISTRO_DESPESA" ? `Despesa de ${formatBrl(d.despesa.valor)} com ${d.despesa.fornecedorNome}, enviada em ${quando} (${reg}).`
+    : d.kind === "PETICAO_ADMINISTRATIVA" ? `Notificação ${d.peticao.numeroAuto ?? "sem número"}${d.peticao.valorContestado ? ` de ${formatBrl(d.peticao.valorContestado)}` : ""}, enviada em ${quando}. Minuta de contestação pronta${d.peticao.prazo.dataLimite ? `, prazo até ${d.peticao.prazo.dataLimite.split("-").reverse().join("/")}` : ""}.`
+    : d.kind === "PLANO_REGULARIZACAO_DAS" ? `Cobrança de DAS em atraso, enviada em ${quando}. Estimativa de ${formatBrl(d.plano.totalEstimado)}.`
+    : d.kind === "ALERTA_VEDACAO" ? `Pedido de nota bloqueado por atividade vedada ao MEI, em ${quando}.`
+    : null;
+  return resumo ? { runId: r.id, data, tipo: d.kind, status: r.status, confirmado: !!r.confirmedAt, resumo } : null;
+}
+
+type Rota =
+  | { tipo: "DOCUMENTO"; req: ChatRequest }
+  | { tipo: "PERGUNTA_COM_ARQUIVO"; arquivo: ArquivoChat }
+  | { tipo: "PERGUNTA_SEM_ARQUIVO" };
+
+/**
+ * Para onde vai a mensagem com anexo. Nota fiscal em XML, e documento fiscal sem pergunta, vão ao pipeline (que lê,
+ * confere e propõe registro). Pergunta sobre o arquivo, ou arquivo que não é fiscal, vai ao chat, com o arquivo como dado.
+ * Arquivos são validados aqui (tipo real, tamanho, páginas), antes de qualquer chamada ao modelo.
+ */
+export function routeAttachment(req: ChatRequest): Rota {
+  const a = req.anexo;
+  if (!a) return { tipo: "PERGUNTA_SEM_ARQUIVO" };
+  const pergunta = perguntaSobreArquivo(req.mensagem);
+  if (a.kind === "xml") return { tipo: "DOCUMENTO", req };
+  // Texto colado: como antes, vai ao pipeline, a não ser que seja uma pergunta sobre ele (e não um XML de nota).
+  if (a.kind === "text") return looksLikeNotaXml(a.texto) || !pergunta
+    ? { tipo: "DOCUMENTO", req }
+    : { tipo: "PERGUNTA_COM_ARQUIVO", arquivo: { kind: "texto", nome: "texto colado", formato: "TEXTO", texto: a.texto, truncado: false } };
+  if (a.kind === "image" || a.kind === "pdf") {
+    if (!pergunta) return { tipo: "DOCUMENTO", req };
+    const v = validarArquivo(a.base64, a.kind === "pdf" ? "pdf" : "imagem");
+    if (!v.ok) throw new HttpError(400, "UNSUPPORTED_FILE", v.erro);
+    const nome = a.nome ?? (a.kind === "pdf" ? "documento.pdf" : "foto");
+    return { tipo: "PERGUNTA_COM_ARQUIVO", arquivo: a.kind === "pdf" ? { kind: "pdf", nome, base64: a.base64 } : { kind: "image", nome, base64: a.base64, mediaType: a.mediaType } };
+  }
+  // Arquivo genérico: o texto sai aqui. XML de nota e texto fiscal sem pergunta vão ao pipeline.
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(a.base64)) throw new HttpError(400, "UNSUPPORTED_FILE", "Arquivo corrompido (base64 inválido).");
+  const buf = Buffer.from(a.base64, "base64");
+  if (buf.length > 3_500_000) throw new HttpError(400, "UNSUPPORTED_FILE", "Arquivo grande demais: o limite é 3,5 MB.");
+  if (/\.pdf$/i.test(a.nome)) return routeAttachment({ ...req, anexo: { kind: "pdf", base64: a.base64, nome: a.nome } });
+  if (/\.(jpe?g|png)$/i.test(a.nome)) {
+    const mediaType = /\.png$/i.test(a.nome) ? "image/png" : "image/jpeg";
+    return routeAttachment({ ...req, anexo: { kind: "image", mediaType, base64: a.base64, nome: a.nome } });
+  }
+  const lido = lerArquivo(a.nome, buf);
+  if (!lido.ok) throw new HttpError(400, "UNSUPPORTED_FILE", lido.erro);
+  if (lido.formato === "XML" && looksLikeNotaXml(lido.texto)) return { tipo: "DOCUMENTO", req: { ...req, anexo: { kind: "xml", texto: lido.texto } } };
+  if (!pergunta && pareceDocumentoFiscal(lido.texto)) return { tipo: "DOCUMENTO", req: { ...req, anexo: { kind: "text", texto: lido.texto.slice(0, 6000) } } };
+  return { tipo: "PERGUNTA_COM_ARQUIVO", arquivo: { kind: "texto", nome: a.nome, formato: lido.formato, texto: lido.texto, truncado: lido.truncado } };
 }

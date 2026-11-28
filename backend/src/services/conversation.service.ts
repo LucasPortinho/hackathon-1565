@@ -1,0 +1,88 @@
+// Conversas do chat, por usuário. Cada turno grava a pergunta e a resposta; o histórico do modelo sai daqui.
+import { randomBytes } from "node:crypto";
+import type { Repositories } from "../repositories/index.js";
+import type { MessageRow } from "../repositories/account.repo.js";
+import type { ChatRequest, ChatResponse } from "../chat/contract.js";
+import { CHAT_LIMITS } from "../chat/loop.js";
+import { notFound } from "./errors.js";
+import { AnthropicModelClient, type ModelClient } from "../agent/model.js";
+import { generateTitle } from "../chat/title.js";
+import type { ConfigService } from "./config.service.js";
+
+const id = (p: string) => p + randomBytes(8).toString("hex");
+
+export function titleFrom(text: string): string {
+  const t = text.replace(/\s+/g, " ").trim();
+  return t.length > 60 ? t.slice(0, 58).trimEnd() + "…" : t || "Nova conversa";
+}
+
+/** Mensagem como o frontend recebe. */
+export const toMessage = (m: MessageRow) => ({
+  id: m.id, role: m.role, text: m.text, data: m.data ?? null, decided: m.decided ?? {}, hasAttachment: m.hasAttachment, createdAt: m.createdAt,
+});
+
+export class ConversationService {
+  constructor(private readonly repos: Repositories, private readonly opts: { config?: ConfigService; titleModel?: () => ModelClient | null } = {}) {}
+
+  /** Título curto gerado pelo modelo a partir da primeira mensagem. Sem chave ou com falha: a própria mensagem, cortada. */
+  async suggestTitle(mensagem: string): Promise<string> {
+    const key = process.env.ANTHROPIC_API_KEY?.trim();
+    const model = this.opts.titleModel ? this.opts.titleModel() : key ? new AnthropicModelClient(key, { timeoutMs: 6000 }) : null;
+    if (!model || !this.opts.config) return titleFrom(mensagem);
+    const rules = await this.opts.config.loadRules();
+    return (await generateTitle(model, rules.params.modelId, mensagem)) ?? titleFrom(mensagem);
+  }
+
+  list(userId: string) { return this.repos.conversations.list(userId); }
+
+  async get(userId: string, conversationId: string) {
+    const conv = await this.repos.conversations.get(userId, conversationId);
+    if (!conv) throw notFound("Conversa não encontrada.");
+    return { id: conv.id, title: conv.title, updatedAt: conv.updatedAt, messages: (await this.repos.conversations.messages(conv.id)).map(toMessage) };
+  }
+
+  /** Apaga a conversa e as análises não confirmadas dela (LGPD). Registros confirmados ficam no ledger. */
+  async remove(userId: string, conversationId: string) {
+    await this.repos.runs.deleteUnconfirmedOfConversation(userId, conversationId);
+    await this.repos.conversations.delete(userId, conversationId);
+  }
+  async removeAll(userId: string) {
+    for (const c of await this.repos.conversations.list(userId, 10_000)) await this.repos.runs.deleteUnconfirmedOfConversation(userId, c.id);
+    await this.repos.conversations.deleteAll(userId);
+  }
+
+  /** Histórico para o modelo, montado do banco (o servidor é a fonte, não o navegador). */
+  async history(userId: string, conversationId: string | undefined): Promise<NonNullable<ChatRequest["historico"]>> {
+    if (!conversationId) return [];
+    const conv = await this.repos.conversations.get(userId, conversationId);
+    if (!conv) throw notFound("Conversa não encontrada.");
+    const rows = await this.repos.conversations.messages(conv.id);
+    return rows.slice(-CHAT_LIMITS.historyTurns).map((m) => ({ papel: m.role === "user" ? "usuario" : "assistente", texto: m.text.slice(0, 3000) }));
+  }
+
+  /** Grava a pergunta e a resposta juntas, só depois que o turno deu certo. Cria a conversa no primeiro turno. */
+  async appendTurn(userId: string, conversationId: string | undefined, req: ChatRequest, res: ChatResponse, title?: string) {
+    let convId = conversationId;
+    if (!convId) {
+      convId = id("cv_");
+      await this.repos.conversations.insert({ id: convId, userId, title: title ?? titleFrom(req.mensagem) });
+    }
+    const userMsg = { id: id("m_"), conversationId: convId, role: "user" as const, text: req.mensagem, hasAttachment: !!req.anexo };
+    const aiMsg = { id: id("m_"), conversationId: convId, role: "assistant" as const, text: res.resposta.texto, data: res };
+    // created_at do usuário antes do da resposta, mesmo se gravados no mesmo milissegundo.
+    const now = Date.now();
+    await this.repos.conversations.insertMessages([{ ...userMsg, createdAt: new Date(now) }, { ...aiMsg, createdAt: new Date(now + 1) }]);
+    await this.repos.conversations.touch(convId);
+    return { conversationId: convId, userMessageId: userMsg.id, messageId: aiMsg.id };
+  }
+
+  /** "open" apaga a decisão (ex.: a pessoa desfez a confirmação). */
+  async decide(userId: string, conversationId: string, messageId: string, runId: string, state: "done" | "skipped" | "open") {
+    const conv = await this.repos.conversations.get(userId, conversationId);
+    if (!conv) throw notFound("Conversa não encontrada.");
+    const msg = await this.repos.conversations.message(conv.id, messageId);
+    if (!msg) throw notFound("Mensagem não encontrada.");
+    const { [runId]: _old, ...rest } = msg.decided ?? {};
+    await this.repos.conversations.setDecided(msg.id, state === "open" ? rest : { ...rest, [runId]: state });
+  }
+}

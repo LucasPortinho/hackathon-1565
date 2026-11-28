@@ -8,7 +8,9 @@ import { treasuryController } from "../controllers/treasury.controller.js";
 import { crmController } from "../controllers/crm.controller.js";
 import { configController } from "../controllers/config.controller.js";
 import { chatController } from "../controllers/chat.controller.js";
+import { pendenciasController } from "../controllers/pendencias.controller.js";
 import { profileController, settingsController, demoController } from "../controllers/profile.controller.js";
+import { accountController, authController, conversationsController } from "../controllers/account.controller.js";
 
 export function registerRoutes(app: FastifyInstance, s: Services) {
   app.get("/health", async () => ({ ok: true }));
@@ -17,17 +19,48 @@ export function registerRoutes(app: FastifyInstance, s: Services) {
   app.get("/api/scenarios", agent.scenarios);
   app.post("/api/agent", agent.run);
 
+  const auth = authController(s);
+  app.post("/api/auth/login", auth.login);
+  app.post("/api/auth/logout", auth.logout);
+  app.get("/api/auth/me", auth.me);
+
+  const account = accountController(s);
+  app.get("/api/privacy", account.privacy);
+  app.post("/api/account/privacy", account.acceptPrivacy);
+  app.get("/api/account/export", account.export);
+  app.delete("/api/account", account.remove);
+  app.post("/api/admin/retencao", account.purge);
+
+  const conv = conversationsController(s);
+  app.get("/api/conversations", conv.list);
+  app.delete("/api/conversations", conv.removeAll);
+  app.get("/api/conversations/:id", conv.get);
+  app.delete("/api/conversations/:id", conv.remove);
+  app.post("/api/conversations/:id/messages/:messageId/decision", conv.decide);
+
   app.post("/api/chat", chatController(s).send);
 
   const runs = runsController(s);
   app.get("/api/runs", runs.list);
   app.get("/api/runs/:id", runs.get);
   app.post("/api/runs/:id/confirm", runs.confirm);
+  app.post("/api/runs/:id/desfazer", runs.undo);
   app.get("/api/audit/summary", runs.audit);
 
   const ledger = ledgerController(s);
   app.get("/api/ledger", ledger.list);
   app.post("/api/ledger/notas/:id/pagar", ledger.markPaid);
+  app.patch("/api/ledger/notas/:id", ledger.updateNota);
+  app.delete("/api/ledger/notas/:id", ledger.removeNota);
+  app.patch("/api/ledger/despesas/:id", ledger.updateDespesa);
+  app.delete("/api/ledger/despesas/:id", ledger.removeDespesa);
+
+  const pend = pendenciasController(s);
+  app.get("/api/das", pend.das);
+  app.post("/api/das/:competencia/pago", pend.marcarDas);
+  app.delete("/api/das/:competencia/pago", pend.desmarcarDas);
+  app.get("/api/alertas", pend.alertas);
+  app.post("/api/alertas/:chave/dispensar", pend.dispensar);
 
   const treasury = treasuryController(s);
   app.get("/api/treasury/limit", treasury.limit);

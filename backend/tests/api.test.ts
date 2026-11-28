@@ -272,8 +272,14 @@ describe("Replay só responde ao texto do próprio cenário", () => {
   });
 
   it("foto com scenarioId não cai para a resposta gravada", async () => {
-    const r = await app.inject({ method: "POST", url: "/api/agent", payload: { input: { kind: "image", mediaType: "image/jpeg", base64: "aGk=" }, mode: "live", scenarioId: "CASO_1_SOMA_AUTOCORRECAO" } });
+    const r = await app.inject({ method: "POST", url: "/api/agent", payload: { input: { kind: "image", mediaType: "image/jpeg", base64: "/9j/4AAQSkZJRgABAQ==" }, mode: "live", scenarioId: "CASO_1_SOMA_AUTOCORRECAO" } });
     expect(r.statusCode).toBe(503);
+  });
+
+  it("arquivo que não é o que diz ser é recusado antes do modelo (CA-DOC-4)", async () => {
+    const r = await app.inject({ method: "POST", url: "/api/agent", payload: { input: { kind: "image", mediaType: "image/jpeg", base64: "aGk=" }, mode: "live" } });
+    expect(r.statusCode).toBe(400);
+    expect(r.json().error).toBe("UNSUPPORTED_FILE");
   });
 
   it("diferença só de espaços e quebras de linha continua valendo", async () => {
