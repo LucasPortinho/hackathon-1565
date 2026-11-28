@@ -3,7 +3,9 @@ import type { Cents, ISODate } from "../contracts/index.js";
 
 export const TETO_MEI_ANUAL: Cents = 8_100_000;           // R$ 81.000,00
 export const TETO_MEI_MENSAL_PROPORCIONAL: Cents = 675_000;
-export const SALARIO_MINIMO: Cents = 151_800;             // R$ 1.518,00
+// Salário mínimo 2026 (vigente desde 01/01/2026). INSS do MEI = 5% = R$ 81,05.
+// Fonte: Agência Brasil, jan/2026 — ver docs/fontes-de-dados.md §2.
+export const SALARIO_MINIMO: Cents = 162_100;             // R$ 1.621,00
 export const DAS_ISS: Cents = 500;
 export const DAS_ICMS: Cents = 100;
 export const SELIC_ANUAL_PADRAO = 0.15;

@@ -67,12 +67,12 @@ Se `projecaoLevel` for pior que `level`, acrescente: ` No ritmo atual você fech
 
 ### 5.4 `dasMensal(tipo, salarioMinimo = SALARIO_MINIMO)`
 `inss = Math.round(salarioMinimo × 0.05)`; SERVICOS = inss + 500; COMERCIO_INDUSTRIA = inss + 100; AMBOS = inss + 600.
-Com SM = 151800 → **8090 / 7690 / 8190**.
+Com SM = 162100 (2026) → **8605 / 8205 / 8705**.
 
 ### 5.5 `aporteSugerido({ acumulado, now, pctPoupanca, tipo })`
 `fatMedio = Math.round(acumulado / mes(now))` (simplificação: o ano é considerado completo, porque a assinatura não recebe `dataAbertura`)
 `aporte = dasMensal(tipo) + Math.round(fatMedio × pctPoupanca)`
-Seed: `fatMedio = round(6400000 / 11) = 581818`, `pct = 0.10` → `aporte = 8090 + 58182 = 66272`.
+Seed: `fatMedio = round(6400000 / 11) = 581818`, `pct = 0.10` → `aporte = 8605 + 58182 = 66787`.
 
 ### 5.6 `simulateSelic({ aporteMensal, meses, selicAnual })`
 
@@ -130,8 +130,8 @@ As configurações (`pctPoupanca`, `selicAnual`) persistem em `EmprioState.setti
 | T-F-008 | abertura 2026-07-15, acumulado 3240000, now 2026-11-28 | teto 4050000, pctBps 8000, ATENCAO, mesesDecorridos 5, projecao 3888000 |
 | T-F-009 | seed + Caso 1 (6515000) | pctBps 8043, ATENCAO |
 | T-F-010 | seed + Caso 3 simulado (7900000) / seed + C1 + C3 (8015000) | 9753 CRITICO / 9895 CRITICO |
-| T-F-011 | dasMensal ×3 | 8090 / 7690 / 8190 |
-| T-F-012 | aporteSugerido seed | 66272 |
+| T-F-011 | dasMensal ×3 | 8605 / 8205 / 8705 |
+| T-F-012 | aporteSugerido seed | 66787 |
 | T-F-013..015 | simulateSelic (tabela §5.6) | valores exatos |
 | T-F-016 | serie | length 12, serie[11].saldoBruto === saldoBruto, estritamente crescente |
 | T-F-017 | formatBps(8043) | "80,43%" |

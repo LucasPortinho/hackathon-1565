@@ -574,9 +574,9 @@ scripts/record-replays.ts, scripts/smoke-live.ts   # Dev 2
 ```ts
 export const TETO_MEI_ANUAL: Cents = 8_100_000;           // R$ 81.000,00 — CONFIRMAR NO DIA
 export const TETO_MEI_MENSAL_PROPORCIONAL: Cents = 675_000;
-export const SALARIO_MINIMO: Cents = 151_800;             // R$ 1.518,00 — CONFIRMAR valor vigente
+export const SALARIO_MINIMO: Cents = 162_100;             // R$ 1.621,00 — vigente em 2026
 export const DAS_ISS: Cents = 500;  export const DAS_ICMS: Cents = 100;
-// DAS = round(5% × SM) + ISS e/ou ICMS → SERVICOS 8090 | COMERCIO_INDUSTRIA 7690 | AMBOS 8190
+// DAS = round(5% × SM) + ISS e/ou ICMS → SERVICOS 8605 | COMERCIO_INDUSTRIA 8205 | AMBOS 8705
 export const SELIC_ANUAL_PADRAO = 0.15;                   // CONFIRMAR Copom vigente
 export const PCT_POUPANCA_PADRAO = 0.10;
 export const PRAZO_IMPUGNACAO_DIAS = 30;                  // CONFIRMAR no próprio auto
